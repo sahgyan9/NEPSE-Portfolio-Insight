@@ -159,10 +159,46 @@ Methods do different kinds of work, so no single "equal budget" exists. The rule
 
 ## Hardware (optional, not part of this run)
 
-Running on a real quantum computer (IBM Quantum free tier, or D-Wave) needs the user's own
-account and is optional. The user decides; any token goes in `.env`, entered by the user.
-Nothing is paid for. If it is done, it is added as a separate, dated section with its own
-settings, written down before that run.
+Running on a real quantum computer needs the user's own account and is optional. The user
+decides; any token goes in `.env`, entered by the user. Nothing is paid for. If it is done, it
+is added as a separate, dated section with its own settings, written down before that run
+(see "Hardware addendum" below).
+
+## Hardware addendum (written 2026-11-08, before any paid hardware job)
+
+The user chose to run on real quantum processors through Open Quantum, with their own account
+and free Spark credits only (balance 25, no card saved, no paid credits). The user entered the
+credentials in `.env`; the code reads only the two `OPENQUANTUM_*` keys and never prints them.
+Code: `tools/hw_openquantum_qaoa.py`. At this point the simulator QAOA results for n = 8 and
+n = 12 existed; no hardware result existed.
+
+- **What runs.** No angle is tuned on hardware (each tuning step would be a paid job, and noise
+  makes it unreliable). For each job the circuit is the simulator's best (lowest optimised energy
+  of the three seed chains) at that depth, with every qubit measured, 1,024 shots.
+- **Instances.** The five n = 8 instances (8 qubits, K = 2, no slack bits), depth p = 1 and 2.
+- **Machines and order.**
+  1. Rigetti Cepheus-1-108Q (superconducting): all 10 jobs, quoted at 1 credit each (10).
+  2. AQT IBEX Q1 (trapped ion, all qubits connected): `n08_i0` at p = 1, quoted 15 credits.
+  The machines are fixed here; a job is not moved to another machine because of its result.
+  IQM Garnet (quoted 2 credits per job) is the fall-back for step 1 only if Rigetti does not
+  accept jobs; IonQ Forte-1 (50 credits for one job) is over the balance and is not used.
+- **Spending guard.** Quotes are fetched first (free). A job is created only after the user
+  approves that quote, only if the summed quote is at most `--max-credits`, and never if the
+  total across all jobs would pass 25 credits. The SDK's `backend.run()` approves quotes
+  automatically and is not used.
+- **Pipeline check (free, done).** The same two circuits for `n08_i0` (p = 1, 2) ran on Open
+  Quantum's free Qiskit Aer simulator (0 credits). P(valid) 0.468 and 0.577 against the exact
+  0.474 and 0.559. Qiskit bit order (rightmost character = qubit 0) is favoured over the reverse
+  order by a log-likelihood margin of 10 and 12 (about 20,000 to 1), so results are read in
+  Qiskit order.
+- **Metrics.** As for the simulator: P(valid), P(optimal), AR of the best of the 1,024 shots,
+  each compared with the exact simulator at the same angles and with uniform random guessing.
+  The transpiled circuit depth and two-qubit gate count on each machine are reported.
+- **Expectation.** After transpilation the p = 1 circuits have about 68 two-qubit gates on
+  Rigetti and 56 on AQT (p = 2: about 137). At current error rates, results close to random
+  guessing are expected, more so at p = 2. That would be reported as found.
+- **Attribution.** Jobs run on Open Quantum's Public plan; any publication must credit Open
+  Quantum (www.openquantum.com/citation).
 
 ## Known limitations, stated in advance
 
@@ -192,4 +228,19 @@ settings, written down before that run.
 
 ## Deviation log
 
-No deviations yet.
+### 2026-11-08: exploratory simulated-annealing check added after the classical results
+
+**What was seen.** With the pre-registered settings, simulated annealing almost never returned
+the optimum for n >= 16 (on the full universe its best read scored f = 6.40 against 9.26 for
+local search, at lambda = 0.5), while greedy and local search found it every time. The SA
+energies were checked against the optimum's energy: every SA read is above it, so this is SA
+failing to reach the optimum, not a decoding error.
+
+**What was added.** `bench_quantum_selection.py explore-sa`: the same SA on the lambda = 0.5
+instances with n >= 16 and the full universe, with 1,000 and 10,000 sweeps, at the
+pre-registered penalty weight P and at P / 4. P / 4 no longer carries the proof that the
+lowest-energy point is valid. It runs after the QAOA run, so it does not affect QAOA timings.
+
+**Status.** Exploratory only. The pre-registered SA results are reported unchanged and remain
+the primary SA results; the check is reported separately and labelled as added after the
+results were seen.

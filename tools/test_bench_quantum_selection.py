@@ -127,3 +127,18 @@ def test_sa_and_relaxation_on_small_instance():
     assert res["greedy_ls"]["f"] <= best + 1e-9
     rel = BQ.relaxation_bound(inst)
     assert rel["upper_bound_f"] >= best - 1e-6
+
+
+def test_hardware_counts_scoring_uses_qiskit_bit_order():
+    """Qiskit keys put qubit 0 rightmost; the hardware scorer must read them that way."""
+    from tools import hw_openquantum_qaoa as HW
+    inst = _inst(n=8, k=2, sectors=["A"] * 4 + ["B"] * 4)
+    exact = QP.brute_force(inst)
+    x = exact["best_x"]
+    key = "".join(str(b) for b in reversed(x))           # qubit 0 is the last character
+    assert HW._bits_to_x(key, inst.n_qubits, inst.n, "qiskit") == x
+    m = HW.score_counts(inst, {key: 3, "11111111": 1}, exact["best_f"], exact["worst_f"], "qiskit")
+    assert m["shots"] == 4
+    assert m["p_optimal"] == pytest.approx(0.75)
+    assert m["p_valid"] == pytest.approx(0.75)
+    assert m["best_shot_ar"] == pytest.approx(1.0)

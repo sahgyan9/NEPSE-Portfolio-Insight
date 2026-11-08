@@ -16,3 +16,7 @@ pytest==9.2.0
 
 # the benchmark rebuilds point-in-time scores with tools/backtest_sector_leaders.py
 nepali-datetime==1.0.8.5
+
+# optional hardware addendum (tools/hw_openquantum_qaoa.py): real QPUs via Open Quantum
+openquantum-sdk-qiskit==1.1.0
+openquantum-sdk==1.2.0

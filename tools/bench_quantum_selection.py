@@ -331,6 +331,50 @@ def cmd_classical(_args):
     print(f"-> {CLASSICAL_PATH}")
 
 
+EXPLORE_SA_SWEEPS = (1000, 10000)
+EXPLORE_SA_PENALTY = (1.0, 0.25)     # multiples of the pre-registered P
+
+
+def cmd_explore_sa(_args):
+    """EXPLORATORY, added after the classical results were seen (deviation log, 2026-11-08):
+    is simulated annealing's low hit rate caused by the sweep budget or by the penalty size?
+    lambda = 0.5, instances n >= 16, same reads and seed. Results do not replace the
+    pre-registered ones."""
+    import dimod
+    from dwave.samplers import SimulatedAnnealingSampler
+    universe, specs = load_instances()
+    cl = _load(CLASSICAL_PATH)["results"]
+    rows = []
+    for spec in specs:
+        if spec["id"] != "full" and spec["n"] < 16:
+            continue
+        inst = instance_of(universe, spec)
+        r = cl[f"{spec['id']}@{LAM_PRIMARY}"]
+        target = r["exact"]["best_f"] if "exact" in r else max(
+            [r["greedy_ls"]["f"], r["restart_ls"]["best_f"]] + [x for x in r["sa"]["f_runs"] if x is not None])
+        p0 = QP.penalty_weight(inst)
+        for mult in EXPLORE_SA_PENALTY:
+            qubo = QP.build_qubo(inst, p=p0 * mult)
+            bqm = dimod.BinaryQuadraticModel.from_qubo(dict(qubo.q), offset=qubo.offset)
+            for sweeps in EXPLORE_SA_SWEEPS:
+                t = time.perf_counter()
+                ss = SimulatedAnnealingSampler().sample(bqm, num_reads=SA_READS, num_sweeps=sweeps, seed=SA_SEED)
+                wall = time.perf_counter() - t
+                fs = []
+                for rec in ss.data(["sample"], sorted_by=None):
+                    x, _ = QP.split(inst, [rec.sample[v] for v in range(qubo.n_vars)])
+                    fs.append(QP.objective(inst, x) if QP.is_feasible(inst, x) else None)
+                row = {"id": spec["id"], "n_qubits": inst.n_qubits, "penalty_mult": mult, "sweeps": sweeps,
+                       "p_valid": _mean([f is not None for f in fs]),
+                       "p_hit": _mean([_hit(f, target) for f in fs]),
+                       "best_f": max([f for f in fs if f is not None], default=None), "target_f": target,
+                       "wall_s_per_read": wall / SA_READS}
+                rows.append(row)
+                print(f"{spec['id']:>7} P x{mult:<4} sweeps {sweeps:5d}  P(valid)={row['p_valid']:.2f} "
+                      f"P(hit)={row['p_hit']:.2f}  {row['wall_s_per_read'] * 1000:.2f} ms/read", flush=True)
+    _dump(os.path.join(OUT_DIR, "explore_sa.json"), {"created": _now(), "exploratory": True, "rows": rows})
+
+
 # ================================================================ QAOA
 
 def energy_vector(n_vars, q, offset):
@@ -370,8 +414,9 @@ def x_tables(inst):
     return f, feas
 
 
-def qaoa_circuit(qubo, norm, p):
-    """Standard QAOA: |+>^n, then p x (cost layer e^{-i g H_C}, mixer e^{-i b sum X})."""
+def qaoa_circuit(qubo, norm, p, measure=False):
+    """Standard QAOA: |+>^n, then p x (cost layer e^{-i g H_C}, mixer e^{-i b sum X}).
+    measure=False saves the statevector (simulator); True measures every qubit (hardware)."""
     from qiskit import QuantumCircuit
     from qiskit.circuit import ParameterVector
     h, jj, _ = qubo.ising()
@@ -386,7 +431,10 @@ def qaoa_circuit(qubo, norm, p):
             if c:
                 qc.rz(2 * g[l] * c / norm, i)
         qc.rx(2 * b[l], range(qubo.n_vars))
-    qc.save_statevector()
+    if measure:
+        qc.measure_all()
+    else:
+        qc.save_statevector()
     return qc, g, b
 
 
@@ -681,8 +729,10 @@ def main():
     q.add_argument("--max-qubits", type=int, default=QAOA_MAX_QUBITS)
     q.add_argument("--only", nargs="*", help="instance ids to run (default: all within the qubit limit)")
     sub.add_parser("summary")
+    sub.add_parser("explore-sa", help="exploratory, not pre-registered: SA sweeps and penalty size")
     args = ap.parse_args()
-    {"instances": cmd_instances, "classical": cmd_classical, "qaoa": cmd_qaoa, "summary": cmd_summary}[args.cmd](args)
+    {"instances": cmd_instances, "classical": cmd_classical, "qaoa": cmd_qaoa, "summary": cmd_summary,
+     "explore-sa": cmd_explore_sa}[args.cmd](args)
 
 
 if __name__ == "__main__":
