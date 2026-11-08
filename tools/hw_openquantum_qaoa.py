@@ -227,6 +227,13 @@ def collect(args):
             job = svc.scheduler.wait_for_job(q["job_id"], timeout=args.wait, interval=15,
                                              raise_on_failure=False, raise_on_timeout=False)
             status = str(getattr(job, "status", ""))
+            if "Canceled" in status or "Failed" in status:
+                # terminal without output: keep the record, stop counting it as committed spend
+                BQ._dump(os.path.join(HW_DIR, name.replace("pending_", f"canceled_{q['job_id'][:8]}_", 1)),
+                         dict(q, status=status, message=getattr(job, "message", None), checked=BQ._now()))
+                os.remove(os.path.join(HW_DIR, name))
+                print(f"{q['name']}: {status}: {getattr(job, 'message', '')}")
+                continue
             if "Completed" not in status:
                 print(f"{q['name']}: {status} (not finished; re-run collect later)")
                 continue

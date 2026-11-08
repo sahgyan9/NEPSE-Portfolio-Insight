@@ -197,6 +197,12 @@ n = 12 existed; no hardware result existed.
 - **Expectation.** After transpilation the p = 1 circuits have about 68 two-qubit gates on
   Rigetti and 56 on AQT (p = 2: about 137). At current error rates, results close to random
   guessing are expected, more so at p = 2. That would be reported as found.
+- **First submission (2026-11-08, approved by the user: Rigetti, 10 credits).** All 10 jobs
+  were canceled by the platform at once with the message "Insufficient credits", although the
+  balance showed 25 Spark credits before and after; nothing was charged and no job ran.
+  Rigetti was listed as online but not accepting jobs at the time. The cause is not yet
+  known. A retry re-fetches quotes and follows the same rules; the canceled job records are
+  kept in `.tmp/phase3/hardware/`.
 - **Attribution.** Jobs run on Open Quantum's Public plan; any publication must credit Open
   Quantum (www.openquantum.com/citation).
 
