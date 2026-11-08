@@ -48,3 +48,6 @@ db/quarterly_sync_status.json
 
 # Local debugging scripts
 scratch/
+
+# Phase 3 quantum benchmark environment (see requirements-quantum.txt)
+.venv-quantum/
