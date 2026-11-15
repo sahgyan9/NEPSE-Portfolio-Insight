@@ -205,6 +205,12 @@ n = 12 existed; no hardware result existed.
   Rigetti, IQM Garnet and AQT were all closed to jobs that day; only IonQ Forte-1 (50 credits)
   was open. The retry waits until Rigetti accepts jobs, re-fetches quotes and follows the same
   rules; the canceled job records are kept in `.tmp/phase3/hardware/`.
+- **Retry check (2026-11-15).** Rigetti Cepheus-1-108Q was online and accepting jobs, but the
+  account balance read 0 Spark and 0 full credits (it read 25 Spark on 2026-11-08). The
+  platform's job list shows 12 jobs in total (2 free simulator jobs completed, 10 Rigetti jobs
+  canceled), each with 0 credits used, so no job consumed the credits; why the balance fell is
+  not known. No quote was fetched and nothing was submitted. Hardware remains optional: it
+  runs only if free credits are restored or another free route is pre-registered here first.
 - **Attribution.** Jobs run on Open Quantum's Public plan; any publication must credit Open
   Quantum (www.openquantum.com/citation).
 
