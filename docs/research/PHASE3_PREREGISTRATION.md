@@ -200,9 +200,11 @@ n = 12 existed; no hardware result existed.
 - **First submission (2026-11-08, approved by the user: Rigetti, 10 credits).** All 10 jobs
   were canceled by the platform at once with the message "Insufficient credits", although the
   balance showed 25 Spark credits before and after; nothing was charged and no job ran.
-  Rigetti was listed as online but not accepting jobs at the time. The cause is not yet
-  known. A retry re-fetches quotes and follows the same rules; the canceled job records are
-  kept in `.tmp/phase3/hardware/`.
+  Rigetti was listed as online but not accepting jobs at the time, and the portal's backend
+  page showed "Not Accepting Jobs"; the platform reports that state as "Insufficient credits".
+  Rigetti, IQM Garnet and AQT were all closed to jobs that day; only IonQ Forte-1 (50 credits)
+  was open. The retry waits until Rigetti accepts jobs, re-fetches quotes and follows the same
+  rules; the canceled job records are kept in `.tmp/phase3/hardware/`.
 - **Attribution.** Jobs run on Open Quantum's Public plan; any publication must credit Open
   Quantum (www.openquantum.com/citation).
 
