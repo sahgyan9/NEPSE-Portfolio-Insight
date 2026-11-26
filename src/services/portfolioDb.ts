@@ -11,6 +11,32 @@ const API_BASE = import.meta.env.DEV
 
 export type TimePeriod = "1d" | "1w" | "1m" | "3m" | "6m" | "1y" | "all";
 
+export const TIME_PERIODS: TimePeriod[] = ["1d", "1w", "1m", "3m", "6m", "1y", "all"];
+export const DEFAULT_TIME_PERIOD: TimePeriod = "1y";
+const VALUE_TREND_PERIOD_STORAGE_KEY = "pi.valueTrend.period";
+
+export function isTimePeriod(value: string | null | undefined): value is TimePeriod {
+    return !!value && (TIME_PERIODS as string[]).includes(value);
+}
+
+export function loadStoredTimePeriod(): TimePeriod {
+    try {
+        const saved = localStorage.getItem(VALUE_TREND_PERIOD_STORAGE_KEY);
+        if (isTimePeriod(saved)) return saved;
+    } catch {
+        // Ignore storage errors
+    }
+    return DEFAULT_TIME_PERIOD;
+}
+
+export function saveStoredTimePeriod(period: TimePeriod): void {
+    try {
+        localStorage.setItem(VALUE_TREND_PERIOD_STORAGE_KEY, period);
+    } catch {
+        // Ignore storage errors
+    }
+}
+
 export interface DBHolding {
     symbol: string;
     company: string;

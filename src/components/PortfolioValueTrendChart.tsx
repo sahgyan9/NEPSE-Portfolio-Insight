@@ -11,7 +11,8 @@ import {
     Legend,
 } from "recharts";
 import { PortfolioSummary } from "@/data/portfolioData";
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
     getValueHistory,
     isServerRunning,
@@ -20,8 +21,10 @@ import {
     getTransactions,
     DBTransaction,
     TimePeriod,
-    getValueHistoryStats,
-    ValueHistoryStats,
+    TIME_PERIODS,
+    isTimePeriod,
+    loadStoredTimePeriod,
+    saveStoredTimePeriod,
 } from "@/services/portfolioDb";
 import { Button } from "@/components/ui/button";
 import { TrendingUp, TrendingDown, RefreshCw, ArrowUpCircle, ArrowDownCircle, Gift } from "lucide-react";
@@ -106,22 +109,203 @@ interface ChartDataPoint {
     hasSell?: boolean;
 }
 
-/** Label and description keys live in the "home" namespace: home.period_<value> and home.periodLong_<value>. */
-const TIME_PERIODS: TimePeriod[] = ["1d", "1w", "1m", "3m", "6m", "1y", "all"];
+const PERIOD_SHORTCUTS: Partial<Record<TimePeriod, string>> = {
+    "3m": "3",
+    "6m": "6",
+    "1y": "1",
+    "all": "A",
+};
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Parse "YYYY-MM-DD", "YYYY-MM-DD HH:MM:SS", or "YYYY-MM-DDTHH:MM:SS" consistently in local time. */
+function parseLocalDateTime(raw: string): Date | null {
+    if (!raw) return null;
+    const clean = raw.replace("Z", "").trim();
+    const [datePart, timePart] = clean.split(/[T ]/);
+    const dParts = datePart.split("-").map(Number);
+    if (dParts.length !== 3 || dParts.some(isNaN)) return null;
+    const [y, m, d] = dParts;
+    if (!timePart) return new Date(y, m - 1, d, 0, 0, 0);
+    const tParts = timePart.split(":").map((p) => parseInt(p, 10));
+    return new Date(y, m - 1, d, tParts[0] || 0, tParts[1] || 0, tParts[2] || 0);
+}
+
+function getPeriodCutoffMs(period: TimePeriod, nowMs: number): number | null {
+    const dayMs = 24 * 60 * 60 * 1000;
+    switch (period) {
+        case "1d":
+            return nowMs - dayMs;
+        case "1w":
+            return nowMs - 7 * dayMs;
+        case "1m":
+            return nowMs - 30 * dayMs;
+        case "3m":
+            return nowMs - 90 * dayMs;
+        case "6m":
+            return nowMs - 180 * dayMs;
+        case "1y":
+            return nowMs - 365 * dayMs;
+        case "all":
+            return null;
+    }
+}
+
+interface ParsedHistoryPoint extends ValueHistoryPoint {
+    dt: Date;
+    ms: number;
+}
+
+function aggregateHistoryPoints(
+    points: ParsedHistoryPoint[],
+    granularity: "hour" | "day" | "week" | "month"
+): ValueHistoryPoint[] {
+    const map = new Map<string, ValueHistoryPoint>();
+    for (const h of points) {
+        const dt = h.dt;
+        let key: string;
+        if (granularity === "hour") {
+            key = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:00:00`;
+        } else if (granularity === "day") {
+            key = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+        } else if (granularity === "week") {
+            const mondayOffset = (dt.getDay() + 6) % 7;
+            const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - mondayOffset);
+            key = `${mon.getFullYear()}-${pad2(mon.getMonth() + 1)}-${pad2(mon.getDate())}`;
+        } else {
+            key = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-01`;
+        }
+        map.set(key, { date: key, invested: h.invested, value: h.value });
+    }
+    return Array.from(map.values());
+}
+
+function sliceHistoryByPeriod(rawHistory: ValueHistoryPoint[], period: TimePeriod): ValueHistoryPoint[] {
+    const parsed: ParsedHistoryPoint[] = [];
+    for (const h of rawHistory) {
+        if (!(h.value > 0)) continue;
+        const dt = parseLocalDateTime(h.date);
+        if (!dt || isNaN(dt.getTime())) continue;
+        parsed.push({ ...h, dt, ms: dt.getTime() });
+    }
+    parsed.sort((a, b) => a.ms - b.ms);
+    if (parsed.length === 0) return [];
+
+    if (period === "all") {
+        return parsed.map(({ date, invested, value }) => ({ date, invested, value }));
+    }
+
+    const cutoffMs = getPeriodCutoffMs(period, Date.now());
+    const filtered = cutoffMs != null ? parsed.filter((h) => h.ms >= cutoffMs) : parsed;
+
+    const fallbackCounts: Record<Exclude<TimePeriod, "all">, number> = {
+        "1d": 24,
+        "1w": 7,
+        "1m": 30,
+        "3m": 12,
+        "6m": 24,
+        "1y": 12,
+    };
+
+    if (filtered.length === 0) {
+        return parsed.slice(-fallbackCounts[period]).map(({ date, invested, value }) => ({ date, invested, value }));
+    }
+
+    const granularity =
+        period === "1d" ? "hour"
+        : period === "1w" || period === "1m" ? "day"
+        : period === "3m" || period === "6m" ? "week"
+        : "month";
+
+    return aggregateHistoryPoints(filtered, granularity);
+}
+
+function filterTransactionsByPeriod(rawTxns: DBTransaction[], period: TimePeriod): DBTransaction[] {
+    if (period === "all" || rawTxns.length === 0) return rawTxns;
+    const cutoffMs = getPeriodCutoffMs(period, Date.now());
+    if (cutoffMs == null) return rawTxns;
+    return rawTxns.filter((tx) => {
+        const dt = parseLocalDateTime(tx.date);
+        return dt != null && !isNaN(dt.getTime()) && dt.getTime() >= cutoffMs;
+    });
+}
+
+const isTypingTarget = (t: EventTarget | null): boolean => {
+    const el = t as HTMLElement | null;
+    if (!el || !el.tagName) return false;
+    const tag = el.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    return el.isContentEditable || el.getAttribute("role") === "textbox" || el.getAttribute("role") === "combobox";
+};
+
+const overlayOpen = (): boolean =>
+    !!document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]');
 
 export const PortfolioValueTrendChart = ({ summary, ready = true }: PortfolioValueTrendChartProps) => {
     const { t } = useT();
-    const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [rawHistory, setRawHistory] = useState<ValueHistoryPoint[]>([]);
+    const [rawTransactions, setRawTransactions] = useState<DBTransaction[]>([]);
     const [isDbConnected, setIsDbConnected] = useState(false);
     const [loading, setLoading] = useState(true);
-    const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("1m");
-    const [stats, setStats] = useState<ValueHistoryStats | null>(null);
-    const [transactions, setTransactions] = useState<DBTransaction[]>([]);
+    const hasLoadedRef = useRef(false);
+    const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>(() => {
+        const p = searchParams.get("period");
+        return isTimePeriod(p) ? p : loadStoredTimePeriod();
+    });
     const [isRefreshing, setIsRefreshing] = useState(false);
+
+    const handlePeriodChange = useCallback(
+        (period: TimePeriod) => {
+            setSelectedPeriod(period);
+            saveStoredTimePeriod(period);
+            setSearchParams(
+                (prev) => {
+                    const next = new URLSearchParams(prev);
+                    next.set("period", period);
+                    return next;
+                },
+                { replace: true }
+            );
+        },
+        [setSearchParams]
+    );
+
+    // Keyboard shortcuts for period switching (skipped when typing or overlay open)
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+            if (isTypingTarget(e.target) || overlayOpen()) return;
+            const k = e.key.toLowerCase();
+            if (k === "3") {
+                e.preventDefault();
+                handlePeriodChange("3m");
+            } else if (k === "6") {
+                e.preventDefault();
+                handlePeriodChange("6m");
+            } else if (k === "1") {
+                e.preventDefault();
+                handlePeriodChange("1y");
+            } else if (k === "a") {
+                e.preventDefault();
+                handlePeriodChange("all");
+            } else if (k === "[") {
+                e.preventDefault();
+                const idx = TIME_PERIODS.indexOf(selectedPeriod);
+                if (idx > 0) handlePeriodChange(TIME_PERIODS[idx - 1]);
+            } else if (k === "]") {
+                e.preventDefault();
+                const idx = TIME_PERIODS.indexOf(selectedPeriod);
+                if (idx >= 0 && idx < TIME_PERIODS.length - 1) handlePeriodChange(TIME_PERIODS[idx + 1]);
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [selectedPeriod, handlePeriodChange]);
 
     const formatDateForPeriod = useCallback((dateStr: string, period: TimePeriod): { display: string; full: string } => {
         // Dates in the chosen system (BS or AD), Latin digits.
-        const date = new Date(dateStr);
+        const date = parseLocalDateTime(dateStr) ?? new Date(dateStr);
 
         let display: string;
         switch (period) {
@@ -148,92 +332,39 @@ export const PortfolioValueTrendChart = ({ summary, ready = true }: PortfolioVal
 
     const fetchData = useCallback(async () => {
         try {
-            setLoading(true);
+            if (!hasLoadedRef.current) setLoading(true);
             const serverUp = await isServerRunning();
             setIsDbConnected(serverUp);
-            if (!serverUp) setChartData([]);
-
-            if (serverUp) {
-                const [history, txns, periodStats] = await Promise.all([
-                    getValueHistory(selectedPeriod),
-                    getTransactions(selectedPeriod).catch(() => [] as DBTransaction[]),
-                    getValueHistoryStats(selectedPeriod).catch(() => null),
-                ]);
-
-                setStats(periodStats);
-                setTransactions(txns);
-
-                // Group transactions by date
-                const transactionsByDate: Record<string, TransactionMarker[]> = {};
-                txns.forEach((tx: DBTransaction) => {
-                    const dateKey = tx.date.split(" ")[0]; // Extract just the date part
-                    if (!transactionsByDate[dateKey]) {
-                        transactionsByDate[dateKey] = [];
-                    }
-                    transactionsByDate[dateKey].push({
-                        date: tx.date,
-                        type: tx.type,
-                        symbol: tx.symbol,
-                        quantity: tx.quantity,
-                        price: tx.price,
-                    });
-                });
-
-                // Get total dividend income
-                const totalDividendIncome = getTotalDividendIncome();
-
-                // Convert database history to chart format
-                const data = history
-                    .filter((point: ValueHistoryPoint) => point.value > 0)
-                    .map((point: ValueHistoryPoint) => {
-                        const dateKey = point.date.split("T")[0];
-                        const { display, full } = formatDateForPeriod(point.date, selectedPeriod);
-                        const txs = transactionsByDate[dateKey];
-                        const pointValue = Math.round(point.value);
-
-                        return {
-                            date: point.date,
-                            displayDate: display,
-                            fullDate: full,
-                            value: pointValue,
-                            invested: Math.round(point.invested),
-                            dividendIncome: totalDividendIncome,
-                            totalWithDividends: pointValue + totalDividendIncome,
-                            transactions: txs,
-                            hasBuy: txs?.some((t) => t.type === "BUY"),
-                            hasSell: txs?.some((t) => t.type === "SELL"),
-                        };
-                    });
-
-                // Update the last point with current actual values if it exists
-                // Live prices arrive after the history does; until then currentValue is 0
-                // and must not be drawn (or recorded) as a 100% loss.
-                const hasLiveValue = ready && summary.currentValue > 0;
-                if (data.length > 0 && hasLiveValue) {
-                    const lastPoint = data[data.length - 1];
-                    lastPoint.value = Math.round(summary.currentValue);
-                    lastPoint.invested = Math.round(summary.totalInvested);
-                    lastPoint.dividendIncome = totalDividendIncome;
-                    lastPoint.totalWithDividends = Math.round(summary.currentValue) + totalDividendIncome;
-                }
-
-                setChartData(data);
-
-                // Record today's value to the database
-                if (hasLiveValue) {
-                    await recordPortfolioValue(summary.currentValue).catch(() => {
-                        // Silently fail if recording doesn't work
-                    });
-                }
+            if (!serverUp) {
+                setRawHistory([]);
+                setRawTransactions([]);
+                return;
             }
-        } catch (error) {
+
+            const [history, txns] = await Promise.all([
+                getValueHistory("all"),
+                getTransactions("all").catch(() => [] as DBTransaction[]),
+            ]);
+
+            setRawHistory(history);
+            setRawTransactions(txns);
+            hasLoadedRef.current = true;
+
+            // Record today's value to the database once live prices are ready
+            if (ready && summary.currentValue > 0) {
+                await recordPortfolioValue(summary.currentValue).catch(() => {
+                    // Silently fail if recording doesn't work
+                });
+            }
+        } catch {
             // No invented history: an unreachable database shows an empty chart with a clear message.
             setIsDbConnected(false);
-            setChartData([]);
+            setRawHistory([]);
+            setRawTransactions([]);
         } finally {
             setLoading(false);
         }
-    }, [selectedPeriod, summary.currentValue, summary.totalInvested, formatDateForPeriod, ready]);
+    }, [summary.currentValue, ready]);
 
     useEffect(() => {
         fetchData();
@@ -245,9 +376,63 @@ export const PortfolioValueTrendChart = ({ summary, ready = true }: PortfolioVal
         setIsRefreshing(false);
     };
 
-    const handlePeriodChange = (period: TimePeriod) => {
-        setSelectedPeriod(period);
-    };
+    const transactions = useMemo(
+        () => filterTransactionsByPeriod(rawTransactions, selectedPeriod),
+        [rawTransactions, selectedPeriod]
+    );
+
+    const chartData: ChartDataPoint[] = useMemo(() => {
+        const sliced = sliceHistoryByPeriod(rawHistory, selectedPeriod);
+        if (sliced.length === 0) return [];
+
+        const transactionsByDate: Record<string, TransactionMarker[]> = {};
+        transactions.forEach((tx) => {
+            const dateKey = tx.date.split(" ")[0];
+            if (!transactionsByDate[dateKey]) {
+                transactionsByDate[dateKey] = [];
+            }
+            transactionsByDate[dateKey].push({
+                date: tx.date,
+                type: tx.type,
+                symbol: tx.symbol,
+                quantity: tx.quantity,
+                price: tx.price,
+            });
+        });
+
+        const totalDividendIncome = getTotalDividendIncome();
+
+        const data: ChartDataPoint[] = sliced.map((point) => {
+            const dateKey = point.date.split("T")[0];
+            const { display, full } = formatDateForPeriod(point.date, selectedPeriod);
+            const txs = transactionsByDate[dateKey];
+            const pointValue = Math.round(point.value);
+
+            return {
+                date: point.date,
+                displayDate: display,
+                fullDate: full,
+                value: pointValue,
+                invested: Math.round(point.invested),
+                dividendIncome: totalDividendIncome,
+                totalWithDividends: pointValue + totalDividendIncome,
+                transactions: txs,
+                hasBuy: txs?.some((tx) => tx.type === "BUY"),
+                hasSell: txs?.some((tx) => tx.type === "SELL"),
+            };
+        });
+
+        const hasLiveValue = ready && summary.currentValue > 0;
+        if (data.length > 0 && hasLiveValue) {
+            const lastPoint = data[data.length - 1];
+            lastPoint.value = Math.round(summary.currentValue);
+            lastPoint.invested = Math.round(summary.totalInvested);
+            lastPoint.dividendIncome = totalDividendIncome;
+            lastPoint.totalWithDividends = Math.round(summary.currentValue) + totalDividendIncome;
+        }
+
+        return data;
+    }, [rawHistory, transactions, selectedPeriod, formatDateForPeriod, ready, summary.currentValue, summary.totalInvested]);
 
     // Calculate period change dynamically from chartData so it includes the live current value
     const periodChange = chartData.length >= 2
@@ -491,22 +676,26 @@ export const PortfolioValueTrendChart = ({ summary, ready = true }: PortfolioVal
 
             {/* Time period selector */}
             <div className="mb-2 flex items-center gap-1 overflow-x-auto pb-1" role="group" aria-label={t("home.pvtPeriodAria")}>
-                {TIME_PERIODS.map((period) => (
-                    <Button
-                        key={period}
-                        variant={selectedPeriod === period ? "default" : "ghost"}
-                        size="sm"
-                        onClick={() => handlePeriodChange(period)}
-                        aria-pressed={selectedPeriod === period}
-                        title={t(`home.periodLong_${period}`)}
-                        className={cn(
-                            "h-9 shrink-0 px-3 text-xs font-medium",
-                            selectedPeriod === period ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                        )}
-                    >
-                        {t(`home.period_${period}`)}
-                    </Button>
-                ))}
+                {TIME_PERIODS.map((period) => {
+                    const sc = PERIOD_SHORTCUTS[period];
+                    const longLabel = t(`home.periodLong_${period}`);
+                    return (
+                        <Button
+                            key={period}
+                            variant={selectedPeriod === period ? "default" : "ghost"}
+                            size="sm"
+                            onClick={() => handlePeriodChange(period)}
+                            aria-pressed={selectedPeriod === period}
+                            title={sc ? `${longLabel} (${sc})` : longLabel}
+                            className={cn(
+                                "h-9 shrink-0 px-3 text-xs font-medium",
+                                selectedPeriod === period ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                            )}
+                        >
+                            {t(`home.period_${period}`)}
+                        </Button>
+                    );
+                })}
             </div>
 
             {/* Legend */}
@@ -575,6 +764,7 @@ export const PortfolioValueTrendChart = ({ summary, ready = true }: PortfolioVal
                             strokeWidth={1}
                             strokeDasharray="5 5"
                             fill="none"
+                            isAnimationActive={false}
                         />
 
                         {/* Portfolio value area */}
@@ -587,6 +777,7 @@ export const PortfolioValueTrendChart = ({ summary, ready = true }: PortfolioVal
                             fill="url(#valueTrendGradient)"
                             dot={<CustomDot />}
                             activeDot={{ r: 6, stroke: lineColor, strokeWidth: 2, fill: "hsl(var(--card))" }}
+                            isAnimationActive={false}
                         />
                     </AreaChart>
                 </ResponsiveContainer>

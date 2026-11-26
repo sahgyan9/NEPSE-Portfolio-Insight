@@ -73,15 +73,15 @@ export const PortfolioSummaryCards = ({ summary, loading }: PortfolioSummaryCard
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Tile
-        label={t("home.cardValue")}
-        value={<Amount value={summary.currentValue} />}
-        sub={t("home.cardValueSub", { count: summary.totalHoldings })}
-        loading={loading}
-      />
-      <Tile
         label={t("home.cardInvested")}
         value={<Amount value={summary.totalInvested} />}
         sub={t("home.cardInvestedSub")}
+        loading={loading}
+      />
+      <Tile
+        label={t("home.cardValue")}
+        value={<Amount value={summary.currentValue} />}
+        sub={t("home.cardValueSub", { count: summary.totalHoldings })}
         loading={loading}
       />
       <Tile
