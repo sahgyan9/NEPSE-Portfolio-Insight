@@ -8,7 +8,7 @@
       "fy": "2082-83",
       "quarter": 4,
       "quarter_label": "Q4 82-83",
-      "parsed_at": "2026-11-07T10:24:17.987299",
+      "parsed_at": "2026-11-25T20:30:45.359467",
       "raw": {
         "Paid Up Capital": 937500000.0,
         "Reserve and Surplus": 113360210.0,
@@ -44,13 +44,36 @@
         "ROE Reported"
       ],
       "computed": {
-        "eps_ttm": 10.842980848485,
-        "bvps": 101.90159612121212,
-        "roe_ttm": 10.640638872415,
-        "roa_ttm": 3.7082019133063997,
+        "eps_ttm": 10.84,
+        "bvps": 101.9,
+        "roe_ttm": 10.64,
+        "roa_ttm": 3.71,
         "net_profit_ttm": 111818240.0,
         "revenue_ttm": 377510890.0,
-        "graham_number": 157.67
+        "graham_number": 157.65,
+        "pe_ratio": 77.65,
+        "pb_ratio": 8.26,
+        "net_margin": 29.62,
+        "asset_turnover": 12.52,
+        "net_profit_till_qtr": 111818240.0,
+        "revenue_till_qtr": 377510890.0,
+        "earnings_yield": 1.29,
+        "peg_ratio": null,
+        "dupont_net_margin": 29.62,
+        "dupont_asset_turnover": 0.1252,
+        "dupont_equity_multiplier": 2.87,
+        "dupont_roe": 10.64,
+        "debt_to_equity": 1.85,
+        "net_interest_margin": null,
+        "operating_profit_margin": 65.98,
+        "revenue_per_share": 40.27,
+        "qoq_profit_momentum": null,
+        "loan_to_asset": null,
+        "efficiency_ratio": null,
+        "interest_coverage": null,
+        "fixed_asset_turnover": 0.14,
+        "investment_yield": null,
+        "combined_ratio": null
       },
       "yoy": {
         "Paid Up Capital": 10.0,
@@ -76,7 +99,7 @@
       "fy": "2083-84",
       "quarter": 1,
       "quarter_label": "Q1 83-84",
-      "parsed_at": "2026-11-07T10:24:17.987281",
+      "parsed_at": "2026-11-25T20:30:45.359448",
       "raw": {
         "Paid Up Capital": 1031250000.0,
         "Reserve and Surplus": 60105650.0,
@@ -112,13 +135,37 @@
         "ROE Reported"
       ],
       "computed": {
-        "eps_ttm": 20.378589090909,
-        "bvps": 105.82842666666667,
-        "roe_ttm": 19.25625253326,
-        "roa_ttm": 7.0027943206717,
+        "eps_ttm": 20.38,
+        "bvps": 105.83,
+        "roe_ttm": 19.26,
+        "roa_ttm": 7.0,
         "net_profit_ttm": 210154200.0,
         "revenue_ttm": 502669560.0,
-        "graham_number": 220.28
+        "graham_number": 220.29,
+        "pe_ratio": 72.17,
+        "pb_ratio": 7.68,
+        "ps_ratio": 22.04,
+        "net_margin": 41.81,
+        "asset_turnover": 16.75,
+        "net_profit_till_qtr": 52538550.0,
+        "revenue_till_qtr": 125667390.0,
+        "earnings_yield": 1.39,
+        "peg_ratio": null,
+        "dupont_net_margin": 41.81,
+        "dupont_asset_turnover": 0.1675,
+        "dupont_equity_multiplier": 2.75,
+        "dupont_roe": 19.26,
+        "debt_to_equity": 1.73,
+        "net_interest_margin": null,
+        "operating_profit_margin": 70.52,
+        "revenue_per_share": 48.74,
+        "qoq_profit_momentum": null,
+        "loan_to_asset": null,
+        "efficiency_ratio": null,
+        "interest_coverage": null,
+        "fixed_asset_turnover": 0.18,
+        "investment_yield": null,
+        "combined_ratio": null
       },
       "yoy": {
         "Paid Up Capital": 10.0,
@@ -140,5 +187,5 @@
       "sector": "Hydropower"
     }
   ],
-  "last_updated": "2026-11-07T10:24:17.988157"
+  "last_updated": "2026-11-25T20:30:45.360157"
 }
