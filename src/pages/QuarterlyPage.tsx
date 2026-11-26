@@ -10,10 +10,11 @@ import { useEpsInsights } from "@/services/epsInsightsApi";
 import { useMySymbols, useSectorScreen } from "@/services/sectorScreenApi";
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { jumpToSection } from '@/lib/jumpTo';
 import {
   ArrowLeft, FileText, RefreshCw, Trash2,
   TrendingUp, BarChart2, Table2, Upload,
-  AlertCircle, Calendar, Loader2, Search, Download, X, Coins
+  AlertCircle, Calendar, Loader2, Search, Download, X, Coins, LineChart
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +44,8 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Explain } from '@/components/Explain';
 import { QuarterlyUploadZone } from '@/components/QuarterlyUploadZone';
 import { QuarterlyTrendChart, quarterNetProfit } from '@/components/QuarterlyTrendChart';
+import { PriceHistoryChart } from '@/components/PriceHistoryChart';
+import { isPriceRange, loadStoredPriceRange, saveStoredPriceRange, type PriceRange } from '@/services/priceHistoryApi';
 import { QuarterlyDataTable } from '@/components/QuarterlyDataTable';
 import { StockSymbolLink } from '@/components/StockSymbolLink';
 import {
@@ -122,6 +125,14 @@ const QuarterlyPage = () => {
   const [isFetching, setIsFetching] = useState(false);
   const tabParam = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(tabParam || 'trends');
+  const rangeParam = searchParams.get('range');
+  const [priceRange, setPriceRange] = useState<PriceRange>(() =>
+    isPriceRange(rangeParam) ? rangeParam : loadStoredPriceRange()
+  );
+  const handlePriceRangeChange = useCallback((next: PriceRange) => {
+    setPriceRange(next);
+    saveStoredPriceRange(next);
+  }, []);
   const [unfetchedSymbols, setUnfetchedSymbols] = useState<string[]>([]);
   const [stockSearchQuery, setStockSearchQuery] = useState('');
   const [sectorFilter, setSectorFilter] = useState('all');
@@ -149,7 +160,7 @@ const QuarterlyPage = () => {
   const detailsRef = useRef<HTMLDivElement>(null);
   const openSymbol = useCallback((symbol: string) => {
     setSelectedSymbol(symbol);
-    requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    jumpToSection('details');
   }, []);
 
   const sharesHeld = mine?.held[selectedSymbol];
@@ -207,16 +218,39 @@ const QuarterlyPage = () => {
     }
   }, [selectedSymbol, symbolParam]);
 
-  // The Manage tab holds upload and delete tools: advanced view only.
-  const effectiveTab = isSimple && activeTab === 'manage' ? 'trends' : activeTab;
+  // The Manage, Balance Sheet, Ratios, and Dividends tabs are advanced view only.
+  const effectiveTab = isSimple && activeTab !== 'trends' && activeTab !== 'charts' ? 'trends' : activeTab;
 
-  // Synchronize selectedSymbol to query parameters
+  // Synchronize URL query params <-> selectedSymbol/activeTab/priceRange.
+  // Also handles external navigation to /quarterly?symbol=XYZ while already on /quarterly.
+  const prevSymbolParamRef = useRef(symbolParam?.toUpperCase() || '');
+  const prevTabParamRef = useRef(tabParam || '');
   useEffect(() => {
-    const params: Record<string, string> = {};
-    if (selectedSymbol) params.symbol = selectedSymbol;
-    if (activeTab) params.tab = activeTab;
-    setSearchParams(params);
-  }, [selectedSymbol, activeTab, setSearchParams]);
+    const urlSym = symbolParam?.toUpperCase() || '';
+    const urlTab = tabParam || '';
+    if (urlSym !== prevSymbolParamRef.current) {
+      prevSymbolParamRef.current = urlSym;
+      if (urlTab && urlTab !== prevTabParamRef.current) {
+        prevTabParamRef.current = urlTab;
+        setActiveTab(urlTab);
+      }
+      if (urlSym && urlSym !== selectedSymbol) {
+        setSelectedSymbol(urlSym);
+        jumpToSection('details');
+        return;
+      }
+    }
+
+    const next = new URLSearchParams();
+    if (selectedSymbol) next.set('symbol', selectedSymbol);
+    if (activeTab) next.set('tab', activeTab);
+    if (priceRange) next.set('range', priceRange);
+    if (next.toString() !== searchParams.toString()) {
+      prevSymbolParamRef.current = selectedSymbol;
+      prevTabParamRef.current = activeTab;
+      setSearchParams(next, { replace: true });
+    }
+  }, [selectedSymbol, activeTab, priceRange, searchParams, symbolParam, tabParam, setSearchParams]);
 
   // Check which watchlist/portfolio symbols are missing quarterly data
   useEffect(() => {
@@ -416,6 +450,18 @@ const QuarterlyPage = () => {
       )}
     </>
   );
+
+  const chartsBody = selectedSymbol ? (
+    <ErrorBoundary label={t('quarterly.priceHistoryTitle')}>
+      <PriceHistoryChart
+        symbol={selectedSymbol}
+        ltp={quote?.ltp}
+        avgCost={avgCost}
+        range={priceRange}
+        onRangeChange={handlePriceRangeChange}
+      />
+    </ErrorBoundary>
+  ) : null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -625,7 +671,11 @@ const QuarterlyPage = () => {
                       title={held ? t('quarterly.inPortfolio') : t('quarterly.onWatchlistTitle')}
                       className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:bg-muted/60 md:min-h-9
                         ${held ? '' : 'border-dashed'}
-                        ${selectedSymbol === symbol ? 'border-primary bg-primary/10' : 'border-border'}`}
+                        ${selectedSymbol === symbol
+                          ? 'border-primary bg-primary/10'
+                          : held
+                            ? 'border-border'
+                            : 'border-muted-foreground/60'}`}
                     >
                       <span className="font-mono font-semibold">{symbol}</span>
                       {g != null && (
@@ -657,7 +707,7 @@ const QuarterlyPage = () => {
           )}
 
           {/* ── Main Content (Company Details) ─────────────────────── */}
-          <div ref={detailsRef} className="scroll-mt-20">
+          <div ref={detailsRef} id="details" className="scroll-mt-20">
             {!selectedSymbol ? (
               <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border p-6 text-center text-muted-foreground">
                 <Download className="h-12 w-12 opacity-30" aria-hidden="true" />
@@ -719,7 +769,7 @@ const QuarterlyPage = () => {
                       </p>
                     )}
                   </div>
-                  {!isSimple && (
+                  {(!isSimple || quarters.length === 0) && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -728,17 +778,30 @@ const QuarterlyPage = () => {
                       className="h-11 w-full gap-2 text-xs sm:h-9 sm:w-auto"
                     >
                       {isFetching ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3 w-3" aria-hidden="true" />}
-                      {t('quarterly.updateLatest')}
+                      {quarters.length === 0 ? t('quarterly.fetchData', { symbol: selectedSymbol }) : t('quarterly.updateLatest')}
                     </Button>
                   )}
                 </div>
 
                 {isSimple ? (
                   <div className="space-y-5">
-                    <section className={panelClass}>
-                      <h3 className="mb-4 font-semibold">{t('quarterly.trendsTitle')}</h3>
-                      {trendsBody}
-                    </section>
+                    <Tabs value={effectiveTab} onValueChange={setActiveTab}>
+                      <TabsList className="mb-3 flex h-auto w-fit gap-1 p-1">
+                        <TabsTrigger value="trends" className={tabClass}>
+                          <TrendingUp className="h-4 w-4" aria-hidden="true" />{t('quarterly.tabTrends')}
+                        </TabsTrigger>
+                        <TabsTrigger value="charts" className={tabClass}>
+                          <LineChart className="h-4 w-4" aria-hidden="true" />{t('quarterly.tabCharts')}
+                        </TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="trends" className={panelClass}>
+                        <h3 className="mb-4 font-semibold">{t('quarterly.trendsTitle')}</h3>
+                        {trendsBody}
+                      </TabsContent>
+                      <TabsContent value="charts" className={panelClass}>
+                        {chartsBody}
+                      </TabsContent>
+                    </Tabs>
                     <section className={panelClass}>
                       <h3 className="mb-4 font-semibold">{t('quarterly.keyNumbersTitle')}</h3>
                       <ErrorBoundary label={t('quarterly.keyNumbersTitle')}>
@@ -803,6 +866,9 @@ const QuarterlyPage = () => {
                         <TabsTrigger value="trends" className={tabClass}>
                           <TrendingUp className="h-4 w-4" aria-hidden="true" />{t('quarterly.tabTrends')}
                         </TabsTrigger>
+                        <TabsTrigger value="charts" className={tabClass}>
+                          <LineChart className="h-4 w-4" aria-hidden="true" />{t('quarterly.tabCharts')}
+                        </TabsTrigger>
                         <TabsTrigger value="screen2" className={tabClass}>
                           <Table2 className="h-4 w-4" aria-hidden="true" />{t('quarterly.tabBalance')}
                         </TabsTrigger>
@@ -821,6 +887,11 @@ const QuarterlyPage = () => {
                       <TabsContent value="trends" className={panelClass}>
                         <h3 className="mb-4 font-semibold">{t('quarterly.trendsTitle')}</h3>
                         {trendsBody}
+                      </TabsContent>
+
+                      {/* Charts tab */}
+                      <TabsContent value="charts" className={panelClass}>
+                        {chartsBody}
                       </TabsContent>
 
                       {/* Balance Sheet table */}

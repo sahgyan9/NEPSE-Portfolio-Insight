@@ -40,10 +40,16 @@ export const ShortcutsProvider = () => {
   const [helpOpen, setHelpOpen] = useState(false);
   const pending = useRef<{ key: string; at: number } | null>(null);
 
-  // Scroll to the hash target after any navigation; go to the top when there is no hash.
+  // Scroll to the hash target after any navigation; when opening a specific stock on
+  // /quarterly (?symbol=...), jump straight to its details section below.
   useEffect(() => {
-    if (location.hash) jumpToSection(decodeURIComponent(location.hash.slice(1)));
-    else scrollToTop();
+    if (location.hash) {
+      jumpToSection(decodeURIComponent(location.hash.slice(1)));
+    } else if (location.pathname === "/quarterly" && new URLSearchParams(location.search).has("symbol")) {
+      jumpToSection("details");
+    } else {
+      scrollToTop();
+    }
   }, [location.pathname, location.hash]);
 
   const run = useCallback(

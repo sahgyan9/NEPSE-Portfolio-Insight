@@ -1,5 +1,5 @@
 // src/components/QuarterlyDataTable.tsx
-// Metric table: rows = metrics, columns = quarters (most recent right), with a year-on-year chip.
+// Metric table: rows = metrics, columns = quarters (most recent left), with a year-on-year chip.
 // Below the md breakpoint each metric becomes a card (latest value large, earlier quarters small).
 
 import { useState } from 'react';
@@ -292,15 +292,21 @@ export const QuarterlyDataTable = ({ quarters, mode, simple = false, onShowAll }
     );
   }
 
+  // Hide screen1 ratio rows that are empty across every quarter for this stock.
+  const visibleRows = !simple && mode === 'screen1'
+    ? rows.filter(r => displayQ.some(q => r.getValue(q) !== DASH))
+    : rows;
+
   const latestQ = displayQ[displayQ.length - 1];
   const hasDuPont = !simple && latestQ?.computed?.dupont_roe !== undefined && latestQ?.computed?.dupont_roe !== null;
-  const lastIdx = displayQ.length - 1;
+  // Show newest quarter first (leftmost) in the desktop table so users do not scroll horizontally to see the latest year.
+  const tableQuarters = [...displayQ].reverse();
 
   return (
     <div className="space-y-6">
       {/* Phone: cards */}
       <div className="space-y-3 md:hidden">
-        {rows.map(row => (
+        {visibleRows.map(row => (
           <MetricCard key={row.id} row={row} label={labelOf(row)} displayQ={displayQ} mode={mode} />
         ))}
       </div>
@@ -318,10 +324,10 @@ export const QuarterlyDataTable = ({ quarters, mode, simple = false, onShowAll }
                   {t('quarterly.colYoY')}
                 </th>
               )}
-              {displayQ.map((q, i) => (
+              {tableQuarters.map((q, i) => (
                 <th key={`${q.fy}-${q.quarter}`}
                   className={`border-b border-border px-4 py-3 text-right font-mono text-xs font-semibold
-                    ${i === lastIdx ? 'text-primary' : 'text-muted-foreground'}`}
+                    ${i === 0 ? 'text-primary' : 'text-muted-foreground'}`}
                 >
                   {q.quarter_label}
                 </th>
@@ -329,7 +335,7 @@ export const QuarterlyDataTable = ({ quarters, mode, simple = false, onShowAll }
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, rowIdx) => (
+            {visibleRows.map((row, rowIdx) => (
               <tr key={row.id}
                 className={`border-b border-border/50 transition-colors hover:bg-muted/50
                   ${row.highlight ? 'font-semibold' : ''}
@@ -352,10 +358,10 @@ export const QuarterlyDataTable = ({ quarters, mode, simple = false, onShowAll }
                   </td>
                 )}
 
-                {displayQ.map((q, i) => (
+                {tableQuarters.map((q, i) => (
                   <td key={`${q.fy}-${q.quarter}`}
                     className={`px-4 py-3 text-right font-mono
-                      ${i === lastIdx ? 'font-semibold text-primary' : 'text-foreground'}`}
+                      ${i === 0 ? 'font-semibold text-primary' : 'text-foreground'}`}
                   >
                     <div className="flex flex-col items-end">
                       <span>{row.getValue(q)}</span>
