@@ -51,6 +51,7 @@ scratch/
 
 # Analytics output regenerated on demand (contains personal holdings)
 db/portfolio_risk.json
+db/recommendation_history.json
 
 # Personal holdings-based EPS analysis (regenerated on demand)
 db/eps_insights.json

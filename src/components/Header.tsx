@@ -9,6 +9,7 @@ import {
   Brain,
   ShieldAlert,
   ClipboardCheck,
+  ListChecks,
   Menu,
   Briefcase,
   Keyboard,
@@ -70,6 +71,7 @@ const ITEMS: Record<string, NavItem> = {
   myShares: { key: "holdings", labelKey: "nav.myShares", icon: Briefcase, route: "/", section: "holdings" },
   risk: { key: "risk", labelKey: "nav.risk", icon: ShieldAlert, route: "/risk" },
   research: { key: "research", labelKey: "nav.research", icon: ClipboardCheck, route: "/research" },
+  recommendations: { key: "recommendations", labelKey: "nav.recommendations", icon: ListChecks, route: "/recommendations" },
   dividends: { key: "dividends", labelKey: "nav.dividends", icon: Gift, route: "/dividends" },
   sip: { key: "sip", labelKey: "nav.sip", icon: PiggyBank, route: "/sip" },
   quarterly: { key: "quarterly", labelKey: "nav.quarterly", icon: FileBarChart, route: "/quarterly" },
@@ -80,17 +82,17 @@ const ITEMS: Record<string, NavItem> = {
 };
 
 // Simple view: the five places a new investor needs; everything else sits under "More".
-const SIMPLE_PRIMARY = [ITEMS.overview, ITEMS.myShares, ITEMS.learn, ITEMS.dividends, ITEMS.risk];
-const SIMPLE_MORE = [ITEMS.sip, ITEMS.research, ITEMS.quarterly, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
+const SIMPLE_PRIMARY = [ITEMS.overview, ITEMS.myShares, ITEMS.recommendations, ITEMS.dividends, ITEMS.risk];
+const SIMPLE_MORE = [ITEMS.learn, ITEMS.sip, ITEMS.research, ITEMS.quarterly, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
 // Advanced view: the full list. Holdings is not in the bar (it crowded "More"); it is
 // reached from Overview's "Jump to" links and the g h shortcut.
-const ADVANCED_PRIMARY = [ITEMS.overview, ITEMS.learn, ITEMS.risk, ITEMS.research, ITEMS.dividends, ITEMS.quarterly];
-const ADVANCED_MORE = [ITEMS.sip, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
+const ADVANCED_PRIMARY = [ITEMS.overview, ITEMS.risk, ITEMS.recommendations, ITEMS.dividends, ITEMS.quarterly];
+const ADVANCED_MORE = [ITEMS.learn, ITEMS.sip, ITEMS.research, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
 // Items that sit in the bar only from xl (1280 px) up; between lg and xl they move into
 // "More" so the bar never runs into the buttons on the right (measured in English, the
 // widest labels: without this, More overlapped at 1024 px).
-const WIDE_ONLY_SIMPLE = new Set(["risk"]);
-const WIDE_ONLY_ADVANCED = new Set(["research", "quarterly"]);
+const WIDE_ONLY_SIMPLE = new Set(["risk", "recommendations"]);
+const WIDE_ONLY_ADVANCED = new Set(["quarterly"]);
 
 const hrefOf = (item: NavItem) => item.route + (item.section ? `#${item.section}` : "");
 

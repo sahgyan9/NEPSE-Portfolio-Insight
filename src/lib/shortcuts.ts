@@ -34,6 +34,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: "go-money-vs-risk", keys: ["g", "k"], labelKey: "nav.scMoneyVsRisk", group: "Navigate", route: "/risk", section: "money-vs-risk" },
   { id: "go-correlation", keys: ["g", "l"], labelKey: "nav.scCorrelation", group: "Navigate", route: "/risk", section: "correlation" },
   { id: "go-research", keys: ["g", "c"], labelKey: "nav.scResearch", group: "Navigate", route: "/research" },
+  { id: "go-recommendations", keys: ["g", "y"], labelKey: "nav.recommendations", group: "Navigate", route: "/recommendations" },
   { id: "go-dividends", keys: ["g", "d"], labelKey: "nav.dividends", group: "Navigate", route: "/dividends" },
   { id: "go-sip", keys: ["g", "s"], labelKey: "nav.sip", group: "Navigate", route: "/sip" },
   { id: "go-quarterly", keys: ["g", "q"], labelKey: "nav.scQuarterly", group: "Navigate", route: "/quarterly" },

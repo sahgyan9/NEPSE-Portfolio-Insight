@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { BarChart3, Briefcase, GraduationCap, Gift, Menu, type LucideIcon } from "lucide-react";
+import { BarChart3, Briefcase, ListChecks, Gift, Menu, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n";
 import { jumpToSection, scrollToTop } from "@/lib/jumpTo";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ interface Tab {
 const TABS: Tab[] = [
   { key: "overview", labelKey: "nav.overview", icon: BarChart3, route: "/" },
   { key: "holdings", labelKey: "nav.myShares", icon: Briefcase, route: "/", section: "holdings" },
-  { key: "learn", labelKey: "nav.learn", icon: GraduationCap, route: "/learn" },
+  { key: "recommendations", labelKey: "nav.recommendations", icon: ListChecks, route: "/recommendations" },
   { key: "dividends", labelKey: "nav.dividends", icon: Gift, route: "/dividends" },
 ];
 

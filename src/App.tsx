@@ -12,6 +12,7 @@ import QuarterlyPage from "./pages/QuarterlyPage";
 import IntelligencePage from "./pages/Intelligence";
 import RiskPage from "./pages/RiskPage";
 import ResearchPage from "./pages/ResearchPage";
+import RecommendationsPage from "./pages/RecommendationsPage";
 import LearnPage from "./pages/LearnPage";
 import SipPage from "./pages/SipPage";
 import { ShortcutsProvider } from "./components/ShortcutsProvider";
@@ -37,6 +38,7 @@ const App = () => (
           <Route path="/intelligence" element={<IntelligencePage />} />
           <Route path="/risk" element={<RiskPage />} />
           <Route path="/research" element={<ResearchPage />} />
+          <Route path="/recommendations" element={<RecommendationsPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/sip" element={<SipPage />} />
           <Route path="/misc" element={<MiscPage />} />
