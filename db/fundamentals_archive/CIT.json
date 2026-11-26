@@ -86,6 +86,29 @@
       "trade_volume": 8465,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1705.0,
+      "pe_ratio": 91.77,
+      "pb_ratio": 10.85,
+      "eps_ttm": 18.58,
+      "book_value": 157.11,
+      "roe": 11.83,
+      "roa": 0.39,
+      "graham_number": 256.28,
+      "net_profit_ttm": 1352100000.0,
+      "revenue_ttm": 385707000.0,
+      "shares_outstanding": 68057980.0,
+      "week52_high": 1888.0,
+      "week52_low": 1652.2,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Investment",
+      "name": "Citizen Investment Trust",
+      "net_margin_ttm": 350.55
     }
   ],
   "sector": "Investment"

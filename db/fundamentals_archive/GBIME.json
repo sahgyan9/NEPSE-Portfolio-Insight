@@ -1,6 +1,6 @@
 {
   "symbol": "GBIME",
-  "full_name": "Global IME Bank Limited",
+  "full_name": "Global Ime Bank Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -91,23 +91,24 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": null,
-      "pe_ratio": 11.39,
-      "pb_ratio": 1.51,
+      "ltp_at_capture": 284.0,
+      "pe_ratio": 12.16,
+      "pb_ratio": 1.62,
       "eps_ttm": 23.35,
       "book_value": 175.77,
       "roe": 13.28,
-      "roa": null,
+      "roa": 0.85,
       "graham_number": 303.88,
-      "net_profit_ttm": 2313798000.0,
-      "revenue_ttm": 10135569000.0,
+      "net_profit_ttm": 6682305000.0,
+      "revenue_ttm": 40117036000.0,
       "shares_outstanding": 396404870.0,
-      "week52_high": null,
-      "week52_low": null,
+      "week52_high": 284.0,
+      "week52_low": 212.59615384615,
       "trade_turnover": null,
-      "captured_at": "2026-11-14",
+      "captured_at": "2026-11-25",
       "sector": "Commercial Bank",
-      "name": "Global IME Bank Limited"
+      "name": "Global IME Bank Limited",
+      "net_margin_ttm": 16.66
     }
   ],
   "sector": "Commercial Bank"

@@ -86,6 +86,29 @@
       "trade_volume": 985,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 800.0,
+      "pe_ratio": 31.71,
+      "pb_ratio": 4.42,
+      "eps_ttm": 25.23,
+      "book_value": 181.08,
+      "roe": 13.93,
+      "roa": 2.35,
+      "graham_number": 320.62,
+      "net_profit_ttm": 130828500.0,
+      "revenue_ttm": 753967270.0,
+      "shares_outstanding": 4484615.35,
+      "week52_high": 1034.4545454545,
+      "week52_low": 750.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Kalika Laghubitta Bittiya Sanstha Ltd",
+      "net_margin_ttm": 17.35
     }
   ],
   "sector": "Microfinance"

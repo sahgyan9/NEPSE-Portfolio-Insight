@@ -44,6 +44,29 @@
       "days_since_trade": 1,
       "price_is_stale": false,
       "name": "Supermai Hydropower Limited"
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 593.0,
+      "pe_ratio": 25.24,
+      "pb_ratio": 4.71,
+      "eps_ttm": 23.49,
+      "book_value": 125.77,
+      "roe": 18.68,
+      "roa": 5.53,
+      "graham_number": 257.82,
+      "net_profit_ttm": 75493180.0,
+      "revenue_ttm": 141339430.0,
+      "shares_outstanding": 6420000.0,
+      "week52_high": 776.41666666667,
+      "week52_low": 490.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Supermai Hydropower Limited",
+      "net_margin_ttm": 53.41
     }
   ],
   "sector": "Hydropower"

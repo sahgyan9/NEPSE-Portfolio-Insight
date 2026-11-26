@@ -1,6 +1,6 @@
 {
   "symbol": "PPL",
-  "full_name": "People's Power Limited",
+  "full_name": "People'S Power Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 59797,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 316.0,
+      "pe_ratio": 57.14,
+      "pb_ratio": 2.89,
+      "eps_ttm": 5.53,
+      "book_value": 109.47,
+      "roe": 5.05,
+      "roa": -2.12,
+      "graham_number": 116.71,
+      "net_profit_ttm": -21251000.0,
+      "revenue_ttm": 28420000.0,
+      "shares_outstanding": 9489000.0,
+      "week52_high": 424.0,
+      "week52_low": 295.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Peoples Power Limited",
+      "net_margin_ttm": -74.77
     }
   ],
   "sector": "Hydropower"

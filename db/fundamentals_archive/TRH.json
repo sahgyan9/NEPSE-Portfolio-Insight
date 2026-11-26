@@ -86,6 +86,29 @@
       "trade_volume": 1785,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 860.0,
+      "pe_ratio": -129.52,
+      "pb_ratio": 7.35,
+      "eps_ttm": -6.64,
+      "book_value": 117.05,
+      "roe": -5.67,
+      "roa": -18.11,
+      "graham_number": null,
+      "net_profit_ttm": -714611010.0,
+      "revenue_ttm": 7501600.0,
+      "shares_outstanding": 19621201.6,
+      "week52_high": 860.0,
+      "week52_low": 696.3,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hotels & Tourism",
+      "name": "Taragaon Regency Hotel Limited",
+      "net_margin_ttm": -9526.11
     }
   ],
   "sector": "Hotels & Tourism"

@@ -86,6 +86,29 @@
       "trade_volume": 46664,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 457.2,
+      "pe_ratio": -169.96,
+      "pb_ratio": 4.24,
+      "eps_ttm": -2.92,
+      "book_value": 108.5,
+      "roe": -2.69,
+      "roa": 7.21,
+      "graham_number": 136.33,
+      "net_profit_ttm": 56474490.0,
+      "revenue_ttm": 86687200.0,
+      "shares_outstanding": 6300000.0,
+      "week52_high": 993.64055299539,
+      "week52_low": 457.2,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hotels & Tourism",
+      "name": "KALINCHOWK DARSHAN LIMITED ",
+      "net_margin_ttm": 65.15
     }
   ],
   "sector": "Hotels & Tourism"

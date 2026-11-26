@@ -1,6 +1,6 @@
 {
   "symbol": "MKHL",
-  "full_name": "Mai Khola Hydropower Limited",
+  "full_name": "MaiKhola Hydropower Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -91,23 +91,24 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": null,
-      "pe_ratio": 155.43,
-      "pb_ratio": 4.4,
+      "ltp_at_capture": 493.9,
+      "pe_ratio": 151.5,
+      "pb_ratio": 4.29,
       "eps_ttm": 3.26,
       "book_value": 115.15,
       "roe": 2.83,
-      "roa": null,
+      "roa": 6.45,
       "graham_number": 91.9,
-      "net_profit_ttm": 3191460.0,
-      "revenue_ttm": 17745870.0,
+      "net_profit_ttm": 51944540.0,
+      "revenue_ttm": 35656750.0,
       "shares_outstanding": 3921568.0,
-      "week52_high": null,
-      "week52_low": null,
+      "week52_high": 870.0,
+      "week52_low": 465.0,
       "trade_turnover": null,
-      "captured_at": "2026-11-14",
+      "captured_at": "2026-11-25",
       "sector": "Hydropower",
-      "name": "MaiKhola Hydropower Limited"
+      "name": "MaiKhola Hydropower Limited",
+      "net_margin_ttm": 145.68
     }
   ],
   "sector": "Hydropower"

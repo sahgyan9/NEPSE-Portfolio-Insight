@@ -86,6 +86,29 @@
       "trade_volume": 3812,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 633.0,
+      "pe_ratio": -413.73,
+      "pb_ratio": 4.39,
+      "eps_ttm": -1.53,
+      "book_value": 144.2,
+      "roe": -1.06,
+      "roa": 1.37,
+      "graham_number": 218.17,
+      "net_profit_ttm": 96927650.0,
+      "revenue_ttm": 630483910.0,
+      "shares_outstanding": 6605041.4,
+      "week52_high": 896.4,
+      "week52_low": 633.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Samata Gharelu Laghubitta Bittiya Sanstha Limited",
+      "net_margin_ttm": 15.37
     }
   ],
   "sector": "Microfinance"

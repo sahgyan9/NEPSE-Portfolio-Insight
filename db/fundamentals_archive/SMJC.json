@@ -86,6 +86,29 @@
       "trade_volume": 50404,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 440.0,
+      "pe_ratio": 82.24,
+      "pb_ratio": 3.97,
+      "eps_ttm": 5.35,
+      "book_value": 110.93,
+      "roe": 4.83,
+      "roa": 1.17,
+      "graham_number": 115.56,
+      "net_profit_ttm": 29406530.0,
+      "revenue_ttm": 160250210.0,
+      "shares_outstanding": 11732000.0,
+      "week52_high": 529.2,
+      "week52_low": 394.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Sagarmatha Jalabidhyut Company Limited",
+      "net_margin_ttm": 18.35
     }
   ],
   "sector": "Hydropower"

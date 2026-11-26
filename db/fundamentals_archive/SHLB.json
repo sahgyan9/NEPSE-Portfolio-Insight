@@ -86,6 +86,29 @@
       "trade_volume": 88,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1222.0,
+      "pe_ratio": 16.26,
+      "pb_ratio": 4.92,
+      "eps_ttm": 75.15,
+      "book_value": 248.28,
+      "roe": 30.27,
+      "roa": 2.41,
+      "graham_number": 647.93,
+      "net_profit_ttm": 73596050.0,
+      "revenue_ttm": 280744060.0,
+      "shares_outstanding": 1093750.0,
+      "week52_high": 1734.0,
+      "week52_low": 1222.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Shrijanshil Laghubitta Baittiya sanstha Limited",
+      "net_margin_ttm": 26.21
     }
   ],
   "sector": "Microfinance"

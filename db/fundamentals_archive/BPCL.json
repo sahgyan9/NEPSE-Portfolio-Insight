@@ -86,6 +86,29 @@
       "trade_volume": 224633,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 689.2,
+      "pe_ratio": 71.35,
+      "pb_ratio": 3.23,
+      "eps_ttm": 9.66,
+      "book_value": 213.05,
+      "roe": 4.53,
+      "roa": 4.16,
+      "graham_number": 215.19,
+      "net_profit_ttm": 332935000.0,
+      "revenue_ttm": 813719000.0,
+      "shares_outstanding": 34090650.0,
+      "week52_high": 806.0,
+      "week52_low": 627.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Butwal Power Company Limited",
+      "net_margin_ttm": 40.92
     }
   ],
   "sector": "Hydropower"

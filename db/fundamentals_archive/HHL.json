@@ -86,6 +86,29 @@
       "trade_volume": 71224,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 353.0,
+      "pe_ratio": 24.5,
+      "pb_ratio": 3.97,
+      "eps_ttm": 14.41,
+      "book_value": 89.0,
+      "roe": 16.19,
+      "roa": 3.71,
+      "graham_number": 169.87,
+      "net_profit_ttm": 83282150.0,
+      "revenue_ttm": 320829560.0,
+      "shares_outstanding": 10950000.0,
+      "week52_high": 408.5,
+      "week52_low": 315.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Himalayan Hydropower Limited",
+      "net_margin_ttm": 25.96
     }
   ],
   "sector": "Hydropower"

@@ -1,6 +1,6 @@
 {
   "symbol": "CYCL",
-  "full_name": "CYC Nepal Laghubitta Bittiya Sanstha Limited",
+  "full_name": "Cyc Nepal Laghubitta Bittiya Sanstha Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 5193,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1132.2,
+      "pe_ratio": -10.13,
+      "pb_ratio": 3.72,
+      "eps_ttm": -111.8,
+      "book_value": 304.49,
+      "roe": -36.72,
+      "roa": 3.2,
+      "graham_number": 777.21,
+      "net_profit_ttm": 234917610.0,
+      "revenue_ttm": 884786290.0,
+      "shares_outstanding": 2664243.9,
+      "week52_high": 1750.0,
+      "week52_low": 1132.2,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "CYC Nepal laghubitta Bittiya Sanstha Limited",
+      "net_margin_ttm": 26.55
     }
   ],
   "sector": "Microfinance"

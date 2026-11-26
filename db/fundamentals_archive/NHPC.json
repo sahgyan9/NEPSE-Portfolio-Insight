@@ -86,6 +86,29 @@
       "trade_volume": 185660,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 257.5,
+      "pe_ratio": 83.06,
+      "pb_ratio": 2.68,
+      "eps_ttm": 3.1,
+      "book_value": 96.24,
+      "roe": 3.22,
+      "roa": -0.42,
+      "graham_number": 81.93,
+      "net_profit_ttm": -14511320.0,
+      "revenue_ttm": 143505260.0,
+      "shares_outstanding": 24671629.15,
+      "week52_high": 331.2,
+      "week52_low": 183.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "National Hydro Power Company Limited",
+      "net_margin_ttm": -10.11
     }
   ],
   "sector": "Hydropower"

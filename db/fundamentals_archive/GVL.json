@@ -86,6 +86,29 @@
       "trade_volume": 398988,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 554.8,
+      "pe_ratio": 14.16,
+      "pb_ratio": 4.13,
+      "eps_ttm": 39.19,
+      "book_value": 134.21,
+      "roe": 29.2,
+      "roa": 4.43,
+      "graham_number": 344.01,
+      "net_profit_ttm": 478613430.0,
+      "revenue_ttm": 1587472650.0,
+      "shares_outstanding": 34375000.0,
+      "week52_high": 599.0,
+      "week52_low": 465.8,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Green Ventures Limited",
+      "net_margin_ttm": 30.15
     }
   ],
   "sector": "Hydropower"

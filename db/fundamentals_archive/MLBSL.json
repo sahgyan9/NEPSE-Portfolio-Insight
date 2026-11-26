@@ -1,6 +1,6 @@
 {
   "symbol": "MLBSL",
-  "full_name": "Mahila Lagubitta Bittiya Sanstha Limited ",
+  "full_name": "Mahila Lagubitta Bittiya Sanstha Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 1057,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1002.0,
+      "pe_ratio": 12.46,
+      "pb_ratio": 4.93,
+      "eps_ttm": 80.4,
+      "book_value": 203.19,
+      "roe": 39.57,
+      "roa": 1.88,
+      "graham_number": 606.28,
+      "net_profit_ttm": 105968860.0,
+      "revenue_ttm": 860050870.0,
+      "shares_outstanding": 2175625.0,
+      "week52_high": 2054.0,
+      "week52_low": 994.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Mahila Laghubitta Bittiya Sanstha Ltd",
+      "net_margin_ttm": 12.32
     }
   ],
   "sector": "Microfinance"

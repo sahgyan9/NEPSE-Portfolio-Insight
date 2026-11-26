@@ -86,6 +86,29 @@
       "trade_volume": 37655,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 413.0,
+      "pe_ratio": -6.44,
+      "pb_ratio": 2.15,
+      "eps_ttm": -64.18,
+      "book_value": 191.84,
+      "roe": -33.46,
+      "roa": 0.35,
+      "graham_number": 89.12,
+      "net_profit_ttm": 46058360.0,
+      "revenue_ttm": 5293196740.0,
+      "shares_outstanding": 25001574.0,
+      "week52_high": 586.0,
+      "week52_low": 413.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "Himalayan Everest Insurance Limited",
+      "net_margin_ttm": 0.87
     }
   ],
   "sector": "Non-Life Insurance"

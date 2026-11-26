@@ -86,6 +86,29 @@
       "trade_volume": 195246,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 336.1,
+      "pe_ratio": 715.11,
+      "pb_ratio": 3.29,
+      "eps_ttm": 0.47,
+      "book_value": 102.14,
+      "roe": 0.46,
+      "roa": 1.16,
+      "graham_number": 32.87,
+      "net_profit_ttm": 44141370.0,
+      "revenue_ttm": 287641330.0,
+      "shares_outstanding": 23233518.0,
+      "week52_high": 386.0,
+      "week52_low": 218.5,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Ridi Power Company Limited",
+      "net_margin_ttm": 15.35
     }
   ],
   "sector": "Hydropower"

@@ -86,6 +86,29 @@
       "trade_volume": 139301,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 255.5,
+      "pe_ratio": 123.43,
+      "pb_ratio": 2.5,
+      "eps_ttm": 2.07,
+      "book_value": 102.29,
+      "roe": 2.02,
+      "roa": 0.58,
+      "graham_number": 69.02,
+      "net_profit_ttm": 41822180.0,
+      "revenue_ttm": 676434560.0,
+      "shares_outstanding": 38959421.0,
+      "week52_high": 310.0,
+      "week52_low": 240.4,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Arun Kabeli Power Ltd.",
+      "net_margin_ttm": 6.18
     }
   ],
   "sector": "Hydropower"

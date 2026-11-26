@@ -86,6 +86,29 @@
       "trade_volume": 3117,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 537.0,
+      "pe_ratio": 101.32,
+      "pb_ratio": 2.79,
+      "eps_ttm": 5.3,
+      "book_value": 192.74,
+      "roe": 2.75,
+      "roa": 1.97,
+      "graham_number": 151.61,
+      "net_profit_ttm": 329797000.0,
+      "revenue_ttm": 5046414440.0,
+      "shares_outstanding": 31015678.0,
+      "week52_high": 683.0,
+      "week52_low": 520.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "Shikhar Insurance Co. Ltd.",
+      "net_margin_ttm": 6.54
     }
   ],
   "sector": "Non-Life Insurance"

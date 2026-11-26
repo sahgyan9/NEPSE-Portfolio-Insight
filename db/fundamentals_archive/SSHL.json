@@ -86,6 +86,29 @@
       "trade_volume": 206182,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 203.9,
+      "pe_ratio": 52.15,
+      "pb_ratio": 3.71,
+      "eps_ttm": 3.91,
+      "book_value": 54.98,
+      "roe": 7.11,
+      "roa": -1.81,
+      "graham_number": 69.55,
+      "net_profit_ttm": -89933800.0,
+      "revenue_ttm": 254966100.0,
+      "shares_outstanding": 29528000.0,
+      "week52_high": 243.9,
+      "week52_low": 151.5,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Shiva Shree Hydropower Limited",
+      "net_margin_ttm": -35.27
     }
   ],
   "sector": "Hydropower"

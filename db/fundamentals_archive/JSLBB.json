@@ -86,6 +86,29 @@
       "trade_volume": 700,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 880.0,
+      "pe_ratio": -34.96,
+      "pb_ratio": 5.23,
+      "eps_ttm": -25.17,
+      "book_value": 168.35,
+      "roe": -14.95,
+      "roa": 0.28,
+      "graham_number": 121.23,
+      "net_profit_ttm": 6606740.0,
+      "revenue_ttm": 280614600.0,
+      "shares_outstanding": 1700919.0,
+      "week52_high": 1280.0,
+      "week52_low": 870.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Janautthan Samudayic Laghubitta Bittya Sanstha Limited",
+      "net_margin_ttm": 2.35
     }
   ],
   "sector": "Microfinance"

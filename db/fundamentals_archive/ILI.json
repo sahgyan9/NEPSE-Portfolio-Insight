@@ -1,6 +1,6 @@
 {
   "symbol": "ILI",
-  "full_name": "IME Life Insurance Company Limited",
+  "full_name": "Ime Life Insurance Company Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -85,6 +85,28 @@
       "trade_turnover": 4347688.4,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 428.1,
+      "pe_ratio": 37.66,
+      "pb_ratio": 3.24,
+      "eps_ttm": 11.34,
+      "book_value": 139.18,
+      "roe": 8.43,
+      "roa": 2.27,
+      "net_margin_ttm": 6.77,
+      "graham_number": 188.45,
+      "net_profit_ttm": 567184890.0,
+      "revenue_ttm": 8380105620.0,
+      "shares_outstanding": 50000000.0,
+      "week52_high": 481.0,
+      "week52_low": 398.7,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "IME Life Insurance Company Limited"
     }
   ],
   "sector": "Life Insurance"

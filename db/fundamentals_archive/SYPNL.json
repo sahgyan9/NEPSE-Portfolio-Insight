@@ -1,6 +1,6 @@
 {
   "symbol": "SYPNL",
-  "full_name": "SY Panel Nepal Limited",
+  "full_name": "Sy Panel Nepal Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -85,6 +85,28 @@
       "trade_turnover": 32321368.0,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1228.0,
+      "pe_ratio": 244.13,
+      "pb_ratio": 11.27,
+      "eps_ttm": 6.46,
+      "book_value": 113.28,
+      "roe": 5.7,
+      "roa": 4.86,
+      "net_margin_ttm": 12.15,
+      "graham_number": 128.32,
+      "net_profit_ttm": 84457080.0,
+      "revenue_ttm": 695126130.0,
+      "shares_outstanding": 13081371.0,
+      "week52_high": 2132.0,
+      "week52_low": 351.7,
+      "captured_at": "2026-11-25",
+      "sector": "Manufacturing",
+      "name": "SY Panel Nepal Limited"
     }
   ],
   "sector": "Manufacturing"

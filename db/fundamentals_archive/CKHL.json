@@ -1,6 +1,6 @@
 {
   "symbol": "CKHL",
-  "full_name": "Chirkhwa Hydropower Limited ",
+  "full_name": "Chirkhwa Hydropower Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -85,6 +85,28 @@
       "trade_turnover": 4364664.3,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 405.0,
+      "pe_ratio": 32.75,
+      "pb_ratio": 4.33,
+      "eps_ttm": 16.12,
+      "book_value": 107.44,
+      "roe": 16.62,
+      "roa": 5.42,
+      "graham_number": 197.4,
+      "shares_outstanding": 4000000.0,
+      "week52_high": 774.0,
+      "week52_low": 399.3,
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 49.04,
+      "net_profit_ttm": 64469730.0,
+      "revenue_ttm": 131468860.0,
+      "sector": "Hydropower",
+      "name": "Chirkhwa Hydropower Limited"
     }
   ],
   "sector": "Hydropower"

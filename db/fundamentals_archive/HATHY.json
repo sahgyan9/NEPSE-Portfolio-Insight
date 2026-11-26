@@ -86,6 +86,29 @@
       "trade_volume": 175213,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 402.0,
+      "pe_ratio": 71.28,
+      "pb_ratio": 5.57,
+      "eps_ttm": 5.64,
+      "book_value": 72.12,
+      "roe": 7.81,
+      "roa": 2.11,
+      "graham_number": 95.67,
+      "net_profit_ttm": 59174870.0,
+      "revenue_ttm": 10319033050.0,
+      "shares_outstanding": 31711680.0,
+      "week52_high": 994.5,
+      "week52_low": 397.4,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Investment",
+      "name": "HATHWAY INVESTMENT NEPAL LIMITED",
+      "net_margin_ttm": 0.57
     }
   ],
   "sector": "Investment"

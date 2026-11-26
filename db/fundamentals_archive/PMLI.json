@@ -86,6 +86,29 @@
       "trade_volume": 9278,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 373.0,
+      "pe_ratio": 53.21,
+      "pb_ratio": 3.1,
+      "eps_ttm": 7.01,
+      "book_value": 120.18,
+      "roe": 5.83,
+      "roa": 1.66,
+      "graham_number": 137.68,
+      "net_profit_ttm": 404856510.0,
+      "revenue_ttm": 6935052370.0,
+      "shares_outstanding": 53077939.2,
+      "week52_high": 533.0,
+      "week52_low": 357.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Life Insurance",
+      "name": "Prabhu Mahalaxmi Life Insurance Limited",
+      "net_margin_ttm": 5.84
     }
   ],
   "sector": "Life Insurance"

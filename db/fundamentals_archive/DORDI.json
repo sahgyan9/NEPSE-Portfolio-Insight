@@ -86,6 +86,29 @@
       "trade_volume": 106081,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 285.3,
+      "pe_ratio": 39.96,
+      "pb_ratio": 2.64,
+      "eps_ttm": 7.14,
+      "book_value": 107.9,
+      "roe": 6.62,
+      "roa": 1.85,
+      "graham_number": 131.66,
+      "net_profit_ttm": 58664180.0,
+      "revenue_ttm": 323027150.0,
+      "shares_outstanding": 21085208.0,
+      "week52_high": 319.5,
+      "week52_low": 236.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Dordi Khola Jal Bidyut Company limited",
+      "net_margin_ttm": 18.16
     }
   ],
   "sector": "Hydropower"

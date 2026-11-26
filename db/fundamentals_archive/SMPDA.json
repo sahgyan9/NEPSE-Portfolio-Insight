@@ -85,6 +85,28 @@
       "trade_turnover": 1096876.6,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 707.9,
+      "pe_ratio": 22.22,
+      "pb_ratio": 4.15,
+      "eps_ttm": 28.88,
+      "book_value": 177.14,
+      "roe": 17.26,
+      "roa": 1.87,
+      "net_margin_ttm": 18.85,
+      "graham_number": 339.27,
+      "net_profit_ttm": 202397400.0,
+      "revenue_ttm": 1073754630.0,
+      "shares_outstanding": 7008584.0,
+      "week52_high": 941.0,
+      "week52_low": 705.2,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Sampada Laghubitta Bittiya Sanstha Limited"
     }
   ],
   "sector": "Microfinance"

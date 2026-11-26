@@ -86,6 +86,29 @@
       "trade_volume": 99073,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 735.0,
+      "pe_ratio": 14.03,
+      "pb_ratio": 3.79,
+      "eps_ttm": 52.4,
+      "book_value": 193.71,
+      "roe": 27.05,
+      "roa": 7.9,
+      "graham_number": 477.9,
+      "net_profit_ttm": 1463403780.0,
+      "revenue_ttm": 2879652860.0,
+      "shares_outstanding": 45738000.0,
+      "week52_high": 735.0,
+      "week52_low": 538.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Sahas Urja Limited",
+      "net_margin_ttm": 50.82
     }
   ],
   "sector": "Hydropower"

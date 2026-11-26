@@ -86,6 +86,29 @@
       "trade_volume": 13838,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1129.0,
+      "pe_ratio": 112.67,
+      "pb_ratio": 6.38,
+      "eps_ttm": 10.02,
+      "book_value": 177.01,
+      "roe": 5.66,
+      "roa": 2.18,
+      "graham_number": 199.77,
+      "net_profit_ttm": 259722680.0,
+      "revenue_ttm": 1555788360.0,
+      "shares_outstanding": 8026856.77,
+      "week52_high": 1295.0,
+      "week52_low": 1004.4748858447,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Asha Laghubitta Bittiya Sanstha Ltd.",
+      "net_margin_ttm": 16.69
     }
   ],
   "sector": "Microfinance"

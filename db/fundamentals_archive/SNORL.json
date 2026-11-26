@@ -49,18 +49,23 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": 810.0,
-      "pe_ratio": 39.747599619708,
-      "pb_ratio": 7.6538981586797,
-      "eps_ttm": 20.378589090909,
-      "book_value": 105.82842666666667,
-      "roe": 19.25625253326,
-      "roa": 7.0027943206717,
-      "graham_number": 220.28,
+      "ltp_at_capture": 733.0,
+      "pe_ratio": 72.17,
+      "pb_ratio": 7.68,
+      "eps_ttm": 20.38,
+      "book_value": 105.83,
+      "roe": 19.26,
+      "roa": 7.0,
+      "graham_number": 220.29,
       "shares_outstanding": 10312500.0,
       "week52_high": 999.3,
       "week52_low": 312.27272727273,
-      "captured_at": "2026-11-07"
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 41.81,
+      "net_profit_ttm": 210154200.0,
+      "revenue_ttm": 502669560.0,
+      "sector": "Hydropower",
+      "name": "Snow Rivers Limited"
     }
   ]
 }

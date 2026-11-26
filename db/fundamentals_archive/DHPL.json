@@ -86,6 +86,29 @@
       "trade_volume": 4919,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 270.0,
+      "pe_ratio": 12.26,
+      "pb_ratio": 19.45,
+      "eps_ttm": 22.02,
+      "book_value": 13.88,
+      "roe": 158.57,
+      "roa": 2.3,
+      "graham_number": 82.93,
+      "net_profit_ttm": 17531370.0,
+      "revenue_ttm": 106845010.0,
+      "shares_outstanding": 2640000.0,
+      "week52_high": 340.0,
+      "week52_low": 257.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Dibyashwori Hydropower Ltd.",
+      "net_margin_ttm": 16.41
     }
   ],
   "sector": "Hydropower"

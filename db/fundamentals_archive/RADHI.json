@@ -86,6 +86,29 @@
       "trade_volume": 46069,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 690.0,
+      "pe_ratio": 122.12,
+      "pb_ratio": 3.96,
+      "eps_ttm": 5.65,
+      "book_value": 174.22,
+      "roe": 3.24,
+      "roa": 3.03,
+      "graham_number": 148.82,
+      "net_profit_ttm": 110715950.0,
+      "revenue_ttm": 242780090.0,
+      "shares_outstanding": 18389793.17,
+      "week52_high": 920.0,
+      "week52_low": 674.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Radhi Bidyut Company Ltd",
+      "net_margin_ttm": 45.6
     }
   ],
   "sector": "Hydropower"

@@ -85,6 +85,28 @@
       "trade_turnover": 147708.8,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 686.0,
+      "pe_ratio": 15.62,
+      "pb_ratio": 4.85,
+      "eps_ttm": 55.54,
+      "book_value": 152.7,
+      "roe": 37.76,
+      "roa": 2.82,
+      "net_margin_ttm": 22.49,
+      "graham_number": 436.83,
+      "net_profit_ttm": 348984820.0,
+      "revenue_ttm": 1551829560.0,
+      "shares_outstanding": 6283574.0,
+      "week52_high": 1029.9,
+      "week52_low": 686.0,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Matribhumi Laghubitta Bittiya Sanstha"
     }
   ],
   "sector": "Microfinance"

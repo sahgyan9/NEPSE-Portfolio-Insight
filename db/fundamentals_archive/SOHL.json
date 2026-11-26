@@ -85,6 +85,28 @@
       "trade_turnover": 193502778.9,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 634.0,
+      "pe_ratio": 20.98,
+      "pb_ratio": 4.28,
+      "eps_ttm": 29.69,
+      "book_value": 145.47,
+      "roe": 20.41,
+      "roa": 11.28,
+      "net_margin_ttm": 66.1,
+      "graham_number": 311.73,
+      "net_profit_ttm": 2968651520.0,
+      "revenue_ttm": 4490834880.0,
+      "shares_outstanding": 100000000.0,
+      "week52_high": 849.0,
+      "week52_low": 330.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Solu Hydropower Limited"
     }
   ],
   "sector": "Hydropower"

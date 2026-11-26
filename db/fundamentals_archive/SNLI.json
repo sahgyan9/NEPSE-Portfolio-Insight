@@ -85,6 +85,28 @@
       "trade_turnover": 20320557.2,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 419.8,
+      "pe_ratio": 52.5,
+      "pb_ratio": 2.91,
+      "eps_ttm": 8.03,
+      "book_value": 151.41,
+      "roe": 5.58,
+      "roa": 2.09,
+      "graham_number": 165.4,
+      "shares_outstanding": 52827878.25,
+      "week52_high": 502.0,
+      "week52_low": 379.8,
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 10.5,
+      "net_profit_ttm": 424245930.0,
+      "revenue_ttm": 4039027690.0,
+      "sector": "Others",
+      "name": "Sun Nepal Life Insurance Company Limited"
     }
   ],
   "sector": "Life Insurance"

@@ -85,6 +85,28 @@
       "trade_turnover": 3739815.0,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 290.0,
+      "pe_ratio": -96.68,
+      "pb_ratio": 3.59,
+      "eps_ttm": -4.56,
+      "book_value": 84.4,
+      "roe": -5.84,
+      "roa": -3.69,
+      "net_margin_ttm": -41.18,
+      "graham_number": null,
+      "net_profit_ttm": -44089100.0,
+      "revenue_ttm": 107067090.0,
+      "shares_outstanding": 9675000.0,
+      "week52_high": 470.0,
+      "week52_low": 273.0,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Nepal Republic Media Limited"
     }
   ],
   "sector": "Others"

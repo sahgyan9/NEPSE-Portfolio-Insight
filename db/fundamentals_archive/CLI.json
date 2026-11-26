@@ -85,6 +85,28 @@
       "trade_turnover": 14303383.4,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 434.8,
+      "pe_ratio": 56.55,
+      "pb_ratio": 3.36,
+      "eps_ttm": 7.19,
+      "book_value": 133.5,
+      "roe": 5.35,
+      "roa": 1.28,
+      "graham_number": 146.96,
+      "shares_outstanding": 49999999.998375,
+      "week52_high": 519.9,
+      "week52_low": 411.0,
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 3.7,
+      "net_profit_ttm": 359381230.0,
+      "revenue_ttm": 9716514320.0,
+      "sector": "Others",
+      "name": "Citizen Life Insurance Company Limited"
     }
   ],
   "sector": "Life Insurance"

@@ -44,6 +44,28 @@
       "trade_turnover": 14475114.1,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 428.0,
+      "pe_ratio": 142.34,
+      "pb_ratio": 4.12,
+      "eps_ttm": 13.01,
+      "book_value": 105.7,
+      "roe": 12.3,
+      "roa": 7.46,
+      "net_margin_ttm": 46.06,
+      "graham_number": 175.9,
+      "net_profit_ttm": 156067560.0,
+      "revenue_ttm": 338807320.0,
+      "shares_outstanding": 12000000.0,
+      "week52_high": 693.6,
+      "week52_low": 345.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Taksar Pikhuwa Khola Hydropower Limited"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "symbol": "HDHPC",
-  "full_name": "Himal Dolakha Hydropower Company Limited",
+  "full_name": "Himal Dolakha Hydropower Com. Ltd.",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 195987,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 212.5,
+      "pe_ratio": -42.08,
+      "pb_ratio": 3.01,
+      "eps_ttm": -5.05,
+      "book_value": 70.71,
+      "roe": -7.15,
+      "roa": -6.17,
+      "graham_number": null,
+      "net_profit_ttm": -146884040.0,
+      "revenue_ttm": -3970.0,
+      "shares_outstanding": 28000000.0,
+      "week52_high": 265.0,
+      "week52_low": 173.6,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Himal Dolakha Hydropower Com. Ltd.",
+      "net_margin_ttm": 3699849.87
     }
   ],
   "sector": "Hydropower"

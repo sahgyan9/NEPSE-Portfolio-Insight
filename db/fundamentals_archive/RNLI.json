@@ -85,6 +85,28 @@
       "trade_turnover": 21910551.7,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 446.1,
+      "pe_ratio": 40.32,
+      "pb_ratio": 3.04,
+      "eps_ttm": 10.64,
+      "book_value": 152.45,
+      "roe": 7.13,
+      "roa": 2.21,
+      "net_margin_ttm": 7.92,
+      "graham_number": 191.04,
+      "net_profit_ttm": 553170570.0,
+      "revenue_ttm": 6983190040.0,
+      "shares_outstanding": 51968000.0,
+      "week52_high": 520.2,
+      "week52_low": 406.5,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Reliable Nepal Life Insurance Limited"
     }
   ],
   "sector": "Life Insurance"

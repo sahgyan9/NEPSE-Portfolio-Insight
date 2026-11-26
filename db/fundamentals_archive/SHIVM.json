@@ -86,6 +86,29 @@
       "trade_volume": 259967,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 666.1,
+      "pe_ratio": 131.9,
+      "pb_ratio": 3.51,
+      "eps_ttm": 5.05,
+      "book_value": 190.03,
+      "roe": 2.66,
+      "roa": 4.92,
+      "graham_number": 146.94,
+      "net_profit_ttm": 645435360.0,
+      "revenue_ttm": 7178610560.0,
+      "shares_outstanding": 55932287.13,
+      "week52_high": 720.0,
+      "week52_low": 572.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Manufacturing",
+      "name": "Shivam Cements Limited",
+      "net_margin_ttm": 8.99
     }
   ],
   "sector": "Manufacturing"

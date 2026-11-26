@@ -1,6 +1,6 @@
 {
   "symbol": "SJCL",
-  "full_name": "SANJEN JALAVIDHYUT COMPANY LIMITED",
+  "full_name": "Sanjen Jalavidhyut Company Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 11241,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 245.3,
+      "pe_ratio": -29.03,
+      "pb_ratio": 3.01,
+      "eps_ttm": -8.45,
+      "book_value": 81.36,
+      "roe": -10.39,
+      "roa": -1.18,
+      "graham_number": null,
+      "net_profit_ttm": -148997510.0,
+      "revenue_ttm": 1008294110.0,
+      "shares_outstanding": 36500000.0,
+      "week52_high": 358.0,
+      "week52_low": 227.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "SANJEN JALAVIDHYUT COMPANY LTD",
+      "net_margin_ttm": -14.78
     }
   ],
   "sector": "Hydropower"

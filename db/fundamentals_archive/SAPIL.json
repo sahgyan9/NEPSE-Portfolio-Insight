@@ -44,6 +44,28 @@
       "trade_turnover": 15283797.8,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 978.0,
+      "pe_ratio": 224.58,
+      "pb_ratio": 10.11,
+      "eps_ttm": 12.61,
+      "book_value": 104.37,
+      "roe": 12.09,
+      "roa": 8.57,
+      "graham_number": 172.08,
+      "shares_outstanding": 3740000.0,
+      "week52_high": 1312.7272727273,
+      "week52_low": 313.63636363636,
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 10.13,
+      "net_profit_ttm": 47179160.0,
+      "revenue_ttm": 465856000.0,
+      "sector": "Manufacturing",
+      "name": "Sarvottam Paints Industries Limited"
     }
   ]
 }

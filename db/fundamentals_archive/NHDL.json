@@ -86,6 +86,29 @@
       "trade_volume": 1655,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 641.0,
+      "pe_ratio": 29.86,
+      "pb_ratio": 4.9,
+      "eps_ttm": 21.47,
+      "book_value": 130.91,
+      "roe": 16.4,
+      "roa": 9.64,
+      "graham_number": 251.47,
+      "net_profit_ttm": 60260000.0,
+      "revenue_ttm": 112895000.0,
+      "shares_outstanding": 4231340.0,
+      "week52_high": 742.0,
+      "week52_low": 615.2,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Nepal Hydro Developers Ltd",
+      "net_margin_ttm": 53.38
     }
   ],
   "sector": "Hydropower"

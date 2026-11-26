@@ -85,6 +85,28 @@
       "trade_turnover": 1260988.2,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 329.5,
+      "pe_ratio": -52.81,
+      "pb_ratio": 5.5,
+      "eps_ttm": -8.68,
+      "book_value": 62.48,
+      "roe": 6.96,
+      "roa": -3.1,
+      "net_margin_ttm": -41.69,
+      "graham_number": null,
+      "net_profit_ttm": -42736680.0,
+      "revenue_ttm": 102502730.0,
+      "shares_outstanding": 4925000.0,
+      "week52_high": 900.0,
+      "week52_low": 325.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Three Star Hydropower Limited"
     }
   ],
   "sector": "Hydropower"

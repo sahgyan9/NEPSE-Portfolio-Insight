@@ -1,6 +1,6 @@
 {
   "symbol": "SGIC",
-  "full_name": "Sanima GIC Insurance Limited",
+  "full_name": "Sanima Gic Insurance Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 9976,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 384.0,
+      "pe_ratio": -7.38,
+      "pb_ratio": 2.85,
+      "eps_ttm": -52.05,
+      "book_value": 134.82,
+      "roe": -38.61,
+      "roa": 0.36,
+      "graham_number": 70.1,
+      "net_profit_ttm": 36467440.0,
+      "revenue_ttm": 2858443560.0,
+      "shares_outstanding": 22575000.0,
+      "week52_high": 516.0,
+      "week52_low": 375.9,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "Sanima GIC Insurance Limited",
+      "net_margin_ttm": 1.28
     }
   ],
   "sector": "Non-Life Insurance"

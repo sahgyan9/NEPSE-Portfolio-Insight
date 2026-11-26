@@ -86,6 +86,29 @@
       "trade_volume": 52270,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 375.0,
+      "pe_ratio": 31.3,
+      "pb_ratio": 3.17,
+      "eps_ttm": 11.98,
+      "book_value": 118.21,
+      "roe": 10.14,
+      "roa": 1.23,
+      "graham_number": 178.5,
+      "net_profit_ttm": 384465080.0,
+      "revenue_ttm": 6678526040.0,
+      "shares_outstanding": 50149240.56,
+      "week52_high": 430.0,
+      "week52_low": 353.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Life Insurance",
+      "name": "Sanima Reliance Life Insurance Limited",
+      "net_margin_ttm": 5.76
     }
   ],
   "sector": "Life Insurance"

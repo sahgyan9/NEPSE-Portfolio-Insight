@@ -1,6 +1,6 @@
 {
   "symbol": "NRN",
-  "full_name": "NRN Infrastructure and Development Limited",
+  "full_name": "Nrn Infrastructure And Development Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 58182,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1385.0,
+      "pe_ratio": -1398.99,
+      "pb_ratio": 7.71,
+      "eps_ttm": -0.99,
+      "book_value": 179.64,
+      "roe": -0.55,
+      "roa": -2.47,
+      "graham_number": null,
+      "net_profit_ttm": -87211340.0,
+      "revenue_ttm": 15408010.0,
+      "shares_outstanding": 17981212.0,
+      "week52_high": 1694.0,
+      "week52_low": 1339.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Investment",
+      "name": "NRN Infrastructure and Development Limited",
+      "net_margin_ttm": -566.01
     }
   ],
   "sector": "Investment"

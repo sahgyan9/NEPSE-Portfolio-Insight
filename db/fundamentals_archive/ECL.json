@@ -44,6 +44,28 @@
       "trade_turnover": 30737255.7,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1076.0,
+      "pe_ratio": 160.23,
+      "pb_ratio": 10.13,
+      "eps_ttm": 14.46,
+      "book_value": 120.1,
+      "roe": 12.04,
+      "roa": 9.88,
+      "graham_number": 197.67,
+      "shares_outstanding": 3000000.0,
+      "week52_high": 1731.4,
+      "week52_low": 323.9,
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 14.75,
+      "net_profit_ttm": 43365040.0,
+      "revenue_ttm": 294096680.0,
+      "sector": "Manufacturing",
+      "name": "Everest Colour Limited"
     }
   ]
 }

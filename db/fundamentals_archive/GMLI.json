@@ -1,6 +1,6 @@
 {
   "symbol": "GMLI",
-  "full_name": "Guardian Micro Life Insurance Limited ",
+  "full_name": "Guardian Micro Life Insurance Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -85,6 +85,28 @@
       "trade_turnover": 1190449.0,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 822.0,
+      "pe_ratio": 401.92,
+      "pb_ratio": 8.03,
+      "eps_ttm": -2.16,
+      "book_value": 103.93,
+      "roe": -12.9,
+      "roa": -1.36,
+      "net_margin_ttm": -2.58,
+      "graham_number": null,
+      "net_profit_ttm": -16163420.0,
+      "revenue_ttm": 626390330.0,
+      "shares_outstanding": 7500000.0,
+      "week52_high": 1929.9,
+      "week52_low": 822.0,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Guardian Micro Life Insurance Limited"
     }
   ],
   "sector": "Life Insurance"

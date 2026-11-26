@@ -86,6 +86,29 @@
       "trade_volume": 356,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 13900.0,
+      "pe_ratio": 32.74,
+      "pb_ratio": 2.09,
+      "eps_ttm": 424.57,
+      "book_value": 6645.1,
+      "roe": 6.39,
+      "roa": 2.89,
+      "graham_number": 7967.4,
+      "net_profit_ttm": 726968190.0,
+      "revenue_ttm": 1518649620.0,
+      "shares_outstanding": 2666390.59,
+      "week52_high": 16000.0,
+      "week52_low": 13250.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "Rastriya Beema Company Limited",
+      "net_margin_ttm": 47.87
     }
   ],
   "sector": "Non-Life Insurance"

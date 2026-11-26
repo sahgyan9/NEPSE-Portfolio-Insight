@@ -86,6 +86,29 @@
       "trade_volume": 241660,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 332.9,
+      "pe_ratio": 83.02,
+      "pb_ratio": 3.64,
+      "eps_ttm": 4.04,
+      "book_value": 99.87,
+      "roe": 4.04,
+      "roa": 2.1,
+      "graham_number": 95.28,
+      "net_profit_ttm": 54877740.0,
+      "revenue_ttm": 228008550.0,
+      "shares_outstanding": 20000000.0,
+      "week52_high": 440.0,
+      "week52_low": 182.4,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Ankhu Khola Jalvidhyut Company Limited",
+      "net_margin_ttm": 24.07
     }
   ],
   "sector": "Hydropower"

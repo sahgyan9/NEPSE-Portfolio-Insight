@@ -86,6 +86,29 @@
       "trade_volume": 114708,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 257.9,
+      "pe_ratio": 87.72,
+      "pb_ratio": 2.34,
+      "eps_ttm": 2.94,
+      "book_value": 110.28,
+      "roe": 2.67,
+      "roa": 2.57,
+      "graham_number": 85.41,
+      "net_profit_ttm": 122282650.0,
+      "revenue_ttm": 313441040.0,
+      "shares_outstanding": 40404031.5,
+      "week52_high": 301.80952380952,
+      "week52_low": 235.71428571429,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Arun Valley Hydropower Development Company Limited",
+      "net_margin_ttm": 39.01
     }
   ],
   "sector": "Hydropower"

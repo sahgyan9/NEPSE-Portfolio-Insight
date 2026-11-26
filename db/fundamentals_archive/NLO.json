@@ -86,6 +86,29 @@
       "trade_volume": 60,
       "days_since_trade": 30,
       "price_is_stale": true
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 279.4,
+      "pe_ratio": 12.18,
+      "pb_ratio": 0.57,
+      "eps_ttm": 22.93,
+      "book_value": 493.27,
+      "roe": 4.65,
+      "roa": 4.92,
+      "graham_number": 504.47,
+      "net_profit_ttm": 54948200.0,
+      "revenue_ttm": 1728969280.0,
+      "shares_outstanding": 1005504.8,
+      "week52_high": 279.4,
+      "week52_low": 254.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Manufacturing",
+      "name": "Nepal Lube Oil Limited",
+      "net_margin_ttm": 3.18
     }
   ],
   "sector": "Manufacturing"

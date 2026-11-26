@@ -85,6 +85,28 @@
       "trade_turnover": 4801643.0,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1489.9,
+      "pe_ratio": -191.55,
+      "pb_ratio": 12.6,
+      "eps_ttm": -6.46,
+      "book_value": 119.15,
+      "roe": -2.28,
+      "roa": -3.24,
+      "net_margin_ttm": -8.89,
+      "graham_number": null,
+      "net_profit_ttm": -46870830.0,
+      "revenue_ttm": 527377720.0,
+      "shares_outstanding": 7260000.0,
+      "week52_high": 2360.0,
+      "week52_low": 1101.9,
+      "captured_at": "2026-11-25",
+      "sector": "Manufacturing",
+      "name": "Sagar Distillery Limited"
     }
   ],
   "sector": "Manufacturing"

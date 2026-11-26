@@ -86,6 +86,29 @@
       "trade_volume": 2483,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 832.0,
+      "pe_ratio": 27.84,
+      "pb_ratio": 4.81,
+      "eps_ttm": 29.88,
+      "book_value": 173.07,
+      "roe": 17.26,
+      "roa": 2.82,
+      "graham_number": 341.11,
+      "net_profit_ttm": 334274050.0,
+      "revenue_ttm": 1135616760.0,
+      "shares_outstanding": 9799741.8,
+      "week52_high": 891.1,
+      "week52_low": 778.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Swarojgar Laghubitta Bittiya Sanstha Ltd.",
+      "net_margin_ttm": 29.44
     }
   ],
   "sector": "Microfinance"

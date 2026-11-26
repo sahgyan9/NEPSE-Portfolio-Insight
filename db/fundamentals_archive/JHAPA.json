@@ -85,6 +85,28 @@
       "trade_turnover": 1598697.9,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 845.2,
+      "pe_ratio": 232.15,
+      "pb_ratio": 8.78,
+      "eps_ttm": 5.86,
+      "book_value": 103.41,
+      "roe": 5.67,
+      "roa": 5.67,
+      "net_margin_ttm": 20.62,
+      "graham_number": 116.77,
+      "net_profit_ttm": 22278000.0,
+      "revenue_ttm": 108043000.0,
+      "shares_outstanding": 3801900.0,
+      "week52_high": 1840.0,
+      "week52_low": 606.2,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Jhapa Energy limited"
     }
   ],
   "sector": "Hydropower"

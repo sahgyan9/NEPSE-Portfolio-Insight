@@ -86,6 +86,29 @@
       "trade_volume": 531201,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 225.0,
+      "pe_ratio": 14.11,
+      "pb_ratio": 2.64,
+      "eps_ttm": 15.95,
+      "book_value": 85.36,
+      "roe": 18.68,
+      "roa": 3.48,
+      "graham_number": 175.02,
+      "net_profit_ttm": 303600770.0,
+      "revenue_ttm": 1228914750.0,
+      "shares_outstanding": 36559400.0,
+      "week52_high": 257.7,
+      "week52_low": 174.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Balephi Hydropower Limited",
+      "net_margin_ttm": 24.7
     }
   ],
   "sector": "Hydropower"

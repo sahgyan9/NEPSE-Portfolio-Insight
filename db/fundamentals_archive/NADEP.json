@@ -1,6 +1,6 @@
 {
   "symbol": "NADEP",
-  "full_name": "Nadep Laghubittiya bittya Sanstha Ltd.",
+  "full_name": "Nadep Laghubittiya Bittya Sanstha Ltd.",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 2256,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 606.0,
+      "pe_ratio": 131.74,
+      "pb_ratio": 2.88,
+      "eps_ttm": 4.6,
+      "book_value": 210.65,
+      "roe": 2.18,
+      "roa": 2.03,
+      "graham_number": 147.66,
+      "net_profit_ttm": 143216170.0,
+      "revenue_ttm": 846252470.0,
+      "shares_outstanding": 4857600.0,
+      "week52_high": 864.7,
+      "week52_low": 606.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Nadep Laghubittiya bittya Sanstha Ltd.",
+      "net_margin_ttm": 16.92
     }
   ],
   "sector": "Microfinance"

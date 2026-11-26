@@ -86,6 +86,29 @@
       "trade_volume": 158058,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 558.5,
+      "pe_ratio": 115.15,
+      "pb_ratio": 18.67,
+      "eps_ttm": 4.85,
+      "book_value": 29.92,
+      "roe": 16.2,
+      "roa": 23.86,
+      "graham_number": 57.14,
+      "net_profit_ttm": 779895300.0,
+      "revenue_ttm": 3241563810.0,
+      "shares_outstanding": 117515254.0,
+      "week52_high": 564.8,
+      "week52_low": 477.9,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hotels & Tourism",
+      "name": "Soaltee Hotel Limited",
+      "net_margin_ttm": 24.06
     }
   ],
   "sector": "Hotels & Tourism"

@@ -86,6 +86,29 @@
       "trade_volume": 601733,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 234.9,
+      "pe_ratio": 15.73,
+      "pb_ratio": 3.18,
+      "eps_ttm": 14.93,
+      "book_value": 73.92,
+      "roe": 20.2,
+      "roa": 2.09,
+      "graham_number": 157.58,
+      "net_profit_ttm": 125633220.0,
+      "revenue_ttm": 263348540.0,
+      "shares_outstanding": 22500000.0,
+      "week52_high": 268.8,
+      "week52_low": 192.7,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Liberty Energy Company Limited",
+      "net_margin_ttm": 47.71
     }
   ],
   "sector": "Hydropower"
