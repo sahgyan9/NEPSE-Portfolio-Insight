@@ -9,10 +9,11 @@ export default {
   screenTitle: "Which companies rank highest on reported numbers in their sector?",
   screenIntro: "Within each sector, companies are ordered by their reported numbers: profit, growth, safety, dividend and price against earnings. A backtest found no evidence that holding the highest-ranked companies did better than the average of their sector.",
   period: "Data period: {period}.",
+  algorithmLabel: "Model: {algorithm}",
   orderNote: "The order comes from past reported numbers. It does not predict the price. Use it as a starting point for your own checking.",
   orderNoteLink: "Open the research checklist",
   howTitle: "How to read this",
-  how1: "Each box shows the three companies that scored highest in one sector on their reported numbers.",
+  how1: "Each box shows the five companies that scored highest in one sector on their reported numbers.",
   how2: "A higher score means better reported numbers, not a higher future price.",
   how3: "Pick a company you are curious about and check its reports yourself before you decide anything.",
 
