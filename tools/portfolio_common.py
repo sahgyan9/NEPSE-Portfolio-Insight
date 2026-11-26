@@ -6,6 +6,7 @@ Kept separate from tools/score_sector_leaders.py on purpose: that scorer is froz
 research paper and must not gain new imports or behaviour.
 """
 
+from datetime import datetime
 import json
 import os
 import statistics
@@ -99,16 +100,74 @@ def latest_close(symbol):
     return None, None
 
 
+def _parse_date(value):
+    """Parse YYYY-MM-DD, ISO timestamps, or DD/MM/YYYY strings into a date object, or None."""
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s:
+        return None
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        try:
+            return datetime.strptime(s[:10], "%Y-%m-%d").date()
+        except ValueError:
+            return None
+    for fmt in ("%d/%m/%Y", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _fundamentals_date(fund):
+    """Return (date_obj, date_str) from lastTradeDate, falling back to capturedAt."""
+    for key in ("lastTradeDate", "capturedAt"):
+        raw = fund.get(key)
+        parsed = _parse_date(raw)
+        if parsed is not None:
+            return parsed, parsed.isoformat()
+    return None, fund.get("lastTradeDate") or fund.get("capturedAt")
+
+
+def _resolve_price_with_date(symbol, fund, keys=("ltp", "last_traded_price", "nav")):
+    """Pick the fresher positive price between db/prices/ and a fundamentals record.
+
+    Returns (price, date_str, source). Prefers fundamentals only when it has a
+    parseable date strictly newer than db/prices/'s latest close date.
+    """
+    close, close_date = latest_close(symbol)
+
+    fund_val, fund_key = None, None
+    if isinstance(fund, dict):
+        for key in keys:
+            val = fund.get(key)
+            if isinstance(val, (int, float)) and val > 0:
+                fund_val, fund_key = float(val), key
+                break
+
+    fund_date, fund_date_str = _fundamentals_date(fund) if fund_val is not None else (None, None)
+
+    if close:
+        close_dt = _parse_date(close_date)
+        if fund_val is not None and fund_date is not None and close_dt is not None and fund_date > close_dt:
+            return fund_val, fund_date_str, f"fundamentals_{fund_key}"
+        return close, close_date, "price_history"
+
+    if fund_val is not None:
+        return fund_val, fund_date_str, fund_key
+
+    return None, None, None
+
+
 def current_price(symbol, avg_cost, fundamentals=None):
     """Best available current price: (price, source). Source says how much to trust it."""
-    close, _ = latest_close(symbol)
-    if close:
-        return close, "price_history"
     fund = (fundamentals or {}).get(symbol.upper()) or {}
-    for key in ("ltp", "last_traded_price", "nav"):
-        val = fund.get(key)
-        if isinstance(val, (int, float)) and val > 0:
-            return float(val), key
+    price, _price_date, source = _resolve_price_with_date(
+        symbol, fund, keys=("ltp", "last_traded_price", "nav")
+    )
+    if price is not None:
+        return price, source
     return float(avg_cost or 0.0), "cost"
 
 
@@ -130,15 +189,12 @@ def recompute_ratios(symbol, record):
     The source sites publish a P/E built on their own EPS figure, which lags or differs
     from the quarterly EPS we store (NIMB: eps 0.53 from the new Q1 report, site P/E 14.81
     still on an EPS near 13.8). Copying that number leaves P/E disagreeing with EPS, so
-    both ratios are derived here from one price: the latest close in db/prices, else the
-    record's captured ltp. ratioPrice / ratioPriceDate record which price was used.
-    With no usable price, or no numeric eps, the record is left as it was.
+    both ratios are derived here from one price: the fresher of db/prices and the
+    record's captured ltp (lastTradeDate / capturedAt). ratioPrice / ratioPriceDate
+    record which price was used. With no usable price, or no numeric eps, the record
+    is left as it was.
     """
-    price, price_date = latest_close(symbol)
-    if not price:
-        ltp = record.get("ltp")
-        if isinstance(ltp, (int, float)) and ltp > 0:
-            price, price_date = float(ltp), record.get("capturedAt")
+    price, price_date, _source = _resolve_price_with_date(symbol, record, keys=("ltp",))
     if not price:
         return record
     pe, pb = valuation_ratios(record.get("eps"), record.get("bookValue"), price)

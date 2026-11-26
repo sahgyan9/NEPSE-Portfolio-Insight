@@ -2,6 +2,53 @@ import os
 import json
 import math
 
+REVENUE_KEYS = (
+    "Revenue",
+    "Revenue from Operations",
+    "Revenue from Operation",
+    "Revenue from Contract with Customers",
+    "Interest Income",
+    "Total Operating Income",
+)
+
+
+def _first_raw(raw: dict, keys: tuple[str, ...]):
+    """Return the first non-None numeric value from raw matching keys in priority order."""
+    for k in keys:
+        v = raw.get(k)
+        if v is not None:
+            return v
+    return None
+
+
+def _prior_fy(fy):
+    """Return the immediately preceding fiscal year string (e.g. '2083-84' -> '2082-83')."""
+    if not isinstance(fy, str) or "-" not in fy:
+        return None
+    parts = fy.split("-")
+    if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        return None
+    return f"{int(parts[0]) - 1}-{(int(parts[1]) - 1) % 100:02d}"
+
+
+def _ttm_flow(q_index: dict, q: dict, key: str):
+    """Build TTM flow from cumulative YTD raw values (Q4_prev - same_Q_prev + Q_curr),
+    falling back to 4/quarter annualization only when prior-year quarters are missing."""
+    raw = q.get("raw") or {}
+    curr = raw.get(key)
+    quarter = q.get("quarter")
+    if curr is None or not quarter:
+        return None
+    if quarter == 4:
+        return curr
+    pfy = _prior_fy(q.get("fy"))
+    if pfy:
+        q4_prev = (q_index.get((pfy, 4)) or {}).get("raw", {}).get(key)
+        same_prev = (q_index.get((pfy, quarter)) or {}).get("raw", {}).get(key)
+        if q4_prev is not None and same_prev is not None:
+            return q4_prev - same_prev + curr
+    return curr * (4.0 / quarter)
+
 def calculate_derived_metrics(symbols=None):
     """Recompute derived ratios and write them back into db/quarterly/<SYM>.json.
 
@@ -36,8 +83,9 @@ def calculate_derived_metrics(symbols=None):
             
         print(f"Processing {data.get('symbol')}...")
         
-        # Sort quarters chronologically to calculate QoQ momentum
+        # Sort quarters chronologically to calculate QoQ momentum and TTM flows
         quarters_sorted = sorted(quarters, key=lambda x: (x.get("fy", ""), x.get("quarter", 0)))
+        q_index = {(q.get("fy"), q.get("quarter")): q for q in quarters_sorted}
         single_profits = []
         for idx, q_curr in enumerate(quarters_sorted):
             raw_curr = q_curr.get("raw", {})
@@ -96,7 +144,7 @@ def calculate_derived_metrics(symbols=None):
             
             # --- 5. DuPont ROE Decomposition ---
             net_profit_ttm = computed.get("net_profit_ttm") or raw.get("Net Profit")
-            revenue_ttm = computed.get("revenue_ttm") or raw.get("Revenue")
+            revenue_ttm = computed.get("revenue_ttm") or _first_raw(raw, REVENUE_KEYS)
             total_assets = raw.get("Total Assets")
             total_equity = raw.get("Total Equity")
             
@@ -123,31 +171,31 @@ def calculate_derived_metrics(symbols=None):
             computed["dupont_roe"] = dupont_roe
             
             # --- 6. Debt-to-Equity Ratio ---
-            borrowings = raw.get("Borrowings")
+            borrowings = _first_raw(raw, ("Borrowings", "Loans and Borrowings"))
             debt_to_equity = None
             if borrowings is not None and total_equity is not None and total_equity > 0:
                 debt_to_equity = round(borrowings / total_equity, 2)
             computed["debt_to_equity"] = debt_to_equity
             
-            # --- 7. Net Interest Margin (NIM) for Banks ---
-            net_interest_income = raw.get("Net Interest Income")
+            # --- 7. Net Interest Margin (NIM) for BFIs ---
             nim = None
             sector_norm = (data.get("sector") or "").strip().lower()
-            is_bank_or_micro = "bank" in sector_norm or "microfinance" in sector_norm or "laghubitta" in sector_norm
-            
+            is_bank_or_micro = (
+                "bank" in sector_norm
+                or "microfinance" in sector_norm
+                or "laghubitta" in sector_norm
+                or sector_norm == "finance"
+            )
+
             if is_bank_or_micro:
-                quarter = q.get("quarter")
-                if net_interest_income and total_assets and quarter:
-                    try:
-                        annualized_nii = net_interest_income * (4.0 / quarter)
-                        nim = round((annualized_nii / total_assets) * 100, 2)
-                    except ZeroDivisionError:
-                        pass
+                ttm_nii = _ttm_flow(q_index, q, "Net Interest Income")
+                if ttm_nii is not None and total_assets and total_assets > 0:
+                    nim = round((ttm_nii / total_assets) * 100, 2)
             computed["net_interest_margin"] = nim
 
             # --- 8. Operating Profit Margin ---
-            op_profit = raw.get("Operating Profit")
-            revenue_cumulative = raw.get("Revenue") or raw.get("Interest Income") or raw.get("Total Operating Income")
+            op_profit = _first_raw(raw, ("Operating Profit", "Total Operating Profit"))
+            revenue_cumulative = _first_raw(raw, REVENUE_KEYS)
             op_margin = None
             if op_profit is not None and revenue_cumulative and revenue_cumulative > 0:
                 op_margin = round((op_profit / revenue_cumulative) * 100, 2)
@@ -187,27 +235,20 @@ def calculate_derived_metrics(symbols=None):
             computed["efficiency_ratio"] = efficiency_ratio
 
             # --- 13. Interest Coverage Ratio ---
-            interest_income = raw.get("Interest Income")
-            net_interest_income = raw.get("Net Interest Income")
+            # Standard ICR is undefined for BFIs (interest expense is already deducted in NII/OpProfit).
+            # For non-BFIs, only compute when an explicit interest/finance cost field exists in raw.
             interest_coverage = None
-            if is_bank_or_micro:
-                if op_profit is not None and interest_income is not None and net_interest_income is not None:
-                    interest_expense = interest_income - net_interest_income
-                    if interest_expense > 0:
-                        interest_coverage = round(op_profit / interest_expense, 2)
-            else:
-                net_profit = raw.get("Net Profit")
-                if op_profit is not None and net_profit is not None:
-                    interest_expense = op_profit - net_profit
-                    if interest_expense > 0:
-                        interest_coverage = round(op_profit / interest_expense, 2)
+            if not is_bank_or_micro:
+                interest_exp = _first_raw(raw, ("Interest Expense", "Finance Cost", "Finance Expenses"))
+                if op_profit is not None and interest_exp is not None and interest_exp > 0:
+                    interest_coverage = round(op_profit / interest_exp, 2)
             computed["interest_coverage"] = interest_coverage
 
             # --- 14. Fixed Asset Turnover ---
             fixed_asset_turnover = None
             is_capital_heavy = any(k in sector_norm for k in ["hydro", "manufactur", "hotel", "trading", "telecom"])
             if is_capital_heavy:
-                revenue_fat = computed.get("revenue_ttm") or raw.get("Revenue")
+                revenue_fat = computed.get("revenue_ttm") or _first_raw(raw, REVENUE_KEYS)
                 current_assets = raw.get("Current Assets")
                 if revenue_fat and total_assets and current_assets:
                     fixed_assets = total_assets - current_assets
@@ -220,12 +261,10 @@ def calculate_derived_metrics(symbols=None):
             combined_ratio = None
             is_insurance = "insurance" in sector_norm
             if is_insurance:
-                inv_income = raw.get("Income From Investment Loans And Others")
+                ttm_inv_income = _ttm_flow(q_index, q, "Income From Investment Loans And Others")
                 total_inv = raw.get("Total Investment and Loans")
-                quarter = q.get("quarter")
-                if inv_income and total_inv and total_inv > 0 and quarter:
-                    annualized_yield = (inv_income / total_inv) * (4.0 / quarter)
-                    investment_yield = round(annualized_yield * 100, 2)
+                if ttm_inv_income is not None and total_inv and total_inv > 0:
+                    investment_yield = round((ttm_inv_income / total_inv) * 100, 2)
                     
                 net_claim = raw.get("Net Claim Payment")
                 net_premium = raw.get("Net Premium")

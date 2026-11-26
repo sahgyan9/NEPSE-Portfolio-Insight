@@ -82,3 +82,86 @@ def test_compare_closes():
 
 def test_compare_closes_no_overlap():
     assert compare_closes([], [["2024-01-01", 0, 0, 0, 1, 0]]) == {"common_days": 0}
+
+
+def test_current_price_prefers_strictly_newer_fundamentals(monkeypatch):
+    from tools import portfolio_common as pc
+
+    monkeypatch.setattr(pc, "latest_close", lambda s: (205.1, "2026-11-06"))
+
+    # Strictly newer lastTradeDate overrides older db/prices close
+    assert pc.current_price(
+        "NABIL", 100.0, {"NABIL": {"ltp": 556.3, "lastTradeDate": "2026-11-25"}}
+    ) == (556.3, "fundamentals_ltp")
+
+    # Falls back to capturedAt when lastTradeDate is absent
+    assert pc.current_price(
+        "NABIL", 100.0, {"NABIL": {"ltp": 556.3, "capturedAt": "2026-11-25T10:00:00"}}
+    ) == (556.3, "fundamentals_ltp")
+
+    # Handles DD/MM/YYYY date format and nav / last_traded_price keys
+    assert pc.current_price(
+        "NIBLSF", 10.0, {"NIBLSF": {"nav": 10.85, "lastTradeDate": "24/11/2026"}}
+    ) == (10.85, "fundamentals_nav")
+    assert pc.current_price(
+        "XYZ", 10.0, {"XYZ": {"last_traded_price": 220.0, "lastTradeDate": "2026-11-07"}}
+    ) == (220.0, "fundamentals_last_traded_price")
+
+    # Equal or older fundamentals date keeps price_history
+    assert pc.current_price(
+        "NABIL", 100.0, {"NABIL": {"ltp": 999.0, "lastTradeDate": "2026-11-06"}}
+    ) == (205.1, "price_history")
+    assert pc.current_price(
+        "NABIL", 100.0, {"NABIL": {"ltp": 999.0, "lastTradeDate": "2026-11-01", "capturedAt": "2026-11-25"}}
+    ) == (205.1, "price_history")
+
+
+def test_current_price_fallback_without_price_history(monkeypatch):
+    from tools import portfolio_common as pc
+
+    monkeypatch.setattr(pc, "latest_close", lambda s: (None, None))
+    assert pc.current_price("NABIL", 100.0, {"NABIL": {"ltp": 556.3}}) == (556.3, "ltp")
+    assert pc.current_price("NABIL", 100.0, {}) == (100.0, "cost")
+
+
+def test_recompute_ratios_uses_newer_source(monkeypatch):
+    from tools import portfolio_common as pc
+
+    monkeypatch.setattr(pc, "latest_close", lambda s: (205.1, "2026-11-06"))
+
+    newer_rec = {"eps": 10.0, "bookValue": 100.0, "ltp": 250.0, "lastTradeDate": "2026-11-25"}
+    pc.recompute_ratios("NABIL", newer_rec)
+    assert newer_rec["ratioPrice"] == 250.0
+    assert newer_rec["ratioPriceDate"] == "2026-11-25"
+    assert newer_rec["peRatio"] == 25.0
+    assert newer_rec["pbRatio"] == 2.5
+
+    same_day_rec = {"eps": 10.0, "bookValue": 100.0, "ltp": 250.0, "lastTradeDate": "2026-11-06"}
+    pc.recompute_ratios("NABIL", same_day_rec)
+    assert same_day_rec["ratioPrice"] == 205.1
+    assert same_day_rec["ratioPriceDate"] == "2026-11-06"
+    assert same_day_rec["peRatio"] == 20.51
+
+
+def test_scrape_fundamentals_direct_extracts_ltp_and_merges():
+    from tools.scrape_fundamentals_direct import extract_fundamentals
+
+    fields = extract_fundamentals({
+        "masterData": {"eps": 20.0, "book_value": 150.0},
+        "latestPrice": {
+            "close": 556.3,
+            "today_price": 555.0,
+            "created_at": "2026-11-25T09:14:59.000000Z",
+            "actual_volume": 49354,
+            "turn_over": 27439240.9,
+        },
+    })
+    assert fields["ltp"] == 556.3
+    assert fields["lastTradeDate"] == "2026-11-25"
+
+    # Missing/zero latestPrice omits ltp so existing merged ltp is preserved
+    empty_fields = extract_fundamentals({"masterData": {"eps": 20.0}, "latestPrice": {"close": 0}})
+    assert "ltp" not in empty_fields
+    existing = {"ltp": 500.0}
+    existing.update(empty_fields)
+    assert existing["ltp"] == 500.0
