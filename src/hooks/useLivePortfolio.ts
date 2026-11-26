@@ -379,6 +379,24 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
         setError(null);
         let portfolioData: RawPortfolioItem[] = [];
 
+        const fundamentalsUrl = import.meta.env.DEV
+            ? '/api/portfolio-db/api/fundamentals'
+            : 'http://localhost:5001/api/fundamentals';
+
+        // Kick off local dividend & fundamental requests immediately in parallel
+        // with holdings so we don't pay a sequential waterfall later.
+        const dividendsPromise = Promise.allSettled([
+            fetchPortfolioDividends(dividendFiscalYear),
+            fetchPortfolioDividends('all'),
+        ]);
+        const fundamentalsPromise = fetch(fundamentalsUrl)
+            .then(res => (res.ok ? res.json() : null))
+            .then(data => (data?.fundamentals || {}) as Record<string, any>)
+            .catch((e) => {
+                console.error('[useLivePortfolio] Failed to fetch dynamic fundamentals', e);
+                return {} as Record<string, any>;
+            });
+
         try {
             // Holdings come only from the local database. If it cannot be reached
             // (after retries), keep whatever real data is already on screen and
@@ -409,27 +427,21 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 return;
             }
 
-            // Now fetch live prices from ShareBazaar API
+            // Start live price fetch right away while we hydrate cached data
             const symbols = portfolioData.map(item => item.scrip);
             console.log('[useLivePortfolio] Fetching prices for', symbols.length, 'symbols');
-            const stockData = await getCachedStockData(symbols);
-            markStartup('prices');
-            console.log('[useLivePortfolio] Received data for', stockData.size, 'symbols');
+            const pricesPromise = getCachedStockData(symbols);
 
-            // Remember every live price we got, so future API hiccups fall
-            // back to these instead of stale static prices / zero.
-            saveLastKnownPrices(stockData);
+            // On cold mount, render cached prices immediately so the UI appears
+            // and the splash screen can close without blocking on live LTP.
+            if (!hasLoadedRef.current) {
+                setHoldings(buildHoldings(portfolioData, new Map(), null, {}));
+            }
 
-            // Fetch unified portfolio dividends from backend.
-            // Two parallel requests:
-            //   1. Per selected FY → drives the per-company holdings table column
-            //   2. fy='all'        → drives the Home page summary card (all-time accumulated cash)
+            // Await the fast local dividends & fundamentals calls next
             let portfolioDividends: PortfolioDividendsResponse | null = null;
             try {
-                const [perFyData, allTimeData] = await Promise.allSettled([
-                    fetchPortfolioDividends(dividendFiscalYear),
-                    fetchPortfolioDividends('all'),
-                ]);
+                const [perFyData, allTimeData] = await dividendsPromise;
 
                 if (perFyData.status === 'fulfilled') {
                     portfolioDividends = perFyData.value;
@@ -447,26 +459,24 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
             } catch (e) {
                 console.error('[useLivePortfolio] Failed to fetch portfolio dividends', e);
             }
+            markStartup('dividends');
 
-            // Fetch dynamic fundamentals
-            let dynamicFundamentals = {};
-            try {
-                markStartup('dividends');
-                const fundRes = await fetch(
-                    import.meta.env.DEV
-                        ? '/api/portfolio-db/api/fundamentals'
-                        : 'http://localhost:5001/api/fundamentals'
-                );
-                if (fundRes.ok) {
-                    const fundData = await fundRes.json();
-                    dynamicFundamentals = fundData.fundamentals || {};
-                }
-            } catch (e) {
-                console.error('[useLivePortfolio] Failed to fetch dynamic fundamentals', e);
-            }
-
+            const dynamicFundamentals = await fundamentalsPromise;
             markStartup('fundamentals');
             setDividendDataLoaded(portfolioDividends ? portfolioDividends.companies.length > 0 : false);
+
+            // Hydrate dividends + fundamentals with cached prices while live LTP finishes
+            if (!hasLoadedRef.current) {
+                setHoldings(buildHoldings(portfolioData, new Map(), portfolioDividends, dynamicFundamentals));
+            }
+
+            const stockData = await pricesPromise;
+            markStartup('prices');
+            console.log('[useLivePortfolio] Received data for', stockData.size, 'symbols');
+
+            // Remember every live price we got, so future API hiccups fall
+            // back to these instead of stale static prices / zero.
+            saveLastKnownPrices(stockData);
 
             const newHoldings = buildHoldings(portfolioData, stockData, portfolioDividends, dynamicFundamentals);
             setHoldings(newHoldings);
@@ -547,13 +557,14 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
         fetchData();
     }, [fetchData]);
 
-    // Tell the launcher (if it opened this tab) that the first load has finished:
-    // real data is on screen, or the page is showing the empty / unreachable state.
+    // Tell the launcher (if it opened this tab) that the page is ready as soon as
+    // cached portfolio holdings are on screen, or when empty / unreachable.
+    // Live LTP updates silently in place without keeping the splash over Chrome.
     useEffect(() => {
-        if (dbConnection === 'unreachable' || (!isLoading && lastUpdated)) {
+        if (dbConnection === 'unreachable' || holdings.length > 0 || (!isLoading && lastUpdated)) {
             signalLauncherReady();
         }
-    }, [dbConnection, isLoading, lastUpdated]);
+    }, [dbConnection, holdings.length, isLoading, lastUpdated]);
 
     // While the database is unreachable, check for it in the background and
     // load the real portfolio as soon as it answers.
