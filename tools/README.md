@@ -1,0 +1,12 @@
+# Tools Index
+
+Deterministic Python scripts and tests powering the NEPSE Portfolio Insight pipeline and MCP integration.
+
+- `nepse_mcp_server.py` — Pure-stdlib MCP stdio server exposing 11 deterministic NEPSE tools (`get_portfolio_summary`, `get_portfolio_health`, `get_portfolio_risk`, `get_portfolio_optimization`, `get_realized_gains`, `get_sip_summary`, `get_sector_leaders`, `get_company_profile`, `get_dividends`, `get_recent_news`, `simulate_deployment`). Run via `.venv\Scripts\python.exe tools/nepse_mcp_server.py`.
+- `test_nepse_mcp_server.py` — Protocol and tool integration tests for `nepse_mcp_server.py`.
+- `portfolio_common.py`, `portfolio_health.py`, `portfolio_risk.py`, `optimize_portfolio.py`, `realized_gains.py`, `sip_summary.py` — Portfolio analytics, risk, valuation, realized CGT, and SIP XIRR engines.
+- `score_sector_leaders.py`, `backtest_sector_leaders.py`, `forward_test_sector_leaders.py` — Frozen research-grade sector-leader scoring and validation scripts.
+- `score_sector_leaders_v4.py`, `live_sector_leaders.py`, `test_score_sector_leaders_v4.py`, `test_live_sector_leaders.py` — v4 sector-leader scorer (BFI efficiency/cost of funds/distributable capacity, capital-heavy operating margin/current ratio/fixed-asset turnover/equity multiplier, insurance combined ratio/investment yield, 20-session median liquidity), live `db/quarterly_top_performers.json` Top-5 exporter, and unit tests.
+- `today_recommendations.py`, `test_today_recommendations.py` — Deterministic local-DB recommendation & verdict engine (`BUY`/`TACTICAL`/`WATCH`/`AVOID`, risk flags, FY `082-083` dividend/book-closure warnings, 10-kitta deployment plans) plus daily snapshot history store (`db/recommendation_history.json`) and live price-change enrichment backing `GET /api/recommendations` and `GET /api/recommendations/history`, with unit & Flask integration tests.
+- `eps_insights.py`, `compute_derived_metrics.py`, `recompute_valuation_ratios.py` — True TTM EPS and ratio recalculation tools.
+- `scrape_dividends.py`, `lookup_dividend.py`, `scrape_fundamentals_direct.py`, `scrape_sharesansar_news.py`, `extract_news_events.py` — NEPSE data ingestion and extraction tools.
