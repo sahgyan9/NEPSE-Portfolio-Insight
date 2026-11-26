@@ -23,7 +23,7 @@ import sys
 import json
 from bs4 import BeautifulSoup
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 import threading
 import time
@@ -680,18 +680,24 @@ class NepseDataFetcher:
     async def get_live_market(self):
         """Get live market stock list (all 345 stocks) from HamroShare + open-ended mutual funds"""
         stocks = {}
-        hs_data = await self._hamro.get_market_data()
-        if hs_data:
+        fund_list = list(OPEN_ENDED_MUTUAL_FUNDS)
+        results = await asyncio.gather(
+            self._hamro.get_market_data(),
+            *(self._open_ended.get_live_stock_entry(sym) for sym in fund_list),
+            return_exceptions=True,
+        )
+
+        hs_data = results[0]
+        if isinstance(hs_data, Exception):
+            print(f"[nepse_server] HamroShare live market error: {hs_data}")
+        elif hs_data:
             stocks = dict(hs_data.get('stocks', {}) or {})
 
-        # Enrich with open-ended mutual funds (e.g., NIBLSF)
-        for fund_sym in OPEN_ENDED_MUTUAL_FUNDS:
-            try:
-                fund_stock = await self._open_ended.get_live_stock_entry(fund_sym)
-                if fund_stock:
-                    stocks[fund_sym] = fund_stock
-            except Exception as e:
-                print(f"[nepse_server] Failed to enrich {fund_sym} into live market: {e}")
+        for fund_sym, fund_res in zip(fund_list, results[1:]):
+            if isinstance(fund_res, Exception):
+                print(f"[nepse_server] Failed to enrich {fund_sym} into live market: {fund_res}")
+            elif fund_res:
+                stocks[fund_sym] = fund_res
 
         return stocks
 
@@ -1872,7 +1878,8 @@ def _trigger_quarterly_sync(symbols: list | None = None, force: bool = False):
         if force:
             cmd.append("--force")
         print(f"[nepse_server] Launching quarterly harvest: {' '.join(cmd)}")
-        subprocess.run(cmd, cwd=project_root, timeout=60)
+        run_timeout = 1800 if not symbols else 120
+        subprocess.run(cmd, cwd=project_root, timeout=run_timeout)
         return True, "Sync completed successfully."
     except Exception as e:
         print(f"[nepse_server] Quarterly sync error: {e}")
@@ -1973,28 +1980,28 @@ def fetch_quarterly_data(symbol: str):
 
 @app.route('/api/quarterly/top-performers', methods=['GET'])
 def get_quarterly_top_performers():
-    """Get top performing stocks per sector for the latest quarter."""
+    """Get top performing stocks per sector for the latest quarter (v4)."""
     db_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db")
     file_path = os.path.join(db_dir, "quarterly_top_performers.json")
-    
-    # Auto-regenerate if file is missing or older than 24 hours
-    regenerate = False
+
+    force_refresh = str(request.args.get('refresh', '')).strip().lower() in ('1', 'true', 'yes')
+    regenerate = force_refresh
     if not os.path.exists(file_path):
         regenerate = True
-    else:
+    elif not regenerate:
         file_age = time.time() - os.path.getmtime(file_path)
-        if file_age > 86400: # 24 hours
+        if file_age > 86400:  # 24 hours
             regenerate = True
-            
+
     if regenerate:
         try:
-            print("[nepse_server] Regenerating quarterly top performers...")
+            print("[nepse_server] Regenerating quarterly top performers (v4)...")
             python = sys.executable
             script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "live_sector_leaders.py")
-            subprocess.run([python, script_path], check=True, timeout=60)
+            subprocess.run([python, script_path, "--top", "5"], check=True, timeout=60)
         except Exception as e:
             print(f"[nepse_server] Failed to regenerate top performers: {e}")
-            
+
     if os.path.exists(file_path):
         try:
             with open(file_path, "r", encoding="utf-8") as f:
@@ -2003,6 +2010,57 @@ def get_quarterly_top_performers():
             return jsonify({'error': 'Failed to read data', 'details': str(e)}), 500
     else:
         return jsonify({'error': 'Top performers file not found'}), 404
+
+
+@app.route('/api/recommendations', methods=['GET'])
+def get_recommendations():
+    """Return deterministic v4 NEPSE stock recommendations & 10-kitta deployment plans."""
+    try:
+        try:
+            budget = float(request.args.get('budget', 10000))
+        except (TypeError, ValueError):
+            budget = 10000.0
+        budget = max(1000.0, min(budget, 10000000.0))
+
+        raw_exclude = request.args.get('exclude', '') or ''
+        exclude = [s.strip().upper() for s in raw_exclude.split(',') if s.strip()]
+
+        try:
+            limit = int(request.args.get('limit', 15))
+        except (TypeError, ValueError):
+            limit = 15
+        limit = max(1, min(limit, 50))
+
+        from today_recommendations import build_recommendations, save_recommendation_snapshot
+        payload = build_recommendations(budget=budget, exclude=exclude or None, limit=limit)
+        if request.args.get('save') != '0':
+            try:
+                save_recommendation_snapshot(payload)
+            except Exception as save_err:
+                print(f"[nepse_server] Warning: failed to save recommendation snapshot: {save_err}", file=sys.stderr)
+        return jsonify(payload), 200
+    except Exception as e:
+        print(f"[nepse_server] Error computing recommendations: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to compute recommendations', 'details': str(e)}), 500
+
+
+@app.route('/api/recommendations/history', methods=['GET'])
+def get_recommendations_history():
+    """Return historical daily recommendation snapshots enriched with current prices."""
+    try:
+        date_filter = (request.args.get('date') or '').strip() or None
+        try:
+            limit = int(request.args.get('limit', 30))
+        except (TypeError, ValueError):
+            limit = 30
+        limit = max(1, min(limit, 90))
+
+        from today_recommendations import load_recommendation_history
+        result = load_recommendation_history(date_filter=date_filter, limit=limit)
+        return jsonify(result), 200
+    except Exception as e:
+        print(f"[nepse_server] Error loading recommendation history: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to load recommendation history', 'details': str(e)}), 500
 
 
 @app.route('/api/quarterly/list', methods=['GET'])
@@ -2044,6 +2102,171 @@ def delete_quarterly_record(symbol: str, fy: str, quarter: int):
     if deleted:
         return jsonify({'status': 'deleted', 'symbol': symbol, 'fy': fy, 'quarter': quarter})
     return jsonify({'error': f'Quarter Q{quarter} FY {fy} not found for {symbol}'}), 404
+
+
+# ============================================================================
+# Daily Price History API
+# ============================================================================
+
+_price_fetch_lock = threading.Lock()
+
+
+def _subtract_years(d, years: int):
+    try:
+        return d.replace(year=d.year - years)
+    except ValueError:
+        return d.replace(year=d.year - years, day=28)
+
+
+def _compute_price_stats(rows: list) -> dict:
+    """Compute ATH, 52W high/low/position, and 3Y price percentile for OHLCV rows."""
+    latest = rows[-1]
+    latest_date_str = latest[0]
+    latest_close = float(latest[4])
+    latest_dt = datetime.strptime(latest_date_str, "%Y-%m-%d").date()
+
+    ath_val = -1.0
+    ath_date = latest_date_str
+    for r in rows:
+        hi = float(r[2]) if (r[2] is not None and float(r[2]) > 0) else float(r[4])
+        if hi >= ath_val:
+            ath_val = hi
+            ath_date = r[0]
+
+    pct_from_ath = round(((latest_close - ath_val) / ath_val) * 100.0, 2) if ath_val > 0 else 0.0
+
+    cutoff_52w = (latest_dt - timedelta(days=365)).isoformat()
+    rows_52w = [r for r in rows if r[0] >= cutoff_52w] or rows
+    high_52w = max(
+        float(r[2]) if (r[2] is not None and float(r[2]) > 0) else float(r[4])
+        for r in rows_52w
+    )
+    low_52w = min(
+        float(r[3]) if (r[3] is not None and float(r[3]) > 0) else float(r[4])
+        for r in rows_52w
+    )
+    if high_52w > low_52w:
+        pct_in_52w = round(
+            max(0.0, min(100.0, ((latest_close - low_52w) / (high_52w - low_52w)) * 100.0)),
+            1,
+        )
+    else:
+        pct_in_52w = 50.0
+
+    cutoff_3y = _subtract_years(latest_dt, 3).isoformat()
+    rows_3y = [r for r in rows if r[0] >= cutoff_3y]
+    if rows_3y:
+        at_or_below = sum(1 for r in rows_3y if float(r[4]) <= latest_close)
+        percentile_3y = round((at_or_below / len(rows_3y)) * 100.0, 1)
+    else:
+        percentile_3y = None
+
+    return {
+        "latestClose": round(latest_close, 2),
+        "latestDate": latest_date_str,
+        "allTimeHigh": round(ath_val, 2),
+        "allTimeHighDate": ath_date,
+        "pctFromAth": pct_from_ath,
+        "high52w": round(high_52w, 2),
+        "low52w": round(low_52w, 2),
+        "pctIn52wRange": pct_in_52w,
+        "percentile3y": percentile_3y,
+        "daysIn3y": len(rows_3y),
+        "totalTradingDays": len(rows),
+    }
+
+
+def _filter_rows_by_range(rows: list, range_param: str) -> list:
+    if range_param == "all" or not rows:
+        return rows
+    latest_dt = datetime.strptime(rows[-1][0], "%Y-%m-%d").date()
+    if range_param == "3m":
+        cutoff = (latest_dt - timedelta(days=91)).isoformat()
+    elif range_param == "6m":
+        cutoff = (latest_dt - timedelta(days=183)).isoformat()
+    elif range_param == "1y":
+        cutoff = _subtract_years(latest_dt, 1).isoformat()
+    elif range_param == "3y":
+        cutoff = _subtract_years(latest_dt, 3).isoformat()
+    elif range_param == "5y":
+        cutoff = _subtract_years(latest_dt, 5).isoformat()
+    else:
+        return rows
+    return [r for r in rows if r[0] >= cutoff]
+
+
+@app.route('/api/prices/<symbol>', methods=['GET'])
+def get_price_history(symbol: str):
+    """Return daily OHLCV history and position stats from db/prices/<SYMBOL>.json."""
+    sym = re.sub(r'[^A-Z0-9._-]', '', symbol.strip().upper())
+    if not sym:
+        return jsonify({'error': 'Invalid symbol'}), 400
+
+    series = request.args.get('series', 'adjusted').strip().lower()
+    if series not in ('adjusted', 'raw'):
+        return jsonify({'error': "Invalid series; expected 'adjusted' or 'raw'"}), 400
+
+    range_param = request.args.get('range', 'all').strip().lower()
+    if range_param not in ('3m', '6m', '1y', '3y', '5y', 'all'):
+        return jsonify({'error': "Invalid range; expected 3m, 6m, 1y, 3y, 5y, or all"}), 400
+
+    project_root = os.path.dirname(os.path.abspath(__file__))
+    price_file = os.path.join(project_root, "db", "prices", f"{sym}.json")
+
+    if not os.path.exists(price_file):
+        script = os.path.join(project_root, "tools", "fetch_price_history.py")
+        with _price_fetch_lock:
+            if not os.path.exists(price_file):
+                try:
+                    print(f"[nepse_server] On-demand price history fetch for {sym}...")
+                    subprocess.run(
+                        [sys.executable, script, sym],
+                        capture_output=True, text=True, cwd=project_root, timeout=45
+                    )
+                except Exception as e:
+                    print(f"[nepse_server] On-demand price fetch error for {sym}: {e}")
+
+    if not os.path.exists(price_file):
+        return jsonify({'error': f'Price history not available for {sym}'}), 404
+
+    try:
+        with open(price_file, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+    except Exception as e:
+        return jsonify({'error': f'Failed to read price history for {sym}', 'details': str(e)}), 500
+
+    raw_rows = (doc.get(series) or {}).get("rows") or []
+    valid_rows = [
+        r for r in raw_rows
+        if isinstance(r, list) and len(r) >= 5 and r[0] and r[4] is not None and float(r[4]) > 0
+    ]
+    if not valid_rows:
+        return jsonify({'error': f'No {series} price data available for {sym}'}), 404
+
+    stats = _compute_price_stats(valid_rows)
+    filtered = _filter_rows_by_range(valid_rows, range_param)
+
+    prices = [
+        {
+            "date": r[0],
+            "open": r[1],
+            "high": r[2],
+            "low": r[3],
+            "close": r[4],
+            "volume": r[5] if len(r) > 5 else None,
+        }
+        for r in filtered
+    ]
+
+    return jsonify({
+        "symbol": sym,
+        "series": series,
+        "range": range_param,
+        "source": doc.get("source"),
+        "fetchedAt": doc.get("fetched_at"),
+        "stats": stats,
+        "prices": prices,
+    })
 
 # ============================================================================
 # News API
@@ -2226,8 +2449,9 @@ REFRESH_META_PATH = os.path.join(os.path.dirname(__file__), "db", "refresh_meta.
 
 def _daily_refresh_loop():
     """Once per calendar day (first time the server is up that day), refresh
-    portfolio news + dividend announcements in the background. Timestamp is
-    persisted in db/refresh_meta.json, so restarts don't re-trigger it."""
+    portfolio news, dividend announcements, and daily price history in the
+    background. Timestamp is persisted in db/refresh_meta.json, so restarts
+    don't re-trigger it."""
     time.sleep(15)  # let Flask bind and NEPSE warmup start first
     project_root = os.path.dirname(os.path.abspath(__file__))
     while True:
@@ -2235,9 +2459,13 @@ def _daily_refresh_loop():
             meta = _load_json_file(REFRESH_META_PATH, {})
             today = datetime.now().strftime("%Y-%m-%d")
             if meta.get("lastDailyRefresh") != today:
-                print("[DailyRefresh] Running daily news + dividend refresh...")
+                print("[DailyRefresh] Running daily news + dividend + price history refresh...")
                 portfolio = _load_json_file(PORTFOLIO_PATH, {"holdings": []})
                 symbols = sorted({h["symbol"].upper() for h in portfolio.get("holdings", [])})
+                price_symbols = sorted(
+                    set(symbols)
+                    | {w["symbol"].upper() for w in portfolio.get("watchlist", []) if w.get("symbol")}
+                )
 
                 ok, failed = 0, 0
                 for sym in symbols:
@@ -2262,15 +2490,37 @@ def _daily_refresh_loop():
                 except Exception as e:
                     print(f"[DailyRefresh] dividends failed: {e}")
 
+                price_history_ok = False
+                if price_symbols:
+                    try:
+                        res = subprocess.run(
+                            [sys.executable, "tools/fetch_price_history.py", *price_symbols],
+                            capture_output=True, text=True, cwd=project_root, timeout=300
+                        )
+                        price_history_ok = res.returncode == 0
+                        print(f"[DailyRefresh] Portfolio price history refreshed (rc={res.returncode})")
+                    except Exception as e:
+                        print(f"[DailyRefresh] portfolio price history failed: {e}")
+                try:
+                    res = subprocess.run(
+                        [sys.executable, "tools/fetch_price_history.py"],
+                        capture_output=True, text=True, cwd=project_root, timeout=1800
+                    )
+                    price_history_ok = res.returncode == 0 or price_history_ok
+                    print(f"[DailyRefresh] Universe price history refreshed (rc={res.returncode})")
+                except Exception as e:
+                    print(f"[DailyRefresh] universe price history failed: {e}")
+
                 # Turn the fresh headlines into structured events (logs and continues on failure)
                 meta["newsEventsOk"] = run_news_event_extraction()
+                meta["priceHistoryOk"] = price_history_ok
 
                 meta["lastDailyRefresh"] = today
                 meta["lastDailyRefreshAt"] = datetime.now().isoformat(timespec="seconds")
                 meta["newsSymbolsOk"] = ok
                 meta["newsSymbolsFailed"] = failed
                 _atomic_write_json(REFRESH_META_PATH, meta, indent=2)
-                print(f"[DailyRefresh] Done — news for {ok} symbols ({failed} failed)")
+                print(f"[DailyRefresh] Done — news for {ok} symbols ({failed} failed), priceHistoryOk={price_history_ok}")
         except Exception:
             print(f"[DailyRefresh] error: {traceback.format_exc()}")
         time.sleep(3600)  # re-check hourly (catches date rollover on long-running server)
@@ -2288,6 +2538,7 @@ if __name__ == '__main__':
     print("  GET /api/market-summary        - Full market summary")
     print("  GET /api/stock/<symbol>        - Stock fundamentals")
     print("  GET /api/stocks?symbols=X,Y,Z - Multiple stocks")
+    print("  GET /api/prices/<symbol>      - Daily price history & stats")
     print("  GET/POST /api/manual-dividends - Get/Set manual dividends")
     print("  POST /api/manual-dividends/add - Add manual dividend entry")
     print("\n" + "=" * 60)
