@@ -21,6 +21,7 @@ import httpx
 import os
 import sys
 import json
+import math
 from bs4 import BeautifulSoup
 import re
 from datetime import datetime, timedelta
@@ -45,8 +46,10 @@ try:
     from quarterly_db import (
         save_quarter, get_all_quarters, get_quarter,
         delete_quarter, list_symbols, get_summary,
-        DuplicateQuarterError, load_symbol_data
+        DuplicateQuarterError, load_symbol_data, save_symbol_data
     )
+    from compute_derived_metrics import calculate_derived_metrics
+    from quarterly_benchmarks import build_quarterly_benchmarks
     QUARTERLY_ENABLED = True
 except ImportError as e:
     print(f"[WARNING] Quarterly PDF module not available: {e}")
@@ -2255,6 +2258,7 @@ def upload_quarterly_pdf():
         # Save to DB
         try:
             save_quarter(symbol, result, allow_overwrite=allow_overwrite)
+            _invalidate_benchmarks_cache()
         except DuplicateQuarterError as e:
             return jsonify({
                 'status': 'duplicate',
@@ -2294,6 +2298,14 @@ def upload_quarterly_pdf():
             pass
 
 _quarterly_sync_lock = threading.Lock()
+_benchmarks_cache_lock = threading.Lock()
+_benchmarks_cache = {}
+_BENCHMARKS_CACHE_TTL = 300
+
+
+def _invalidate_benchmarks_cache():
+    with _benchmarks_cache_lock:
+        _benchmarks_cache.clear()
 
 
 def _trigger_quarterly_sync(symbols: list | None = None, force: bool = False):
@@ -2315,6 +2327,7 @@ def _trigger_quarterly_sync(symbols: list | None = None, force: bool = False):
         print(f"[nepse_server] Launching quarterly harvest: {' '.join(cmd)}")
         run_timeout = 1800 if not symbols else 120
         subprocess.run(cmd, cwd=project_root, timeout=run_timeout)
+        _invalidate_benchmarks_cache()
         return True, "Sync completed successfully."
     except Exception as e:
         print(f"[nepse_server] Quarterly sync error: {e}")
@@ -2407,6 +2420,14 @@ def fetch_quarterly_data(symbol: str):
             detail = res.stderr or res.stdout or "Harvest process failed"
             return jsonify({'error': f'Failed to fetch data for {symbol}', 'details': detail}), 500
 
+        # Best-effort fallback ShareSansar NFRS enrichment if not already applied by harvest
+        try:
+            from enrich_sharesansar_quarterly import enrich_symbol as _enrich_ss
+            _enrich_ss(symbol, compute=True)
+        except Exception as ss_err:
+            print(f"[nepse_server] ShareSansar enrichment note for {symbol}: {ss_err}")
+
+        _invalidate_benchmarks_cache()
         return jsonify({'message': f'Successfully fetched data for {symbol}', 'details': res.stdout}), 200
 
     except Exception as e:
@@ -2517,6 +2538,104 @@ def list_quarterly_stocks():
     return jsonify({'symbols': result})
 
 
+@app.route('/api/quarterly/benchmarks', methods=['GET'])
+def get_quarterly_benchmarks():
+    """Return sector-level financial ratio benchmarks (median, p25, p75, best) with 5-min cache."""
+    if not QUARTERLY_ENABLED:
+        return jsonify({'error': 'Module not available'}), 503
+
+    sector = (request.args.get('sector') or '').strip() or None
+    cache_key = (sector or '__all__').lower()
+    now = time.time()
+
+    with _benchmarks_cache_lock:
+        entry = _benchmarks_cache.get(cache_key)
+        if entry and (now - entry.get('timestamp', 0)) < _BENCHMARKS_CACHE_TTL:
+            return jsonify(entry['data']), 200
+
+    try:
+        payload = build_quarterly_benchmarks(sector=sector)
+        if sector and isinstance(payload, dict) and isinstance(payload.get('sectors'), dict):
+            sectors_map = payload['sectors']
+            matched_key = next(
+                (k for k in sectors_map if k.lower() == sector.lower()),
+                next(iter(sectors_map), None),
+            )
+            if matched_key:
+                sec_block = sectors_map[matched_key] or {}
+                payload = {
+                    **payload,
+                    'sector': matched_key,
+                    'peer_count': sec_block.get('symbol_count', 0),
+                    'metrics': sec_block.get('metrics', {}),
+                }
+        with _benchmarks_cache_lock:
+            _benchmarks_cache[cache_key] = {'timestamp': time.time(), 'data': payload}
+        return jsonify(payload), 200
+    except Exception as e:
+        print(f"[nepse_server] Error building quarterly benchmarks: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to compute quarterly benchmarks', 'details': str(e)}), 500
+
+
+@app.route('/api/quarterly/<symbol>/<fy>/<int:quarter>/nfrs', methods=['POST', 'OPTIONS'])
+def update_quarterly_nfrs(symbol: str, fy: str, quarter: int):
+    """Merge optional NFRS fields (CFO, Depreciation, Finance Cost, EBITDA, Trade Receivables) and recompute."""
+    if request.method == 'OPTIONS':
+        return '', 204
+    if not QUARTERLY_ENABLED:
+        return jsonify({'error': 'Module not available'}), 503
+
+    sym = symbol.upper().strip()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'error': 'Invalid or missing JSON body'}), 400
+
+    allowed_fields = ("CFO", "Depreciation", "Finance Cost", "EBITDA", "Trade Receivables")
+    updates = {}
+    for field in allowed_fields:
+        if field in payload and payload[field] is not None:
+            raw_val = payload[field]
+            if isinstance(raw_val, bool):
+                return jsonify({'error': f'Invalid numeric value for {field}'}), 400
+            try:
+                num_val = float(raw_val)
+            except (TypeError, ValueError):
+                return jsonify({'error': f'Invalid numeric value for {field}'}), 400
+            if math.isnan(num_val) or math.isinf(num_val):
+                return jsonify({'error': f'Invalid numeric value for {field}'}), 400
+            updates[field] = num_val
+
+    if not updates:
+        return jsonify({'error': f'No recognized NFRS fields provided. Allowed: {", ".join(allowed_fields)}'}), 400
+
+    data = load_symbol_data(sym)
+    quarters = data.get("quarters") or []
+    target_q = next((q for q in quarters if q.get("fy") == fy and q.get("quarter") == quarter), None)
+    if target_q is None:
+        return jsonify({'error': f'Quarter Q{quarter} FY {fy} not found for {sym}'}), 404
+
+    raw_dict = target_q.setdefault("raw", {})
+    order = target_q.setdefault("raw_keys_order", list(raw_dict.keys()))
+    for k, v in updates.items():
+        raw_dict[k] = v
+        if k not in order:
+            order.append(k)
+
+    save_symbol_data(sym, data)
+    calculate_derived_metrics([sym])
+    _invalidate_benchmarks_cache()
+
+    updated_q = get_quarter(sym, fy, quarter)
+    return jsonify({
+        'status': 'success',
+        'symbol': sym,
+        'fy': fy,
+        'quarter': quarter,
+        'updated_fields': list(updates.keys()),
+        'quarter_data': updated_q,
+    }), 200
+
+
 @app.route('/api/quarterly/<symbol>', methods=['GET'])
 def get_quarterly_data(symbol: str):
     """Return all quarters for a symbol."""
@@ -2535,6 +2654,7 @@ def delete_quarterly_record(symbol: str, fy: str, quarter: int):
         return jsonify({'error': 'Module not available'}), 503
     deleted = delete_quarter(symbol.upper(), fy, quarter)
     if deleted:
+        _invalidate_benchmarks_cache()
         return jsonify({'status': 'deleted', 'symbol': symbol, 'fy': fy, 'quarter': quarter})
     return jsonify({'error': f'Quarter Q{quarter} FY {fy} not found for {symbol}'}), 404
 
