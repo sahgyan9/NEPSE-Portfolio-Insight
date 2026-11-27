@@ -29,7 +29,7 @@ interface QuarterlyTrendChartProps {
 }
 
 // ── Metric definitions ────────────────────────────────────────────────────────
-type MetricGroup = 'profitability' | 'scale' | 'ratios';
+type MetricGroup = 'profitability' | 'scale' | 'ratios' | 'valuation';
 
 interface MetricDef {
   key: string;
@@ -59,6 +59,8 @@ const getRawMetric = (q: QuarterRecord, keys: string[]): number | null => {
 export const quarterNetProfit = (q: QuarterRecord): number | null => getRawMetric(q, ['Net Profit', 'net_profit']);
 
 const toCr = (v: number | null) => v !== null ? +(v / 10_000_000).toFixed(2) : null;
+const posOnly = (v: number | null | undefined): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 
 const METRICS: MetricDef[] = [
   // Money (shown in crore)
@@ -72,6 +74,11 @@ const METRICS: MetricDef[] = [
   // Per-share metrics
   { key: 'eps_ttm',   labelKey: 'm_eps',         group: 'ratios',  getValue: q => q.computed.eps_ttm,           unit: 'Rs', color: 'hsl(var(--sector-7))', defaultOn: false },
   { key: 'bvps',      labelKey: 'm_bvps',        group: 'ratios',  getValue: q => q.computed.bvps,              unit: 'Rs', color: 'hsl(var(--sector-3))', defaultOn: false },
+  // Valuation multiples
+  { key: 'pe_ratio',  labelKey: 'm_pe',          group: 'valuation', getValue: q => posOnly(q.computed.pe_ratio),  unit: 'x', color: '#10b981', defaultOn: false },
+  { key: 'pb_ratio',  labelKey: 'm_pb',          group: 'valuation', getValue: q => posOnly(q.computed.pb_ratio),  unit: 'x', color: '#0284c7', defaultOn: false },
+  { key: 'ps_ratio',  labelKey: 'm_ps',          group: 'valuation', getValue: q => posOnly(q.computed.ps_ratio),  unit: 'x', color: '#ea580c', defaultOn: false },
+  { key: 'peg_ratio', labelKey: 'm_peg',         group: 'valuation', getValue: q => posOnly(q.computed.peg_ratio), unit: 'x', color: '#9333ea', defaultOn: false },
   // Profit rates %
   { key: 'roe_ttm',   labelKey: 'm_roe',         group: 'profitability', getValue: q => q.computed.roe_ttm,    unit: '%',  color: 'hsl(var(--chart-caution))', defaultOn: false },
   { key: 'roa_ttm',   labelKey: 'm_roa',         group: 'profitability', getValue: q => q.computed.roa_ttm,    unit: '%',  color: 'hsl(var(--sector-4))', defaultOn: false },
@@ -84,17 +91,19 @@ const METRIC_BY_KEY = new Map(METRICS.map(m => [m.key, m]));
 const GROUP_LABEL_KEYS: Record<MetricGroup, string> = {
   scale: 'quarterly.grpScale',
   ratios: 'quarterly.grpRatios',
+  valuation: 'quarterly.grpValuation',
   profitability: 'quarterly.grpProfitability',
 };
 
 const QUARTER_COUNT_OPTIONS = ['4', '8', '12', '16', '20'];
 
-const GROUP_ORDER: MetricGroup[] = ['scale', 'ratios', 'profitability'];
-const GROUP_UNIT_KEY: Record<MetricGroup, string> = { scale: 'quarterly.unitCr', ratios: 'quarterly.unitRs', profitability: '' };
+const GROUP_ORDER: MetricGroup[] = ['scale', 'ratios', 'valuation', 'profitability'];
+const GROUP_UNIT_KEY: Record<MetricGroup, string> = { scale: 'quarterly.unitCr', ratios: 'quarterly.unitRs', valuation: '', profitability: '' };
 
 const formatValue = (unit: string, v: number): string => {
   if (unit === 'Cr') return fmtMoneyCompact(v * 10_000_000);
   if (unit === 'Rs') return fmtMoney(v, true);
+  if (unit === 'x') return `${v.toFixed(2)}x`;
   return fmtPercent(v, 2, false);
 };
 
@@ -140,7 +149,8 @@ const TrendPanel = ({ group, metrics, data, chartType, height, showXAxis }: Pane
   const unitKey = GROUP_UNIT_KEY[group];
   const seriesName = (m: MetricDef) => {
     const name = t(`quarterly.${m.labelKey}`);
-    return unitKey ? `${name} (${t(unitKey)})` : `${name} (%)`;
+    if (unitKey) return `${name} (${t(unitKey)})`;
+    return m.unit ? `${name} (${m.unit})` : name;
   };
   return (
     <div>
@@ -255,7 +265,7 @@ export const QuarterlyTrendChart = ({ quarters }: QuarterlyTrendChartProps) => {
   };
 
   const metricsByGroup = useMemo(() => {
-    const groups: Record<MetricGroup, MetricDef[]> = { scale: [], ratios: [], profitability: [] };
+    const groups: Record<MetricGroup, MetricDef[]> = { scale: [], ratios: [], valuation: [], profitability: [] };
     METRICS.forEach(m => groups[m.group].push(m));
     return groups;
   }, []);

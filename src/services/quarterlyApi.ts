@@ -8,6 +8,7 @@ import type {
   SymbolListItem,
   SectorBenchmarksResponse,
   QuarterRecord,
+  QuarterlyValuationContext,
 } from '@/types/quarterly';
 
 const BASE = import.meta.env.DEV
@@ -116,6 +117,22 @@ export async function fetchQuarterlyBenchmarks(
       }
     }
     return null;
+  } catch {
+    return null;
+  }
+}
+
+// ── Get valuation context (sector medians + latest snapshot) ─────────────────
+export async function getQuarterlyValuation(
+  symbol: string
+): Promise<QuarterlyValuationContext | null> {
+  const cleaned = symbol.trim().toUpperCase();
+  if (!cleaned) return null;
+
+  try {
+    const res = await fetch(`${BASE}/api/quarterly/valuation/${cleaned}`);
+    if (!res.ok) return null;
+    return (await res.json()) as QuarterlyValuationContext;
   } catch {
     return null;
   }

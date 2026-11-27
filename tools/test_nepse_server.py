@@ -92,6 +92,34 @@ class TestNepseServer(unittest.TestCase):
         self.assertIsNotNone(data.get('last_traded_price'))
         self.assertGreater(data.get('last_traded_price'), 0)
 
+    def test_quarterly_valuation_nabil(self):
+        response = self.client.get('/api/quarterly/valuation/NABIL')
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.data)
+        self.assertEqual(data.get('symbol'), 'NABIL')
+        self.assertEqual(data.get('sector'), 'Commercial Bank')
+        self.assertIsNotNone(data.get('sector_median_pe'))
+        self.assertGreater(data.get('sector_median_pe'), 0)
+        self.assertIsNotNone(data.get('sector_median_pb'))
+        self.assertGreater(data.get('sector_median_pb'), 0)
+        self.assertGreater(data.get('sector_peer_count', 0), 0)
+        snapshot = data.get('snapshot')
+        self.assertIsInstance(snapshot, dict)
+        self.assertGreater(snapshot.get('pe_ratio', 0), 0)
+        self.assertIsNotNone(snapshot.get('ltp'))
+        self.assertEqual(snapshot.get('source'), 'fundamentals_db')
+
+    def test_quarterly_valuation_unknown_symbol(self):
+        response = self.client.get('/api/quarterly/valuation/UNKNOWN_XYZ_999')
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.data)
+        self.assertEqual(data.get('symbol'), 'UNKNOWN_XYZ_999')
+        self.assertIsNone(data.get('sector'))
+        self.assertIsNone(data.get('sector_median_pe'))
+        self.assertIsNone(data.get('sector_median_pb'))
+        self.assertEqual(data.get('sector_peer_count'), 0)
+        self.assertIsNone(data.get('snapshot'))
+
 
 if __name__ == '__main__':
     unittest.main()
