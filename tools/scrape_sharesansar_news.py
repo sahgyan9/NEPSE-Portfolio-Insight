@@ -1,18 +1,21 @@
 """
 ShareSansar Company News Scraper (direct HTTP, no Firecrawl)
 ============================================================
-Fetches company-filtered news from ShareSansar's server-rendered listing page
-and merges it into db/news.json. Replaces the previous Firecrawl+LLM version:
+Fetches exact per-company news from ShareSansar's company-page JSON endpoint
+and merges it into db/news.json:
 
-- ShareSansar's own `?company=<SYMBOL>` filter does the relevance matching
-  server-side, so no LLM extraction is needed (and the old HDL-vs-NHDL
-  substring problem disappears — the site tags articles per company).
-- Article dates are embedded in the URL slug (e.g. `...-2026-06-23`), so
-  parsing is a regex, not layout-dependent scraping.
+1. GET https://www.sharesansar.com/company/<symbol> to resolve ShareSansar's
+   numeric `#companyid` and CSRF `_token` (returns empty gracefully on 404).
+2. POST https://www.sharesansar.com/company-news with `company=<companyid>`
+   to fetch DataTables JSON rows tagged specifically to that company ID.
+   (Unlike `/category/latest?company=<SYMBOL>`, which substring-matches
+   symbols like `HDL` inside `NHDL` or `SHL` inside `MSHL`/`SSHL`, the
+   numeric `companyid` endpoint returns exact-company articles only.)
 
 Usage:
     python tools/scrape_sharesansar_news.py NICA
     python tools/scrape_sharesansar_news.py NICA --pages 2
+    python tools/scrape_sharesansar_news.py HDL --replace
 """
 
 import argparse
@@ -27,85 +30,120 @@ from bs4 import BeautifulSoup
 
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "db", "news.json")
 
-BASE_URL = "https://www.sharesansar.com/category/latest"
+COMPANY_PAGE_URL = "https://www.sharesansar.com/company/{symbol}"
+COMPANY_NEWS_URL = "https://www.sharesansar.com/company-news"
+NEWS_DETAIL_URL = "https://www.sharesansar.com/newsdetail/{slug}"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) PortfolioInsight/1.0",
-    "Accept": "text/html,application/xhtml+xml",
+    "Accept": "text/html,application/xhtml+xml,application/json",
 }
 SLUG_DATE_RE = re.compile(r"-(\d{4}-\d{2}-\d{2})/?$")
+PAGE_SIZE = 10
 KEEP_DAYS = 90
 
 
-def parse_news_page(html: str) -> list:
-    """Extract news items from a ShareSansar category listing page.
-    Layout-independent: keyed on /newsdetail/ links whose slug ends in a date
-    (static menu links to newsdetail pages have no date suffix, so they drop out).
-    """
+def extract_company_context(html: str) -> tuple[str | None, str | None]:
+    """Extract ShareSansar's numeric `#companyid` and CSRF `_token` from a company page."""
     soup = BeautifulSoup(html, "html.parser")
+    cid_el = soup.find(id="companyid")
+    token_el = soup.find("meta", attrs={"name": "_token"})
+
+    company_id = cid_el.get_text(strip=True) if cid_el else ""
+    csrf_token = (token_el.get("content") or "").strip() if token_el else ""
+
+    if not company_id or not company_id.isdigit() or not csrf_token:
+        return None, None
+    return company_id, csrf_token
+
+
+def parse_company_news_rows(rows: list[dict]) -> list[dict]:
+    """Convert ShareSansar `/company-news` DataTables rows into news items."""
     items, seen = [], set()
 
-    for a in soup.find_all("a", href=True):
-        href = a["href"].split("?")[0]
-        if "/newsdetail/" not in href or href in seen:
-            continue
-        m = SLUG_DATE_RE.search(href)
-        if not m:
-            continue  # nav/menu link, not a dated article
-        headline = (a.get("title") or a.get_text(" ", strip=True) or "").strip()
+    for row in rows:
+        title_html = row.get("title") or ""
+        soup = BeautifulSoup(title_html, "html.parser")
+        anchor = soup.find("a", href=True)
+
+        headline = (anchor.get_text(" ", strip=True) if anchor else soup.get_text(" ", strip=True)).strip()
         if not headline:
-            continue  # image-wrapping anchor; the text anchor for same href follows
+            continue
+
+        href = anchor["href"].split("?")[0].strip() if anchor else ""
+        slug = (row.get("slug") or "").strip()
+        if not href and slug:
+            href = NEWS_DETAIL_URL.format(slug=slug)
+        if not href:
+            continue
+
+        date_str = (row.get("published_date") or "").strip()[:10]
+        if not date_str:
+            m = SLUG_DATE_RE.search(href)
+            date_str = m.group(1) if m else ""
+
+        if href in seen:
+            continue
         seen.add(href)
-        items.append({"headline": headline, "date": m.group(1), "link": href})
+        items.append({"headline": headline, "date": date_str, "link": href})
 
     return items
 
 
-def fetch_company_news(symbol: str, pages: int = 1) -> list:
-    """Fetch up to `pages` listing pages for a company. Returns news items."""
-    items = []
-    url = f"{BASE_URL}?company={symbol}"
+def fetch_company_news(symbol: str, pages: int = 1) -> list[dict]:
+    """Fetch up to `pages * PAGE_SIZE` exact-company articles from ShareSansar."""
+    symbol_slug = symbol.strip().lower()
+    page_url = COMPANY_PAGE_URL.format(symbol=symbol_slug)
+    length = PAGE_SIZE * max(pages, 1)
 
     with httpx.Client(headers=HEADERS, timeout=20, follow_redirects=True) as client:
-        for _ in range(max(pages, 1)):
-            resp = client.get(url)
-            resp.raise_for_status()
-            page_items = parse_news_page(resp.text)
-            items.extend(page_items)
+        page_resp = client.get(page_url)
+        if page_resp.status_code == 404:
+            return []
+        page_resp.raise_for_status()
 
-            # Follow "Next »" cursor pagination if more pages requested
-            soup = BeautifulSoup(resp.text, "html.parser")
-            next_link = next(
-                (a["href"] for a in soup.find_all("a", href=True)
-                 if "cursor=" in a["href"] and "company=" in a["href"]),
-                None,
-            )
-            if not next_link or not page_items:
-                break
-            url = next_link
+        company_id, csrf_token = extract_company_context(page_resp.text)
+        if not company_id or not csrf_token:
+            return []
 
-    return items
+        news_resp = client.post(
+            COMPANY_NEWS_URL,
+            headers={
+                "X-CSRF-Token": csrf_token,
+                "X-Requested-With": "XMLHttpRequest",
+                "Referer": page_url,
+            },
+            data={
+                "draw": "1",
+                "start": "0",
+                "length": str(length),
+                "company": company_id,
+            },
+        )
+        news_resp.raise_for_status()
+        payload = news_resp.json()
+
+    return parse_company_news_rows(payload.get("data", []))
 
 
-def scrape_news(symbol: str, pages: int = 1):
+def scrape_news(symbol: str, pages: int = 1, replace: bool = False):
     symbol = symbol.upper()
     print(f"Fetching news for {symbol} from ShareSansar...")
 
     try:
         new_items = fetch_company_news(symbol, pages)
-        print(f"  Parsed {len(new_items)} articles from listing")
+        print(f"  Parsed {len(new_items)} articles from company-news endpoint")
     except Exception as e:
         print(f"Error fetching news for {symbol}: {e}")
         sys.exit(1)
 
-    # Update db/news.json (same merge/dedupe/cutoff behavior as before)
     try:
         with open(DB_PATH, "r", encoding="utf-8") as f:
             db = json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         db = {}
 
-    existing_items = db.get(symbol, [])
-    combined = existing_items + new_items
+    existing_items = [] if replace else db.get(symbol, [])
+    combined = new_items if replace else (existing_items + new_items)
 
     # Deduplicate by link (fallback: headline)
     merged_dict = {}
@@ -137,9 +175,14 @@ def scrape_news(symbol: str, pages: int = 1):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Scrape company news from ShareSansar (direct HTTP).")
+    parser = argparse.ArgumentParser(description="Scrape exact-company news from ShareSansar (direct HTTP).")
     parser.add_argument("symbol", help="Stock symbol to scrape (e.g. NICA)")
-    parser.add_argument("--pages", type=int, default=1, help="Listing pages to fetch (default 1 = ~10 articles)")
+    parser.add_argument("--pages", type=int, default=1, help="Pages of 10 articles to fetch (default 1)")
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="Replace existing cached entries for this symbol instead of merging",
+    )
     args = parser.parse_args()
 
-    scrape_news(args.symbol, args.pages)
+    scrape_news(args.symbol, args.pages, replace=args.replace)
