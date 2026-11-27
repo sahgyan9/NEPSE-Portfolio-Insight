@@ -34,11 +34,12 @@ export interface FundamentalsCache {
 }
 
 export interface DBTransaction {
-    type: "BUY" | "SELL";
+    type: "BUY" | "SELL" | "RIGHT" | "BONUS";
     symbol: string;
     quantity: number;
     price: number;
     date: string;
+    issueId?: string;
 }
 
 export interface ValueHistoryPoint {
@@ -207,6 +208,31 @@ export async function sellStock(
     if (!response.ok) {
         const error = await response.json();
         throw new Error(error.error || "Failed to sell stock");
+    }
+
+    return response.json();
+}
+
+/**
+ * Exercise / log allotment for right shares into portfolio holdings
+ */
+export async function exerciseRightShare(params: {
+    symbol: string;
+    quantity: number;
+    issuePrice?: number;
+    date?: string;
+    issueId?: string;
+    company?: string;
+}): Promise<{ success: boolean; action?: string; holdings: DBHolding[] }> {
+    const response = await fetch(`${API_BASE}/holdings/exercise-right`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+    });
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || "Failed to exercise right share");
     }
 
     return response.json();

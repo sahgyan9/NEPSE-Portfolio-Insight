@@ -8,7 +8,9 @@ BACKUP_FILES = [
     "portfolio.json",
     "fundamentals.json",
     "manual_dividends.json",
-    "portfolio_health.json"
+    "portfolio_health.json",
+    "right_shares.json",
+    "manual_right_shares.json",
 ]
 
 # Track quarterly files we created or modified during the test
@@ -90,10 +92,10 @@ def mock_portfolio():
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     portfolio_path = os.path.join(project_root, "db", "portfolio.json")
     
-    def _write(holdings, value_history=None, watchlist=None):
+    def _write(holdings, value_history=None, watchlist=None, transactions=None):
         data = {
             "holdings": holdings,
-            "transactions": [],
+            "transactions": transactions or [],
             "valueHistory": value_history or [],
             "watchlist": watchlist or []
         }

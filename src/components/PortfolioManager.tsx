@@ -460,9 +460,25 @@ export const PortfolioManager = ({ onPortfolioChange }: PortfolioManagerProps) =
                                             <TableRow key={idx}>
                                                 <TableCell className="text-sm">{t.date}</TableCell>
                                                 <TableCell>
-                                                    <Badge variant={t.type === "BUY" ? "default" : "destructive"}>
-                                                        {t.type}
-                                                    </Badge>
+                                                    {t.type === "BUY" ? (
+                                                        <Badge variant="default">{t.type}</Badge>
+                                                    ) : t.type === "RIGHT" ? (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30"
+                                                        >
+                                                            {t.type}
+                                                        </Badge>
+                                                    ) : t.type === "BONUS" ? (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                                        >
+                                                            {t.type}
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant="destructive">{t.type}</Badge>
+                                                    )}
                                                 </TableCell>
                                                 <TableCell className="font-medium">
                                                     <StockSymbolLink symbol={t.symbol} />

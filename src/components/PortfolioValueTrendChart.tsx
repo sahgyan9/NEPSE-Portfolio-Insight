@@ -78,7 +78,7 @@ interface PortfolioValueTrendChartProps {
 
 interface TransactionMarker {
     date: string;
-    type: "BUY" | "SELL";
+    type: DBTransaction["type"];
     symbol: string;
     quantity: number;
     price: number;
@@ -410,13 +410,19 @@ export const PortfolioValueTrendChart = ({ summary }: PortfolioValueTrendChartPr
                                         key={idx}
                                         className={cn(
                                             "text-xs flex items-center gap-1 py-0.5",
-                                            tx.type === "BUY" ? "text-green-500" : "text-red-500"
+                                            tx.type === "BUY"
+                                                ? "text-green-500"
+                                                : tx.type === "RIGHT"
+                                                    ? "text-blue-500"
+                                                    : tx.type === "BONUS"
+                                                        ? "text-emerald-500"
+                                                        : "text-red-500"
                                         )}
                                     >
-                                        {tx.type === "BUY" ? (
-                                            <ArrowUpCircle className="w-3 h-3" />
-                                        ) : (
+                                        {tx.type === "SELL" ? (
                                             <ArrowDownCircle className="w-3 h-3" />
+                                        ) : (
+                                            <ArrowUpCircle className="w-3 h-3" />
                                         )}
                                         <span className="font-medium">{tx.type}</span>
                                         <span>

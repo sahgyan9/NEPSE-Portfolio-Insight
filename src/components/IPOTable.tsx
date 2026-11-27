@@ -178,9 +178,19 @@ export const IPOTable = () => {
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant="outline" className="text-xs">
-                                                {formatShareType(issue.share_type)}
-                                            </Badge>
+                                            <div className="flex flex-col items-start gap-1">
+                                                <Badge variant="outline" className="text-xs">
+                                                    {formatShareType(issue.share_type)}
+                                                </Badge>
+                                                {issue.ratio_value && (
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className="text-[10px] font-mono px-1.5 py-0 bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
+                                                    >
+                                                        {issue.ratio_value}
+                                                    </Badge>
+                                                )}
+                                            </div>
                                         </TableCell>
                                         <TableCell className="text-right font-mono">
                                             Rs. {issue.issue_price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -191,7 +201,12 @@ export const IPOTable = () => {
                                                 : '—'}
                                         </TableCell>
                                         <TableCell className="text-right text-xs text-muted-foreground font-mono">
-                                            {issue.opening_date || 'TBA'}
+                                            <div>{issue.opening_date || 'TBA'}</div>
+                                            {issue.book_closure_date && (
+                                                <div className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5">
+                                                    BC: {issue.book_closure_date}
+                                                </div>
+                                            )}
                                         </TableCell>
                                         <TableCell className="text-right text-xs text-muted-foreground font-mono">
                                             {issue.closing_date || 'TBA'}

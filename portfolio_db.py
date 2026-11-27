@@ -396,12 +396,18 @@ def get_transactions_by_period(db, period="all"):
     
     filtered = []
     for tx in transactions:
-        try:
-            tx_date = datetime.strptime(tx["date"], "%Y-%m-%d %H:%M:%S")
-            if tx_date >= cutoff:
-                filtered.append(tx)
-        except (ValueError, KeyError):
+        raw_date = (tx.get("date") or "").strip()
+        if not raw_date:
             continue
+        tx_date = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+            try:
+                tx_date = datetime.strptime(raw_date[:19] if fmt.endswith("%S") else raw_date[:10], fmt)
+                break
+            except ValueError:
+                continue
+        if tx_date is not None and tx_date >= cutoff:
+            filtered.append(tx)
     
     return filtered
 
@@ -881,7 +887,80 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             
             save_db(db)
             self._send_json({"success": True, "action": action, "holdings": db["holdings"]})
-        
+
+        elif path == "/api/holdings/exercise-right":
+            # Exercise/allot right shares: updates holding WACC and logs a RIGHT transaction.
+            db = load_db()
+            symbol = (data.get("symbol") or "").strip().upper()
+            company = (data.get("company") or "").strip()
+            issue_id = (data.get("issueId") or "").strip()
+            tx_date = (data.get("date") or "").strip()[:10] or datetime.now().strftime("%Y-%m-%d")
+
+            try:
+                quantity = float(data.get("quantity") or 0)
+                raw_price = data.get("issuePrice")
+                issue_price = 100.0 if raw_price in (None, "") else float(raw_price)
+            except (TypeError, ValueError):
+                self._send_json({"error": "Invalid numeric values for quantity or issuePrice"}, 400)
+                return
+
+            if not symbol or quantity <= 0 or issue_price <= 0:
+                self._send_json(
+                    {"error": "Invalid data. Required: symbol, quantity > 0, issuePrice > 0"},
+                    400,
+                )
+                return
+
+            transactions = db.setdefault("transactions", [])
+            if issue_id and any(
+                (t.get("type") or "").upper() == "RIGHT" and t.get("issueId") == issue_id
+                for t in transactions
+            ):
+                self._send_json({"error": "Right share issue already logged"}, 409)
+                return
+
+            existing = next((h for h in db.get("holdings", []) if h.get("symbol", "").upper() == symbol), None)
+            if existing:
+                old_qty = float(existing.get("quantity", 0))
+                old_avg = float(existing.get("avgCost", 0))
+                new_qty = old_qty + quantity
+                new_avg = round((old_qty * old_avg + quantity * issue_price) / new_qty, 2)
+                existing["quantity"] = int(new_qty) if new_qty.is_integer() else round(new_qty, 4)
+                existing["avgCost"] = new_avg
+                if company:
+                    existing["company"] = company
+            else:
+                new_qty = quantity
+                new_avg = round(issue_price, 2)
+                existing = {
+                    "symbol": symbol,
+                    "company": company or symbol,
+                    "quantity": int(new_qty) if new_qty.is_integer() else round(new_qty, 4),
+                    "avgCost": new_avg,
+                    "dateAdded": tx_date,
+                }
+                db.setdefault("holdings", []).append(existing)
+
+            txn_qty = int(quantity) if quantity.is_integer() else round(quantity, 4)
+            txn = {
+                "type": "RIGHT",
+                "symbol": symbol,
+                "quantity": txn_qty,
+                "price": round(issue_price, 2),
+                "date": tx_date,
+                "issueId": issue_id,
+            }
+            transactions.append(txn)
+
+            save_db(db)
+            self._send_json({
+                "success": True,
+                "action": "exercised",
+                "holding": existing,
+                "holdings": db["holdings"],
+                "transaction": txn,
+            })
+
         elif path == "/api/value-history/record":
             # Record current portfolio value (for tracking over time)
             global last_known_value
@@ -1042,6 +1121,9 @@ def run_server(port=5001):
 |  --------------------------------------------------------- |
 |  POST /api/holdings/sell     - Sell stock                  |
 |       Body: {{"symbol", "quantity", "sellPrice"}}            |
+|  --------------------------------------------------------- |
+|  POST /api/holdings/exercise-right - Log right allotment   |
+|       Body: {{"symbol", "quantity", "issuePrice", "issueId"}}|
 |  --------------------------------------------------------- |
 |  POST /api/value-history/record - Record current value     |
 |       Body: {{"currentValue"}}                               |

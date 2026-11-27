@@ -18,6 +18,7 @@ import { StockHolding, PortfolioSummary } from '@/data/portfolioData';
 import { getCachedStockData, clearStockDataCache, ShareBazaarResponse } from '@/services/sharebazaarApi';
 import { getPaidUpValue } from '@/services/dividendApi';
 import { fetchPortfolioDividends, CompanyDividend, PortfolioDividendsResponse, DEFAULT_DIVIDEND_FY } from '@/services/receivedDividendsApi';
+import { fetchPortfolioRightShares, PortfolioRightShare, PortfolioRightSharesResponse, RightShareStatus } from '@/services/rightSharesApi';
 import { companyRegistry, fundamentalData, fallbackPrices } from '@/data/companyRegistry';
 import { getHoldings as getDbHoldings, isServerRunning, DBHolding } from '@/services/portfolioDb';
 import { getManualDividends, isManualDividendServerAvailable } from '@/services/manualDividendDb';
@@ -196,6 +197,15 @@ export interface LivePortfolioData {
     setDividendFiscalYear: (fy: string) => void;
 }
 
+const RIGHT_SHARE_PRIORITY: Record<RightShareStatus, number> = {
+    'open-now': 5,
+    'book-closed-pending-open': 4,
+    'closed-pending-allotment': 3,
+    'book-closure-upcoming': 2,
+    'announced': 1,
+    'allotted': 0,
+};
+
 /**
  * Hook to fetch and manage live portfolio data
  */
@@ -231,12 +241,24 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
         portfolioData: RawPortfolioItem[],
         stockData: Map<string, ShareBazaarResponse>,
         portfolioDividends?: PortfolioDividendsResponse | null,
-        dynamicFundamentals?: Record<string, any>
+        dynamicFundamentals?: Record<string, any>,
+        portfolioRightShares?: PortfolioRightSharesResponse | null
     ): StockHolding[] => {
         const dividendMap = new Map<string, CompanyDividend>();
         if (portfolioDividends?.companies) {
             for (const c of portfolioDividends.companies) {
                 dividendMap.set(c.symbol.toUpperCase(), c);
+            }
+        }
+        const rightShareMap = new Map<string, PortfolioRightShare>();
+        if (portfolioRightShares?.issues) {
+            for (const issue of portfolioRightShares.issues) {
+                if (issue.status === 'allotted' || issue.allotted) continue;
+                const sym = issue.symbol.toUpperCase();
+                const existing = rightShareMap.get(sym);
+                if (!existing || (RIGHT_SHARE_PRIORITY[issue.status] ?? 0) > (RIGHT_SHARE_PRIORITY[existing.status] ?? 0)) {
+                    rightShareMap.set(sym, issue);
+                }
             }
         }
         const funds = dynamicFundamentals || {};
@@ -246,6 +268,7 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
             const apiData = stockData.get(item.scrip);
             const registryInfo = companyRegistry[item.scrip] || { fullName: item.scrip, sector: "Others" };
             const dividendInfo = dividendMap.get(item.scrip.toUpperCase());
+            const rightShareInfo = rightShareMap.get(item.scrip.toUpperCase());
 
             // Use API company_name if available and non-empty, otherwise use registry
             // Note: Some mutual funds return empty string from API
@@ -332,6 +355,17 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 totalDividendValue,
                 latestDividendFiscalYear,
                 latestDividendSource,
+                activeRightShare: rightShareInfo
+                    ? {
+                        ratioRaw: rightShareInfo.ratioRaw,
+                        entitledShares: rightShareInfo.entitledShares,
+                        issuePrice: rightShareInfo.issuePrice,
+                        costToApply: rightShareInfo.costToApply,
+                        status: rightShareInfo.status,
+                        bookClosureDateAD: rightShareInfo.bookClosureDateAD || '',
+                        eligibleQty: rightShareInfo.eligibleQty,
+                    }
+                    : undefined,
                 grahamNumber: fundamentals?.graham_number || null,
                 earningsYield: fundamentals?.earnings_yield || null,
                 pegRatio: fundamentals?.peg_ratio || null,
@@ -409,15 +443,18 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
             // back to these instead of stale static prices / zero.
             saveLastKnownPrices(stockData);
 
-            // Fetch unified portfolio dividends from backend.
-            // Two parallel requests:
+            // Fetch unified portfolio dividends & right shares from backend.
+            // Parallel requests:
             //   1. Per selected FY → drives the per-company holdings table column
             //   2. fy='all'        → drives the Home page summary card (all-time accumulated cash)
+            //   3. Right shares    → drives activeRightShare badge on holdings
             let portfolioDividends: PortfolioDividendsResponse | null = null;
+            let portfolioRightShares: PortfolioRightSharesResponse | null = null;
             try {
-                const [perFyData, allTimeData] = await Promise.allSettled([
+                const [perFyData, allTimeData, rightSharesData] = await Promise.allSettled([
                     fetchPortfolioDividends(dividendFiscalYear),
                     fetchPortfolioDividends('all'),
+                    fetchPortfolioRightShares(),
                 ]);
 
                 if (perFyData.status === 'fulfilled') {
@@ -432,6 +469,13 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                     console.log(`[useLivePortfolio] All-time accumulated cash net: ${allTimeData.value.totals.cashNet}`);
                 } else {
                     console.error('[useLivePortfolio] Failed to fetch all-time dividends', allTimeData.reason);
+                }
+
+                if (rightSharesData.status === 'fulfilled') {
+                    portfolioRightShares = rightSharesData.value;
+                    console.log('[useLivePortfolio] Loaded right shares:', portfolioRightShares?.issues?.length ?? 0, 'issues');
+                } else {
+                    console.warn('[useLivePortfolio] Right shares endpoint unavailable:', rightSharesData.reason);
                 }
             } catch (e) {
                 console.error('[useLivePortfolio] Failed to fetch portfolio dividends', e);
@@ -455,7 +499,13 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
 
             setDividendDataLoaded(portfolioDividends ? portfolioDividends.companies.length > 0 : false);
 
-            const newHoldings = buildHoldings(portfolioData, stockData, portfolioDividends, dynamicFundamentals);
+            const newHoldings = buildHoldings(
+                portfolioData,
+                stockData,
+                portfolioDividends,
+                dynamicFundamentals,
+                portfolioRightShares
+            );
             setHoldings(newHoldings);
             setLastUpdated(new Date());
 

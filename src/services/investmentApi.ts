@@ -19,6 +19,8 @@ export interface CorporateIssue {
     closing_date: string | null;
     final_date: string | null;
     status: 'Open' | 'Upcoming' | 'Closed';
+    ratio_value?: string | null;
+    book_closure_date?: string | null;
 }
 
 export interface HighLowScannerRow {

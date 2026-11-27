@@ -125,6 +125,9 @@ export const HoldingsTable = ({
           (holding.latestDividendPercent && holding.latestDividendPercent > 0)
         );
       }
+      if (query === "right" || query === "rights" || query === "right share" || query === "right shares") {
+        return !!holding.activeRightShare;
+      }
 
       return false;
     });
@@ -436,7 +439,7 @@ export const HoldingsTable = ({
                   </div>
                 </TableCell>
                 <TableCell>
-                  {(holding.latestDividendPercent && holding.latestDividendPercent > 0) || holding.latestBonusRatio ? (
+                  {(holding.latestDividendPercent && holding.latestDividendPercent > 0) || holding.latestBonusRatio || holding.activeRightShare ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <div className="flex flex-col items-start gap-0.5">
@@ -464,6 +467,11 @@ export const HoldingsTable = ({
                               )}
                             </>
                           )}
+                          {holding.activeRightShare && (
+                            <span className="font-mono font-medium text-xs text-blue-500 dark:text-blue-400">
+                              Right: +{holding.activeRightShare.entitledShares} sh ({holding.activeRightShare.ratioRaw})
+                            </span>
+                          )}
                         </div>
                       </TooltipTrigger>
                       <TooltipContent side="top">
@@ -489,6 +497,17 @@ export const HoldingsTable = ({
                           {(holding.totalDividendValue || 0) > 0 && (
                             <div className="pt-1 border-t border-border/50 font-semibold text-foreground">
                               Total Dividend Value: Rs. {(holding.totalDividendValue || ((holding.dividendIncome || 0) + (holding.bonusShareValue || 0))).toLocaleString("en-NP", { maximumFractionDigits: 0 })}
+                            </div>
+                          )}
+                          {holding.activeRightShare && (
+                            <div className={cn(((holding.latestDividendPercent && holding.latestDividendPercent > 0) || holding.latestBonusRatio) && "pt-1 border-t border-border/50")}>
+                              <strong className="text-blue-500 dark:text-blue-400">Right Share: {holding.activeRightShare.ratioRaw}</strong><br />
+                              Eligible Qty: {(holding.activeRightShare.eligibleQty ?? holding.quantity).toLocaleString()} sh<br />
+                              Cost to Apply: Rs. {holding.activeRightShare.costToApply.toLocaleString("en-NP", { maximumFractionDigits: 0 })}<br />
+                              {holding.activeRightShare.bookClosureDateAD && (
+                                <>Book Closure: {holding.activeRightShare.bookClosureDateAD}<br /></>
+                              )}
+                              Status: {holding.activeRightShare.status}
                             </div>
                           )}
                         </div>
