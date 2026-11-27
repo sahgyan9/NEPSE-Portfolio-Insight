@@ -86,6 +86,29 @@
       "trade_volume": 10630,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 513.0,
+      "pe_ratio": 31.75,
+      "pb_ratio": 4.32,
+      "eps_ttm": 16.16,
+      "book_value": 118.77,
+      "roe": 13.61,
+      "roa": 5.51,
+      "graham_number": 207.81,
+      "net_profit_ttm": 58430020.0,
+      "revenue_ttm": 121954100.0,
+      "shares_outstanding": 6467670.85,
+      "week52_high": 562.9,
+      "week52_low": 441.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Mandakini Hydropower Limited",
+      "net_margin_ttm": 47.91
     }
   ],
   "sector": "Hydropower"

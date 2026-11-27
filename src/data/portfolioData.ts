@@ -33,6 +33,16 @@ export interface StockHolding {
   bonusPercent?: number | null;  // Bonus share percentage (e.g. 10.0)
   totalDividendPercent?: number | null;  // Combined bonus % + cash %
   totalDividendValue?: number;  // Total dividend monetary value (Cash Rs + Bonus share value)
+  // Right share tracking
+  activeRightShare?: {
+    ratioRaw: string;
+    entitledShares: number;
+    issuePrice: number;
+    costToApply: number;
+    status: string;
+    bookClosureDateAD: string;
+    eligibleQty?: number;
+  };
   // Derived metrics
   grahamNumber?: number | null;
   earningsYield?: number | null;

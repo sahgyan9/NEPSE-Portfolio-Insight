@@ -86,6 +86,29 @@
       "trade_volume": 427889,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 319.2,
+      "pe_ratio": 21.77,
+      "pb_ratio": 2.76,
+      "eps_ttm": 15.39,
+      "book_value": 116.44,
+      "roe": 13.22,
+      "roa": 6.22,
+      "graham_number": 200.8,
+      "net_profit_ttm": 943300170.0,
+      "revenue_ttm": 1802870320.0,
+      "shares_outstanding": 63797241.99,
+      "week52_high": 346.85714285714,
+      "week52_low": 256.4172335601,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "API POWER COMPANY LIMITED",
+      "net_margin_ttm": 52.32
     }
   ],
   "sector": "Hydropower"

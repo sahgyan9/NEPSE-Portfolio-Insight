@@ -86,6 +86,29 @@
       "trade_volume": 20688,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 726.5,
+      "pe_ratio": 134.04,
+      "pb_ratio": 5.69,
+      "eps_ttm": 6.48,
+      "book_value": 127.78,
+      "roe": 5.07,
+      "roa": 0.14,
+      "graham_number": 136.49,
+      "net_profit_ttm": 403479880.0,
+      "revenue_ttm": 55391457700.0,
+      "shares_outstanding": 94802013.7,
+      "week52_high": 840.1,
+      "week52_low": 685.9,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Life Insurance",
+      "name": "NEPAL LIFE INSURANCE COMPANY LIMITED",
+      "net_margin_ttm": 0.73
     }
   ],
   "sector": "Life Insurance"

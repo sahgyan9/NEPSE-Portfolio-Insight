@@ -86,6 +86,29 @@
       "trade_volume": 1363,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 880.0,
+      "pe_ratio": 146.67,
+      "pb_ratio": 4.88,
+      "eps_ttm": 6.0,
+      "book_value": 180.37,
+      "roe": 3.33,
+      "roa": 1.58,
+      "graham_number": 156.04,
+      "net_profit_ttm": 68579720.0,
+      "revenue_ttm": 416101740.0,
+      "shares_outstanding": 2468657.36,
+      "week52_high": 1809.0,
+      "week52_low": 880.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Unnati Sahakarya Laghubitta Bittiya Sanstha Limited",
+      "net_margin_ttm": 16.48
     }
   ],
   "sector": "Microfinance"

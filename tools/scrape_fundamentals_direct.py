@@ -16,6 +16,7 @@ db/fundamentals.json stores, with exact values instead of LLM-extracted ones:
     publicFloat       <- stocksGenralInfo.public_holding    (x100 -> percent)
     high52            <- masterData._52_weeks_hi
     low52             <- masterData._52_weeks_lo
+    ltp               <- latestPrice.close / .today_price / .ltp
     lastTradeDate     <- latestPrice.created_at (date part)
     tradeVolume       <- latestPrice.actual_volume / .volume
     tradeTurnover     <- latestPrice.turn_over
@@ -82,12 +83,20 @@ def liquidity_fields(props: dict) -> dict:
     created = price.get("created_at")   # e.g. "2026-04-07T09:14:59.000000Z"
     last_trade_date = created[:10] if isinstance(created, str) and len(created) >= 10 else None
 
+    ltp = None
+    for key in ("close", "today_price", "ltp"):
+        val = _num(price.get(key))
+        if val is not None and val > 0:
+            ltp = round(val, 2)
+            break
+
     volume = _num(price.get("actual_volume"))
     if volume is None:
         volume = _num(price.get("volume"))
     turnover = _num(price.get("turn_over"))
 
     fields = {
+        "ltp": ltp,
         "lastTradeDate": last_trade_date,
         "tradeVolume": int(volume) if volume is not None else None,
         "tradeTurnover": round(turnover, 2) if turnover is not None else None,

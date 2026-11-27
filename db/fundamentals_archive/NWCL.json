@@ -1,6 +1,6 @@
 {
   "symbol": "NWCL",
-  "full_name": "Nepal Warehousing Company Limited ",
+  "full_name": "Nepal Warehousing Company Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -85,6 +85,28 @@
       "trade_turnover": 1186777.6,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 444.0,
+      "pe_ratio": -76.5,
+      "pb_ratio": 4.86,
+      "eps_ttm": -5.57,
+      "book_value": 97.27,
+      "roe": -2.89,
+      "roa": -2.2,
+      "net_margin_ttm": -11.73,
+      "graham_number": null,
+      "net_profit_ttm": -38277950.0,
+      "revenue_ttm": 326283090.0,
+      "shares_outstanding": 6875000.0,
+      "week52_high": 1020.0,
+      "week52_low": 430.1,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Nepal Warehousing Company Ltd"
     }
   ],
   "sector": "Others"

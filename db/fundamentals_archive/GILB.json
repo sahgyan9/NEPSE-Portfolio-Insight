@@ -1,6 +1,6 @@
 {
   "symbol": "GILB",
-  "full_name": "Global IME Laghubitta Bittiya Sanstha Ltd.",
+  "full_name": "Global Ime Laghubitta Bittiya Sanstha Ltd.",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 2919,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1095.5,
+      "pe_ratio": 26.46,
+      "pb_ratio": 4.44,
+      "eps_ttm": 41.4,
+      "book_value": 246.91,
+      "roe": 16.77,
+      "roa": 3.63,
+      "graham_number": 479.58,
+      "net_profit_ttm": 406027890.0,
+      "revenue_ttm": 1605271160.0,
+      "shares_outstanding": 6482977.97,
+      "week52_high": 1266.0,
+      "week52_low": 1060.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Global IME Laghubitta Bittiya Sanstha Ltd.",
+      "net_margin_ttm": 25.29
     }
   ],
   "sector": "Microfinance"

@@ -85,6 +85,28 @@
       "trade_turnover": 101308883.1,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 2753.9,
+      "pe_ratio": 127.09,
+      "pb_ratio": 5.3,
+      "eps_ttm": 64.18,
+      "book_value": 489.53,
+      "roe": 13.11,
+      "roa": 8.55,
+      "net_margin_ttm": 9.52,
+      "graham_number": 840.78,
+      "net_profit_ttm": 1219439440.0,
+      "revenue_ttm": 12811968240.0,
+      "shares_outstanding": 19000000.0,
+      "week52_high": 4799.0,
+      "week52_low": 330.0,
+      "captured_at": "2026-11-25",
+      "sector": "Manufacturing",
+      "name": "Reliance Spinning Mills Limited"
     }
   ],
   "sector": "Manufacturing"

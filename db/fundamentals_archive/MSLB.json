@@ -86,6 +86,29 @@
       "trade_volume": 862,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1151.2,
+      "pe_ratio": 97.64,
+      "pb_ratio": 10.81,
+      "eps_ttm": 38.64,
+      "book_value": 237.5,
+      "roe": 16.27,
+      "roa": 3.73,
+      "graham_number": 454.4,
+      "net_profit_ttm": 196229590.0,
+      "revenue_ttm": 865258160.0,
+      "shares_outstanding": 3874948.66,
+      "week52_high": 1538.9021479714,
+      "week52_low": 1151.2,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Mahuli Laghubitta Bittiya Sanstha Limited",
+      "net_margin_ttm": 22.68
     }
   ],
   "sector": "Microfinance"

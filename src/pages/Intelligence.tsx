@@ -71,6 +71,7 @@ export default function IntelligencePage() {
     const [macroResearch, setMacroResearch] = useState<MacroPaper[]>([]);
     const [quarterlyPerformers, setQuarterlyPerformers] = useState<Record<string, SectorLeader[]>>({});
     const [latestPeriod, setLatestPeriod] = useState<string>('');
+    const [algorithm, setAlgorithm] = useState<string>('');
     const [selectedSector, setSelectedSector] = useState<string>('ALL');
     const [isLoading, setIsLoading] = useState(false);
 
@@ -97,6 +98,7 @@ export default function IntelligencePage() {
             if (perfRes.ok) {
                 const perfData = await perfRes.json();
                 setLatestPeriod(perfData.latestPeriod || '');
+                setAlgorithm(perfData.algorithm || '');
                 const latestData = perfData.periods?.[perfData.latestPeriod] || {};
                 setQuarterlyPerformers(latestData);
             }
@@ -171,6 +173,11 @@ export default function IntelligencePage() {
                             {t('sector.screenIntro')}
                             {latestPeriod && <> {t('sector.period', { period: latestPeriod })}</>}
                         </p>
+                        {algorithm && (
+                            <p className="mt-1.5 inline-block rounded border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                {t('sector.algorithmLabel', { algorithm })}
+                            </p>
+                        )}
                         <div className="mt-3 max-w-3xl rounded-md border border-border bg-muted/40 p-3 text-sm leading-relaxed">
                             <p>{t('sector.orderNote')}</p>
                             <Link to="/research" className="mt-1 inline-flex min-h-[44px] items-center gap-1 font-medium text-primary hover:underline md:min-h-0">
@@ -211,7 +218,7 @@ export default function IntelligencePage() {
                                             <div key={sector} className="surface p-4">
                                                 <h3 className="border-b border-border pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{sector}</h3>
                                                 <div className="divide-y divide-border">
-                                                    {stocks.slice(0, 3).map((stock, idx) => {
+                                                    {stocks.slice(0, 5).map((stock, idx) => {
                                                         const rank = stock.rank || idx + 1;
                                                         const pillars = stock.pillars || {};
                                                         const check = stock.checklist;

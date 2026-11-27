@@ -25,3 +25,31 @@ def test_split_stale_drops_old_reports_only():
     kept, stale = split_stale(recs)
     assert set(kept) == {"NEW", "Q4", "Q3", "ODD"}
     assert stale == {"Q2": "2082-83-Q2", "AIL": "2079-80-Q3"}
+
+
+def test_export_uses_v4_and_writes_extra_metrics(tmp_path):
+    from live_sector_leaders import export  # noqa: E402
+
+    out_file = tmp_path / "quarterly_top_performers.json"
+    payload, stale = export(output_path=str(out_file), top_n=5)
+    assert out_file.exists()
+    assert payload["latestPeriod"] == "Active (Multi-Factor Leaders v4)"
+    assert "v4" in payload["algorithm"]
+    assert payload["staleReportCount"] == len(stale)
+    assert payload["maxQuartersBehind"] == 2
+
+    period_sectors = payload["periods"][payload["latestPeriod"]]
+    assert len(period_sectors) > 0
+    for sec, items in period_sectors.items():
+        assert 1 <= len(items) <= 5
+        for item in items:
+            for key in (
+                "efficiencyRatio",
+                "costOfFunds",
+                "combinedRatio",
+                "operatingProfitMargin",
+                "currentRatio",
+                "equityMultiplier",
+                "distributableCapacity",
+            ):
+                assert key in item

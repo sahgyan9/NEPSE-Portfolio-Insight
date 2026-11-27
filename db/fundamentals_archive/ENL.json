@@ -86,6 +86,29 @@
       "trade_volume": 38781,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 463.0,
+      "pe_ratio": 52.97,
+      "pb_ratio": 4.12,
+      "eps_ttm": 8.74,
+      "book_value": 112.27,
+      "roe": 7.78,
+      "roa": 4.6,
+      "graham_number": 148.59,
+      "net_profit_ttm": 29044640.0,
+      "revenue_ttm": 35778010.0,
+      "shares_outstanding": 5556000.0,
+      "week52_high": 992.0,
+      "week52_low": 463.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Investment",
+      "name": "Emerging nepal limited",
+      "net_margin_ttm": 81.18
     }
   ],
   "sector": "Investment"

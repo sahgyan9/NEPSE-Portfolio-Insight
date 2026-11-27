@@ -85,6 +85,28 @@
       "trade_turnover": 6364119.2,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 879.0,
+      "pe_ratio": 799.43,
+      "pb_ratio": 8.08,
+      "eps_ttm": 1.18,
+      "book_value": 108.85,
+      "roe": 1.08,
+      "roa": 0.65,
+      "net_margin_ttm": 1.0,
+      "graham_number": 53.76,
+      "net_profit_ttm": 19218280.0,
+      "revenue_ttm": 1922803980.0,
+      "shares_outstanding": 16312500.0,
+      "week52_high": 1555.0,
+      "week52_low": 364.9,
+      "captured_at": "2026-11-25",
+      "sector": "Manufacturing",
+      "name": "Shreenagar Agritech Industries Ltd"
     }
   ],
   "sector": "Manufacturing"

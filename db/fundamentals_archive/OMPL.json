@@ -85,6 +85,28 @@
       "trade_turnover": 4106813.4,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 660.0,
+      "pe_ratio": -121.57,
+      "pb_ratio": 7.8,
+      "eps_ttm": -4.5,
+      "book_value": 95.98,
+      "roe": -8.56,
+      "roa": -1.76,
+      "net_margin_ttm": -13.06,
+      "graham_number": null,
+      "net_profit_ttm": -27011090.0,
+      "revenue_ttm": 206872710.0,
+      "shares_outstanding": 6000000.0,
+      "week52_high": 1545.0,
+      "week52_low": 660.0,
+      "captured_at": "2026-11-25",
+      "sector": "Manufacturing",
+      "name": "Om Megashree Pharmaceuticals Limited"
     }
   ],
   "sector": "Manufacturing"

@@ -1,6 +1,6 @@
 {
   "symbol": "NLG",
-  "full_name": "NLG Insurance Company Ltd.",
+  "full_name": "Nlg Insurance Company Ltd.",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 17133,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 502.0,
+      "pe_ratio": 94.72,
+      "pb_ratio": 3.02,
+      "eps_ttm": 5.3,
+      "book_value": 166.5,
+      "roe": 3.18,
+      "roa": 2.0,
+      "graham_number": 140.91,
+      "net_profit_ttm": 194207670.0,
+      "revenue_ttm": 4377728580.0,
+      "shares_outstanding": 26678334.09,
+      "week52_high": 720.1,
+      "week52_low": 483.9,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "NLG Insurance Company Ltd.",
+      "net_margin_ttm": 4.44
     }
   ],
   "sector": "Non-Life Insurance"

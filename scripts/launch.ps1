@@ -49,22 +49,59 @@ $script:IconBase64 = "iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAACXBIWXMAAC
 # were used before; each costs about 1-1.7 s on a closed port, which made
 # the startup checks take 7-12 s.)
 # ------------------------------------------------------------------
-function Test-PortOpen([int]$Port) {
-    foreach ($addr in @([System.Net.IPAddress]::Loopback, [System.Net.IPAddress]::IPv6Loopback)) {
-        $tcp = $null
-        try {
-            $tcp = New-Object System.Net.Sockets.TcpClient($addr.AddressFamily)
-            $async = $tcp.BeginConnect($addr, $Port, $null, $null)
-            if ($async.AsyncWaitHandle.WaitOne(200) -and $tcp.Connected) {
-                $tcp.EndConnect($async)
-                return $true
+function Test-PortsOpen([int[]]$Ports, [int]$TimeoutMs = 60) {
+    $status = @{}
+    $pending = @()
+    foreach ($port in $Ports) {
+        $status[$port] = $false
+        foreach ($addr in @([System.Net.IPAddress]::Loopback, [System.Net.IPAddress]::IPv6Loopback)) {
+            $tcp = $null
+            try {
+                $tcp = New-Object System.Net.Sockets.TcpClient($addr.AddressFamily)
+                $async = $tcp.BeginConnect($addr, $port, $null, $null)
+                $pending += [pscustomobject]@{ Port = $port; Tcp = $tcp; Async = $async }
+            } catch {
+                if ($tcp) { try { $tcp.Close() } catch {} }
             }
-        } catch {
-        } finally {
-            if ($tcp) { $tcp.Close() }
         }
     }
-    return $false
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $TimeoutMs) {
+        $anyWaiting = $false
+        foreach ($item in $pending) {
+            if ($status[$item.Port]) { continue }
+            if ($item.Async.IsCompleted) {
+                try {
+                    if ($item.Tcp.Connected) {
+                        $item.Tcp.EndConnect($item.Async)
+                        $status[$item.Port] = $true
+                    }
+                } catch {}
+            } else {
+                $anyWaiting = $true
+            }
+        }
+        if (-not $anyWaiting) { break }
+        Start-Sleep -Milliseconds 10
+    }
+
+    foreach ($item in $pending) {
+        if (-not $status[$item.Port] -and $item.Async.IsCompleted) {
+            try {
+                if ($item.Tcp.Connected) {
+                    $item.Tcp.EndConnect($item.Async)
+                    $status[$item.Port] = $true
+                }
+            } catch {}
+        }
+        try { $item.Tcp.Close() } catch {}
+    }
+    return $status
+}
+
+function Test-PortOpen([int]$Port) {
+    return (Test-PortsOpen -Ports @($Port) -TimeoutMs 80)[$Port]
 }
 
 function Show-ErrorDialog {
@@ -177,9 +214,10 @@ function Test-DashboardIsPreview {
 # STEP 1: Fast Warm Check (If already running, open in <50ms!)
 # ------------------------------------------------------------------
 Log-Message "STEP 1: Performing fast warm check..."
-$isWarmDb     = Test-PortOpen 5001
-$isWarmServer = Test-PortOpen 8002
-$isWarmVite   = Test-PortOpen 5175
+$warmMap      = Test-PortsOpen -Ports @(5001, 8002, 5175) -TimeoutMs 60
+$isWarmDb     = $warmMap[5001]
+$isWarmServer = $warmMap[8002]
+$isWarmVite   = $warmMap[5175]
 Log-Message "Warm status: DB(:5001)=$isWarmDb, Server(:8002)=$isWarmServer, Vite(:5175)=$isWarmVite"
 
 if ($isWarmDb -and $isWarmServer -and $isWarmVite) {
@@ -374,9 +412,16 @@ while ($loopClock.Elapsed.TotalSeconds -lt $limitSeconds) {
         $pBuild = $null
     }
 
-    if (-not $isWarmDb)     { $isWarmDb = Test-PortOpen 5001 }
-    if (-not $isWarmServer) { $isWarmServer = Test-PortOpen 8002 }
-    if (-not $isWarmVite -and -not $pBuild) { $isWarmVite = Test-PortOpen 5175 }
+    $checkPorts = @()
+    if (-not $isWarmDb)     { $checkPorts += 5001 }
+    if (-not $isWarmServer) { $checkPorts += 8002 }
+    if (-not $isWarmVite -and -not $pBuild) { $checkPorts += 5175 }
+    if ($checkPorts.Count -gt 0) {
+        $pollMap = Test-PortsOpen -Ports $checkPorts -TimeoutMs 60
+        if (-not $isWarmDb)     { $isWarmDb = $pollMap[5001] }
+        if (-not $isWarmServer) { $isWarmServer = $pollMap[8002] }
+        if (-not $isWarmVite -and -not $pBuild) { $isWarmVite = $pollMap[5175] }
+    }
 
     # Ask the NEPSE server for its first price snapshot (~3 s when cold) while
     # everything else is still starting, so the dashboard gets it from cache.
@@ -411,7 +456,7 @@ while ($loopClock.Elapsed.TotalSeconds -lt $limitSeconds) {
     }
 
     $i++
-    Start-Sleep -Milliseconds 300
+    Start-Sleep -Milliseconds 150
 }
 
 # ------------------------------------------------------------------
@@ -473,7 +518,7 @@ if ($allReady) {
     }
 
     Update-Splash "Ready" 1.0
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 100
     Close-Splash
     Log-Message "Session ended successfully."
     exit 0

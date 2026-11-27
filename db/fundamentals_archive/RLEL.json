@@ -85,6 +85,28 @@
       "trade_turnover": 10012808.1,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 584.0,
+      "pe_ratio": 50.68,
+      "pb_ratio": 4.8,
+      "eps_ttm": 13.86,
+      "book_value": 132.76,
+      "roe": 10.44,
+      "roa": 6.09,
+      "net_margin_ttm": 46.93,
+      "graham_number": 203.47,
+      "net_profit_ttm": 164291280.0,
+      "revenue_ttm": 350055760.0,
+      "shares_outstanding": 11850000.0,
+      "week52_high": 1400.0,
+      "week52_low": 330.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Ridge Line Energy Limited"
     }
   ],
   "sector": "Hydropower"

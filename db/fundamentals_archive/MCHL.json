@@ -86,6 +86,29 @@
       "trade_volume": 5454,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 262.8,
+      "pe_ratio": 42.94,
+      "pb_ratio": -10.71,
+      "eps_ttm": 6.12,
+      "book_value": -24.54,
+      "roe": -24.93,
+      "roa": -1.03,
+      "graham_number": null,
+      "net_profit_ttm": -11230800.0,
+      "revenue_ttm": 126481750.0,
+      "shares_outstanding": 5425833.0,
+      "week52_high": 510.0,
+      "week52_low": 238.8,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Menchhiyam Hydro Power Ltd",
+      "net_margin_ttm": -8.88
     }
   ],
   "sector": "Hydropower"

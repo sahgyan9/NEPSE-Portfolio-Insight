@@ -1,6 +1,6 @@
 {
   "symbol": "IGI",
-  "full_name": "IGI Prudential insurance Limited",
+  "full_name": "Igi Prudential Insurance Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 5485,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 377.2,
+      "pe_ratio": 94.3,
+      "pb_ratio": 2.1,
+      "eps_ttm": 4.0,
+      "book_value": 179.42,
+      "roe": 2.23,
+      "roa": 1.64,
+      "graham_number": 127.07,
+      "net_profit_ttm": 241964870.0,
+      "revenue_ttm": 4523826470.0,
+      "shares_outstanding": 30293346.39,
+      "week52_high": 493.0,
+      "week52_low": 374.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "IGI Prudential Insurance Limited",
+      "net_margin_ttm": 5.35
     }
   ],
   "sector": "Non-Life Insurance"

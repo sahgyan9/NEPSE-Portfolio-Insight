@@ -86,6 +86,29 @@
       "trade_volume": 19006,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 260.0,
+      "pe_ratio": -164.56,
+      "pb_ratio": 2.8,
+      "eps_ttm": -1.58,
+      "book_value": 92.92,
+      "roe": -1.7,
+      "roa": -1.04,
+      "graham_number": null,
+      "net_profit_ttm": -18490980.0,
+      "revenue_ttm": 94346170.0,
+      "shares_outstanding": 12255876.0,
+      "week52_high": 338.1,
+      "week52_low": 241.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Rapti Hydro and General Construction Limited",
+      "net_margin_ttm": -19.6
     }
   ],
   "sector": "Hydropower"

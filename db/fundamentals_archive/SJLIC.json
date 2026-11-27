@@ -1,6 +1,6 @@
 {
   "symbol": "SJLIC",
-  "full_name": "SuryaJyoti Life Insurance Company Limited",
+  "full_name": "Suryajyoti Life Insurance Company Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 33609,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 424.4,
+      "pe_ratio": 51.63,
+      "pb_ratio": 3.08,
+      "eps_ttm": 8.22,
+      "book_value": 137.73,
+      "roe": 5.97,
+      "roa": 0.61,
+      "graham_number": 159.6,
+      "net_profit_ttm": 355155810.0,
+      "revenue_ttm": 14870985010.0,
+      "shares_outstanding": 50119477.97,
+      "week52_high": 484.9,
+      "week52_low": 390.2,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Life Insurance",
+      "name": "SuryaJyoti Life Insurance Company Limited",
+      "net_margin_ttm": 2.39
     }
   ],
   "sector": "Life Insurance"

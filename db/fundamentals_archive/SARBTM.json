@@ -85,6 +85,28 @@
       "trade_turnover": 21729093.1,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 800.0,
+      "pe_ratio": 38.02,
+      "pb_ratio": 4.03,
+      "eps_ttm": 16.98,
+      "book_value": 200.34,
+      "roe": 8.63,
+      "roa": 5.42,
+      "graham_number": 276.66,
+      "shares_outstanding": 52242750.0,
+      "week52_high": 924.0,
+      "week52_low": 772.0,
+      "captured_at": "2026-11-27",
+      "net_margin_ttm": 8.46,
+      "net_profit_ttm": 887088580.0,
+      "revenue_ttm": 10487196690.0,
+      "sector": "Manufacturing",
+      "name": "Sarbottam Cement Limited"
     }
   ],
   "sector": "Manufacturing"

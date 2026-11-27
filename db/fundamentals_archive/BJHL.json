@@ -85,6 +85,28 @@
       "trade_turnover": 3305872.5,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 528.2,
+      "pe_ratio": -214.29,
+      "pb_ratio": 6.26,
+      "eps_ttm": 3.32,
+      "book_value": 179.86,
+      "roe": 1.85,
+      "roa": 1.82,
+      "graham_number": 115.91,
+      "shares_outstanding": 10000000.0,
+      "week52_high": 1286.0,
+      "week52_low": 297.1,
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 16.15,
+      "net_profit_ttm": 33218960.0,
+      "revenue_ttm": 205644520.0,
+      "sector": "Hydropower",
+      "name": "Bhujung Hydropower Limited"
     }
   ],
   "sector": "Hydropower"

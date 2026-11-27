@@ -85,6 +85,28 @@
       "trade_turnover": 103362015.6,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 431.8,
+      "pe_ratio": 41.77,
+      "pb_ratio": 2.28,
+      "eps_ttm": 10.17,
+      "book_value": 201.43,
+      "roe": 5.14,
+      "roa": 2.11,
+      "graham_number": 214.69,
+      "shares_outstanding": 30750500.0,
+      "week52_high": 502.4,
+      "week52_low": 385.1,
+      "captured_at": "2026-11-27",
+      "net_margin_ttm": 9.12,
+      "net_profit_ttm": 312770440.0,
+      "revenue_ttm": 3430924590.0,
+      "sector": "Manufacturing",
+      "name": "Sonapur Minerals and Oil Limited"
     }
   ],
   "sector": "Manufacturing"

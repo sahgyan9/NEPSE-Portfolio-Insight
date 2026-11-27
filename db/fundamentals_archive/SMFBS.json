@@ -86,6 +86,29 @@
       "trade_volume": 550,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1390.0,
+      "pe_ratio": 21.0,
+      "pb_ratio": 6.5,
+      "eps_ttm": 66.2,
+      "book_value": 213.73,
+      "roe": 30.98,
+      "roa": 2.1,
+      "graham_number": 564.23,
+      "net_profit_ttm": 69188240.0,
+      "revenue_ttm": 323376890.0,
+      "shares_outstanding": 1534455.09,
+      "week52_high": 1770.5,
+      "week52_low": 1280.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Swabhumaan Laghubitta Bittiya Sanstha Ltd",
+      "net_margin_ttm": 21.4
     }
   ],
   "sector": "Microfinance"

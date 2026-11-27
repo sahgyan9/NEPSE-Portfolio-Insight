@@ -86,6 +86,29 @@
       "trade_volume": 106020,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 571.0,
+      "pe_ratio": 15.24,
+      "pb_ratio": 3.57,
+      "eps_ttm": 37.47,
+      "book_value": 160.05,
+      "roe": 23.41,
+      "roa": 8.85,
+      "graham_number": 367.33,
+      "net_profit_ttm": 666151350.0,
+      "revenue_ttm": 1356288270.0,
+      "shares_outstanding": 31232588.5,
+      "week52_high": 592.1,
+      "week52_low": 448.33333333333,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Mountain Energy Nepal Limited",
+      "net_margin_ttm": 49.12
     }
   ],
   "sector": "Hydropower"

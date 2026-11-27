@@ -85,6 +85,28 @@
       "trade_turnover": 18887422.2,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 337.1,
+      "pe_ratio": -57.08,
+      "pb_ratio": 2.11,
+      "eps_ttm": -6.8,
+      "book_value": 162.08,
+      "roe": -7.93,
+      "roa": -1.57,
+      "graham_number": null,
+      "shares_outstanding": 50244542.59,
+      "week52_high": 476.0,
+      "week52_low": 322.5,
+      "captured_at": "2026-11-27",
+      "net_margin_ttm": -7.26,
+      "net_profit_ttm": -341567060.0,
+      "revenue_ttm": 4702922940.0,
+      "sector": "Manufacturing",
+      "name": "Ghorahi Cement Industry Limited"
     }
   ],
   "sector": "Manufacturing"

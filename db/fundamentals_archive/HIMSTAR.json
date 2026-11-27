@@ -85,6 +85,28 @@
       "trade_turnover": 2563651.2,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 622.9,
+      "pe_ratio": -16.13,
+      "pb_ratio": 10.22,
+      "eps_ttm": -37.64,
+      "book_value": 59.39,
+      "roe": -52.36,
+      "roa": -10.78,
+      "net_margin_ttm": -68.57,
+      "graham_number": null,
+      "net_profit_ttm": -140398250.0,
+      "revenue_ttm": 204748420.0,
+      "shares_outstanding": 3730000.0,
+      "week52_high": 1171.0,
+      "week52_low": 588.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Him Star Urja Company Limited"
     }
   ],
   "sector": "Hydropower"

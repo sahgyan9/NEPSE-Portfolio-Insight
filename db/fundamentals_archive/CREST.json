@@ -85,6 +85,28 @@
       "trade_turnover": 15403358.4,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1018.9,
+      "pe_ratio": 3200.18,
+      "pb_ratio": 10.26,
+      "eps_ttm": -1.58,
+      "book_value": 103.92,
+      "roe": -4.5,
+      "roa": -0.99,
+      "graham_number": null,
+      "shares_outstanding": 7500000.0,
+      "week52_high": 1568.7,
+      "week52_low": 1016.9,
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": -2.17,
+      "net_profit_ttm": -11837360.0,
+      "revenue_ttm": 545904950.0,
+      "sector": "Others",
+      "name": "Crest Micro Life Insurance Ltd."
     }
   ],
   "sector": "Life Insurance"

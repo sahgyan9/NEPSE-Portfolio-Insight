@@ -1,6 +1,6 @@
 {
   "symbol": "NYADI",
-  "full_name": "Nyadi Hydropower Limited",
+  "full_name": "Nyadi hydropower limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 3247,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 337.0,
+      "pe_ratio": -10.91,
+      "pb_ratio": 5.28,
+      "eps_ttm": -28.09,
+      "book_value": 58.05,
+      "roe": -48.39,
+      "roa": -1.46,
+      "graham_number": null,
+      "net_profit_ttm": -67734000.0,
+      "revenue_ttm": 528870000.0,
+      "shares_outstanding": 16500000.0,
+      "week52_high": 458.5,
+      "week52_low": 331.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Nyadi hydropower limited",
+      "net_margin_ttm": -12.81
     }
   ],
   "sector": "Hydropower"

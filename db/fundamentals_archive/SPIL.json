@@ -86,6 +86,29 @@
       "trade_volume": 9916,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 581.9,
+      "pe_ratio": -25.27,
+      "pb_ratio": 2.29,
+      "eps_ttm": -23.03,
+      "book_value": 254.15,
+      "roe": -9.06,
+      "roa": 2.23,
+      "graham_number": 307.45,
+      "net_profit_ttm": 463837860.0,
+      "revenue_ttm": 3970437690.0,
+      "shares_outstanding": 28065499.0,
+      "week52_high": 759.0,
+      "week52_low": 564.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "Siddhartha Premier Insurance Limited",
+      "net_margin_ttm": 11.68
     }
   ],
   "sector": "Non-Life Insurance"

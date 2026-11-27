@@ -1,6 +1,6 @@
 {
   "symbol": "NMBMF",
-  "full_name": "NMB  Microfinance Bittiya Sanstha Ltd.",
+  "full_name": "Nmb  Microfinance Bittiya Sanstha Ltd.",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 2205,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 598.0,
+      "pe_ratio": 18.06,
+      "pb_ratio": 3.74,
+      "eps_ttm": 33.11,
+      "book_value": 160.0,
+      "roe": 20.69,
+      "roa": 2.18,
+      "graham_number": 345.25,
+      "net_profit_ttm": 194387540.0,
+      "revenue_ttm": 1105548990.0,
+      "shares_outstanding": 7214491.49,
+      "week52_high": 750.0,
+      "week52_low": 574.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "NMB  Microfinance Bittiya Sanstha Ltd.",
+      "net_margin_ttm": 17.58
     }
   ],
   "sector": "Microfinance"

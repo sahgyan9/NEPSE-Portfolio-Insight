@@ -1,6 +1,6 @@
 {
   "symbol": "MOLUNG",
-  "full_name": "Molung",
+  "full_name": "Molung Hydropower Company Limited",
   "sector": "Hydropower",
   "snapshots": [
     {
@@ -24,18 +24,23 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": 285.1,
-      "pe_ratio": 39.645210904303,
-      "pb_ratio": 3.2665457283064,
-      "eps_ttm": 7.397323364486,
-      "book_value": 92.23648224299066,
-      "roe": 8.3856044332627,
-      "roa": 5.140898333262999,
-      "graham_number": 123.9,
+      "ltp_at_capture": 296.0,
+      "pe_ratio": 39.65,
+      "pb_ratio": 3.27,
+      "eps_ttm": 7.4,
+      "book_value": 92.24,
+      "roe": 8.39,
+      "roa": 5.14,
+      "graham_number": 123.93,
       "shares_outstanding": 8025000.0,
       "week52_high": 417.7,
       "week52_low": 274.0,
-      "captured_at": "2026-11-15"
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 33.35,
+      "net_profit_ttm": 59363520.0,
+      "revenue_ttm": 178001350.0,
+      "sector": "Hydropower",
+      "name": "Molung Hydropower Company Limited"
     }
   ]
 }

@@ -6,6 +6,8 @@ import type {
   UploadResponse,
   SymbolQuarterlyData,
   SymbolListItem,
+  SectorBenchmarksResponse,
+  QuarterRecord,
 } from '@/types/quarterly';
 
 const BASE = import.meta.env.DEV
@@ -82,4 +84,62 @@ export async function deleteQuarter(
     { method: 'DELETE' }
   );
   return res.ok;
+}
+
+// ── Sector benchmarks ────────────────────────────────────────────────────────
+export async function fetchQuarterlyBenchmarks(
+  sector?: string
+): Promise<SectorBenchmarksResponse | null> {
+  try {
+    const query = sector ? `?sector=${encodeURIComponent(sector)}` : '';
+    const res = await fetch(`${BASE}/api/quarterly/benchmarks${query}`);
+    if (!res.ok) return null;
+    const raw = await res.json();
+    if (raw && typeof raw === 'object' && raw.metrics && typeof raw.metrics === 'object') {
+      return {
+        sector: String(raw.sector || sector || ''),
+        peer_count: Number(raw.peer_count ?? raw.symbol_count ?? 0),
+        metrics: raw.metrics,
+      };
+    }
+    if (raw && typeof raw === 'object' && raw.sectors && typeof raw.sectors === 'object') {
+      const entries = Object.entries<any>(raw.sectors);
+      const match = sector
+        ? entries.find(([k]) => k.toLowerCase() === sector.toLowerCase()) ?? entries[0]
+        : entries[0];
+      if (match) {
+        return {
+          sector: match[0],
+          peer_count: Number(match[1]?.symbol_count ?? 0),
+          metrics: match[1]?.metrics ?? {},
+        };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// ── Save missing NFRS cash flow / note figures ───────────────────────────────
+export async function saveNfrsFields(
+  symbol: string,
+  fy: string,
+  quarter: number,
+  fields: Record<string, number | null>
+): Promise<{ status: string; quarter_data?: QuarterRecord; updated_fields?: string[]; error?: string }> {
+  const fyEncoded = encodeURIComponent(fy);
+  const res = await fetch(
+    `${BASE}/api/quarterly/${symbol.toUpperCase()}/${fyEncoded}/${quarter}/nfrs`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(fields),
+    }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || translate('quarterly.nfrsSaveFail'));
+  }
+  return data;
 }

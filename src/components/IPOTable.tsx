@@ -207,7 +207,17 @@ export const IPOTable = () => {
                                         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm leading-relaxed">
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">{t('market.colType')}</dt>
-                                                <dd>{typeLabel(issue.share_type)}</dd>
+                                                <dd className="flex flex-wrap items-center gap-1.5">
+                                                    <span>{typeLabel(issue.share_type)}</span>
+                                                    {issue.ratio_value && (
+                                                        <Badge
+                                                            variant="secondary"
+                                                            className="text-[10px] font-mono px-1.5 py-0 bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
+                                                        >
+                                                            {issue.ratio_value}
+                                                        </Badge>
+                                                    )}
+                                                </dd>
                                             </div>
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">{t('market.colPrice')}</dt>
@@ -215,7 +225,14 @@ export const IPOTable = () => {
                                             </div>
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">{t('market.colOpens')}</dt>
-                                                <dd>{issue.opening_date ? fmtDate(issue.opening_date) : t('market.notAnnounced')}</dd>
+                                                <dd>
+                                                    <div>{issue.opening_date ? fmtDate(issue.opening_date) : t('market.notAnnounced')}</div>
+                                                    {issue.book_closure_date && (
+                                                        <div className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5 font-mono">
+                                                            BC: {issue.book_closure_date}
+                                                        </div>
+                                                    )}
+                                                </dd>
                                             </div>
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">{t('market.colCloses')}</dt>
@@ -268,7 +285,17 @@ export const IPOTable = () => {
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant="outline" className="text-xs">{typeLabel(issue.share_type)}</Badge>
+                                                    <div className="flex flex-col items-start gap-1">
+                                                        <Badge variant="outline" className="text-xs">{typeLabel(issue.share_type)}</Badge>
+                                                        {issue.ratio_value && (
+                                                            <Badge
+                                                                variant="secondary"
+                                                                className="text-[10px] font-mono px-1.5 py-0 bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"
+                                                            >
+                                                                {issue.ratio_value}
+                                                            </Badge>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
                                                 <TableCell className="text-right font-mono">
                                                     {issue.issue_price > 0 ? fmtMoney(issue.issue_price, true) : '-'}
@@ -277,7 +304,12 @@ export const IPOTable = () => {
                                                     {issue.total_units > 0 ? fmtNumber(issue.total_units) : '-'}
                                                 </TableCell>
                                                 <TableCell className="text-right text-sm text-muted-foreground">
-                                                    {issue.opening_date ? fmtDate(issue.opening_date) : t('market.notAnnounced')}
+                                                    <div>{issue.opening_date ? fmtDate(issue.opening_date) : t('market.notAnnounced')}</div>
+                                                    {issue.book_closure_date && (
+                                                        <div className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5 font-mono">
+                                                            BC: {issue.book_closure_date}
+                                                        </div>
+                                                    )}
                                                 </TableCell>
                                                 <TableCell className="text-right text-sm text-muted-foreground">
                                                     {issue.closing_date ? fmtDate(issue.closing_date) : t('market.notAnnounced')}

@@ -203,11 +203,32 @@ export const PortfolioManager = ({ onPortfolioChange, triggerClassName }: Portfo
         </Button>
     );
 
-    const typeBadge = (type: DBTransaction["type"]) => (
-        <Badge variant={type === "BUY" ? "default" : "destructive"}>
-            {type === "BUY" ? t("nav.pmTypeBuy") : t("nav.pmTypeSell")}
-        </Badge>
-    );
+    const typeBadge = (type: DBTransaction["type"]) => {
+        if (type === "BUY") {
+            return <Badge variant="default">{t("nav.pmTypeBuy")}</Badge>;
+        }
+        if (type === "RIGHT") {
+            return (
+                <Badge
+                    variant="outline"
+                    className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30"
+                >
+                    {type}
+                </Badge>
+            );
+        }
+        if (type === "BONUS") {
+            return (
+                <Badge
+                    variant="outline"
+                    className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                >
+                    {type}
+                </Badge>
+            );
+        }
+        return <Badge variant="destructive">{t("nav.pmTypeSell")}</Badge>;
+    };
 
     const history = transactions.slice().reverse();
 

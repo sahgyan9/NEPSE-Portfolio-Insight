@@ -1,6 +1,6 @@
 {
   "symbol": "HIDCL",
-  "full_name": "Hydorelectricity Investment and Development Company Ltd",
+  "full_name": "Hydorelectricity Investment And Development Company Ltd",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 78630,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 250.9,
+      "pe_ratio": 102.41,
+      "pb_ratio": 2.22,
+      "eps_ttm": 2.45,
+      "book_value": 112.99,
+      "roe": 2.17,
+      "roa": 2.21,
+      "graham_number": 78.92,
+      "net_profit_ttm": 637960000.0,
+      "revenue_ttm": 28909857000.0,
+      "shares_outstanding": 249282110.0,
+      "week52_high": 301.0,
+      "week52_low": 236.2,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Investment",
+      "name": "Hydorelectricity Investment and Development Company Ltd",
+      "net_margin_ttm": 2.21
     }
   ],
   "sector": "Investment"

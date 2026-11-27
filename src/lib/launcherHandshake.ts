@@ -51,5 +51,5 @@ export function signalLauncherReady(): void {
     // Chrome pauses animation frames while the window is behind another window
     // (the browser opens behind the splash), so a short timer is the fallback.
     requestAnimationFrame(() => requestAnimationFrame(send));
-    setTimeout(send, 300);
+    setTimeout(send, 100);
 }

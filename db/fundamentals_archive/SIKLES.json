@@ -86,6 +86,29 @@
       "trade_volume": 8814,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 602.9,
+      "pe_ratio": 21.59,
+      "pb_ratio": 4.99,
+      "eps_ttm": 27.93,
+      "book_value": 120.88,
+      "roe": 23.11,
+      "roa": 5.94,
+      "graham_number": 275.62,
+      "net_profit_ttm": 118094000.0,
+      "revenue_ttm": 258665490.0,
+      "shares_outstanding": 9775000.0,
+      "week52_high": 692.9,
+      "week52_low": 543.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Sikles Hydropower Limited",
+      "net_margin_ttm": 45.66
     }
   ],
   "sector": "Hydropower"

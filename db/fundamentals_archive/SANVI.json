@@ -85,6 +85,28 @@
       "trade_turnover": 9328300.5,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 503.0,
+      "pe_ratio": -77.22,
+      "pb_ratio": 4.34,
+      "eps_ttm": -6.27,
+      "book_value": 111.64,
+      "roe": 20.71,
+      "roa": -2.0,
+      "net_margin_ttm": -23.33,
+      "graham_number": null,
+      "net_profit_ttm": -55156830.0,
+      "revenue_ttm": 236463330.0,
+      "shares_outstanding": 8800000.0,
+      "week52_high": 1015.0,
+      "week52_low": 480.1,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Sanvi Energy Limited"
     }
   ],
   "sector": "Hydropower"

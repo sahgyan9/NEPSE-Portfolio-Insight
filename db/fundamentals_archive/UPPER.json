@@ -86,6 +86,29 @@
       "trade_volume": 112267,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 191.0,
+      "pe_ratio": 6.17,
+      "pb_ratio": 3.69,
+      "eps_ttm": 31.27,
+      "book_value": 52.3,
+      "roe": 59.8,
+      "roa": 1.19,
+      "graham_number": 191.83,
+      "net_profit_ttm": 970296590.0,
+      "revenue_ttm": 8544675090.0,
+      "shares_outstanding": 211800000.0,
+      "week52_high": 238.0,
+      "week52_low": 172.8,
+      "trade_turnover": null,
+      "captured_at": "2026-11-27",
+      "sector": "Hydropower",
+      "name": "Upper Tamakoshi Hydropower Ltd",
+      "net_margin_ttm": 11.36
     }
   ],
   "sector": "Hydropower"

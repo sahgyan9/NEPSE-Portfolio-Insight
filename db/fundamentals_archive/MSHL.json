@@ -1,6 +1,6 @@
 {
   "symbol": "MSHL",
-  "full_name": "Mid Solu Hydropower Limited",
+  "full_name": "Mid Solu Hydropower Company Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -90,18 +90,23 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": 550.0,
-      "pe_ratio": 37.810753966546,
-      "pb_ratio": 4.6505789838843,
-      "eps_ttm": 16.363999721144,
-      "book_value": 124.8932877094323,
-      "roe": 14.056357936682002,
-      "roa": 6.3519584634133,
-      "graham_number": 214.44,
+      "ltp_at_capture": 540.1,
+      "pe_ratio": 37.81,
+      "pb_ratio": 4.65,
+      "eps_ttm": 16.36,
+      "book_value": 124.89,
+      "roe": 14.06,
+      "roa": 6.35,
+      "graham_number": 214.41,
       "shares_outstanding": 8606600.0,
       "week52_high": 874.0,
       "week52_low": 504.0,
-      "captured_at": "2026-11-14"
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 42.51,
+      "net_profit_ttm": 140838400.0,
+      "revenue_ttm": 331317370.0,
+      "sector": "Hydropower",
+      "name": "Mid Solu Hydropower Company Limited"
     }
   ],
   "sector": "Hydropower"

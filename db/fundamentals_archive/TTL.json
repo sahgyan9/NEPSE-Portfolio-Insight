@@ -85,6 +85,28 @@
       "trade_turnover": 6331561.2,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 552.0,
+      "pe_ratio": 681.62,
+      "pb_ratio": 5.86,
+      "eps_ttm": 1.0,
+      "book_value": 105.51,
+      "roe": 0.95,
+      "roa": 0.59,
+      "net_margin_ttm": 4.87,
+      "graham_number": 48.72,
+      "net_profit_ttm": 8155880.0,
+      "revenue_ttm": 167515220.0,
+      "shares_outstanding": 8156097.0,
+      "week52_high": 1110.0,
+      "week52_low": 552.0,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Trade Tower Limited"
     }
   ],
   "sector": "Others"

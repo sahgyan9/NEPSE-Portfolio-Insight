@@ -44,6 +44,28 @@
       "trade_turnover": 9617897.5,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 582.8,
+      "pe_ratio": 576.91,
+      "pb_ratio": 5.98,
+      "eps_ttm": 2.98,
+      "book_value": 96.73,
+      "roe": 3.09,
+      "roa": 1.22,
+      "net_margin_ttm": 14.13,
+      "graham_number": 80.53,
+      "net_profit_ttm": 16415280.0,
+      "revenue_ttm": 116161720.0,
+      "shares_outstanding": 5500000.0,
+      "week52_high": 1193.2,
+      "week52_low": 327.7,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Kalinchock Hydropower Limited"
     }
   ]
 }

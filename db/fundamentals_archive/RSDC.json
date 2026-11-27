@@ -1,6 +1,6 @@
 {
   "symbol": "RSDC",
-  "full_name": "RSDC Laghubitta Bittiya Sanstha Ltd.",
+  "full_name": "Rsdc Laghubitta Bittiya Sanstha Ltd.",
   "snapshots": [
     {
       "captured_at": "2026-10-30",
@@ -49,23 +49,24 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": null,
-      "pe_ratio": 127.61,
-      "pb_ratio": 4.8,
+      "ltp_at_capture": 599.0,
+      "pe_ratio": 122.49,
+      "pb_ratio": 4.61,
       "eps_ttm": 4.89,
       "book_value": 130.07,
       "roe": 3.76,
-      "roa": null,
+      "roa": 2.77,
       "graham_number": 119.63,
-      "net_profit_ttm": 12633770.0,
-      "revenue_ttm": 68261540.0,
+      "net_profit_ttm": 129764120.0,
+      "revenue_ttm": 365374820.0,
       "shares_outstanding": 10340644.17,
-      "week52_high": null,
-      "week52_low": null,
+      "week52_high": 747.5,
+      "week52_low": 599.0,
       "trade_turnover": null,
-      "captured_at": "2026-11-07",
+      "captured_at": "2026-11-25",
       "sector": "Microfinance",
-      "name": "RSDC Laghubitta Bittiya Sanstha Ltd."
+      "name": "RSDC Laghubitta Bittiya Sanstha Ltd.",
+      "net_margin_ttm": 35.52
     }
   ],
   "sector": "Microfinance"

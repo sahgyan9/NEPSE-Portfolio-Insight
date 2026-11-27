@@ -1,6 +1,6 @@
 {
   "symbol": "UMRH",
-  "full_name": "United IDI Mardi RB Hydropower Limited.",
+  "full_name": "United Idi Mardi Rb Hydropower Limited.",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 8371,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 511.5,
+      "pe_ratio": 19.72,
+      "pb_ratio": 4.31,
+      "eps_ttm": 25.94,
+      "book_value": 118.57,
+      "roe": 21.88,
+      "roa": 4.32,
+      "graham_number": 263.07,
+      "net_profit_ttm": 60573950.0,
+      "revenue_ttm": 125402460.0,
+      "shares_outstanding": 4838652.0,
+      "week52_high": 610.0,
+      "week52_low": 504.8,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "United Idi Mardi & RB Hydropower Ltd",
+      "net_margin_ttm": 48.3
     }
   ],
   "sector": "Hydropower"

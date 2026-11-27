@@ -16,7 +16,7 @@
                 "source": "hamroshare",
                 "announcementDateAD": "2025-12-18",
                 "bonusListingDateAD": "2026-03-13",
-                "closePrice": 416.1
+                "closePrice": 416.8
             },
             {
                 "fiscalYear": "079-080",
@@ -31,7 +31,7 @@
                 "source": "hamroshare",
                 "announcementDateAD": "2024-02-25",
                 "bonusListingDateAD": "2024-08-13",
-                "closePrice": 413.1
+                "closePrice": 416.8
             }
         ]
     },
@@ -52,7 +52,7 @@
                 "notes": "",
                 "announcementDateAD": "2026-09-07",
                 "bonusListingDateAD": "",
-                "closePrice": 549.0
+                "closePrice": 559.0
             },
             {
                 "fiscalYear": "081-082",
@@ -97,7 +97,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-11-23",
                 "bonusListingDateAD": "",
-                "closePrice": 549.0
+                "closePrice": 559.0
             },
             {
                 "fiscalYear": "078-079",
@@ -112,7 +112,7 @@
                 "notes": "",
                 "announcementDateAD": "2022-12-12",
                 "bonusListingDateAD": "2023-03-10",
-                "closePrice": 549.0
+                "closePrice": 559.0
             },
             {
                 "fiscalYear": "077-078",
@@ -127,7 +127,7 @@
                 "notes": "",
                 "announcementDateAD": "2021-11-03",
                 "bonusListingDateAD": "2022-03-29",
-                "closePrice": 549.0
+                "closePrice": 559.0
             },
             {
                 "fiscalYear": "076-077",
@@ -142,7 +142,7 @@
                 "notes": "",
                 "announcementDateAD": "2020-12-22",
                 "bonusListingDateAD": "2021-03-10",
-                "closePrice": 549.0
+                "closePrice": 559.0
             },
             {
                 "fiscalYear": "075-076",
@@ -495,7 +495,7 @@
                 "distributionDateAD": "",
                 "announcementDateAD": "2026-11-05",
                 "bonusListingDateAD": "",
-                "closePrice": 989.0,
+                "closePrice": 984.0,
                 "status": "-1",
                 "source": "hamroshare",
                 "notes": ""
@@ -540,7 +540,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-12-12",
                 "bonusListingDateAD": "2024-03-04",
-                "closePrice": 989.0
+                "closePrice": 984.0
             },
             {
                 "fiscalYear": "078-079",
@@ -555,7 +555,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-01-12",
                 "bonusListingDateAD": "2023-05-24",
-                "closePrice": 989.0
+                "closePrice": 984.0
             },
             {
                 "fiscalYear": "077-078",
@@ -570,7 +570,7 @@
                 "notes": "",
                 "announcementDateAD": "2021-11-18",
                 "bonusListingDateAD": "2022-04-17",
-                "closePrice": 989.0
+                "closePrice": 984.0
             },
             {
                 "fiscalYear": "076-077",
@@ -585,7 +585,7 @@
                 "notes": "",
                 "announcementDateAD": "2020-12-03",
                 "bonusListingDateAD": "2021-03-07",
-                "closePrice": 989.0
+                "closePrice": 984.0
             },
             {
                 "fiscalYear": "075-076",
@@ -741,7 +741,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-12-04",
                 "bonusListingDateAD": "2024-02-09",
-                "closePrice": 1326.0
+                "closePrice": 1338.0
             },
             {
                 "fiscalYear": "078-079",
@@ -756,7 +756,7 @@
                 "notes": "",
                 "announcementDateAD": "2022-11-25",
                 "bonusListingDateAD": "2023-02-16",
-                "closePrice": 1326.0
+                "closePrice": 1338.0
             },
             {
                 "fiscalYear": "077-078",
@@ -771,7 +771,7 @@
                 "notes": "",
                 "announcementDateAD": "2021-12-22",
                 "bonusListingDateAD": "2022-02-13",
-                "closePrice": 1326.0
+                "closePrice": 1338.0
             },
             {
                 "fiscalYear": "076-077",
@@ -786,7 +786,7 @@
                 "notes": "",
                 "announcementDateAD": "2020-12-18",
                 "bonusListingDateAD": "2021-02-15",
-                "closePrice": 1326.0
+                "closePrice": 1338.0
             },
             {
                 "fiscalYear": "075-076",
@@ -1106,7 +1106,7 @@
                 "notes": "",
                 "announcementDateAD": "2025-12-24",
                 "bonusListingDateAD": "2026-08-27",
-                "closePrice": 331.5
+                "closePrice": 332.9
             },
             {
                 "fiscalYear": "080-081",
@@ -1133,7 +1133,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-12-10",
                 "bonusListingDateAD": "2024-02-14",
-                "closePrice": 331.5
+                "closePrice": 332.9
             },
             {
                 "fiscalYear": "078-079",
@@ -1148,7 +1148,7 @@
                 "notes": "",
                 "announcementDateAD": "2022-12-07",
                 "bonusListingDateAD": "2023-03-13",
-                "closePrice": 331.5
+                "closePrice": 332.9
             },
             {
                 "fiscalYear": "077-078",
@@ -1163,7 +1163,7 @@
                 "notes": "",
                 "announcementDateAD": "2021-12-10",
                 "bonusListingDateAD": "2022-03-06",
-                "closePrice": 331.5
+                "closePrice": 332.9
             },
             {
                 "fiscalYear": "076-077",
@@ -1178,7 +1178,7 @@
                 "notes": "",
                 "announcementDateAD": "2020-12-01",
                 "bonusListingDateAD": "2021-02-03",
-                "closePrice": 331.5
+                "closePrice": 332.9
             },
             {
                 "fiscalYear": "075-076",
@@ -1307,7 +1307,7 @@
                 "notes": "",
                 "announcementDateAD": "2025-12-10",
                 "bonusListingDateAD": "",
-                "closePrice": 435.0
+                "closePrice": 428.5
             },
             {
                 "fiscalYear": "080-081",
@@ -1334,7 +1334,7 @@
                 "notes": "",
                 "announcementDateAD": "2024-01-02",
                 "bonusListingDateAD": "2024-02-29",
-                "closePrice": 431.0
+                "closePrice": 428.5
             }
         ]
     },
@@ -1360,7 +1360,7 @@
                 "notes": "",
                 "announcementDateAD": "2025-11-30",
                 "bonusListingDateAD": "2026-03-03",
-                "closePrice": 350.0
+                "closePrice": 341.2
             },
             {
                 "fiscalYear": "079-080",
@@ -1375,7 +1375,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-12-22",
                 "bonusListingDateAD": "2024-03-21",
-                "closePrice": 350.0
+                "closePrice": 341.2
             }
         ]
     },
@@ -1408,7 +1408,7 @@
                 "notes": "",
                 "announcementDateAD": "2024-02-09",
                 "bonusListingDateAD": "2024-05-05",
-                "closePrice": 483.3
+                "closePrice": 474.1
             }
         ]
     },
@@ -1429,7 +1429,7 @@
                 "notes": "",
                 "announcementDateAD": "2026-08-07",
                 "bonusListingDateAD": "",
-                "closePrice": 10.28
+                "closePrice": 10.3
             },
             {
                 "fiscalYear": "081-082",
@@ -1468,7 +1468,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-08-11",
                 "bonusListingDateAD": "",
-                "closePrice": 10.28
+                "closePrice": 10.3
             }
         ]
     },
@@ -1510,7 +1510,7 @@
                 "notes": "",
                 "announcementDateAD": "2026-09-04",
                 "bonusListingDateAD": "",
-                "closePrice": 9.07
+                "closePrice": 9.11
             },
             {
                 "fiscalYear": "081-082",
@@ -1621,7 +1621,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-09-15",
                 "bonusListingDateAD": "2024-01-05",
-                "closePrice": 338.7
+                "closePrice": 325.0
             },
             {
                 "fiscalYear": "076-077",
@@ -1636,7 +1636,7 @@
                 "notes": "",
                 "announcementDateAD": "2020-10-21",
                 "bonusListingDateAD": "2021-01-15",
-                "closePrice": 338.7
+                "closePrice": 325.0
             },
             {
                 "fiscalYear": "075-076",
@@ -1764,7 +1764,7 @@
                 "distributionDateAD": "",
                 "announcementDateAD": "2026-11-17",
                 "bonusListingDateAD": "",
-                "closePrice": 805.0,
+                "closePrice": 800.0,
                 "status": "0",
                 "source": "hamroshare",
                 "notes": ""
@@ -1809,7 +1809,7 @@
                 "notes": "",
                 "announcementDateAD": "2024-04-02",
                 "bonusListingDateAD": "",
-                "closePrice": 803.0
+                "closePrice": 800.0
             }
         ]
     },
@@ -1822,6 +1822,21 @@
         "symbol": "SHL",
         "companyName": "Soaltee Hotel Limited",
         "dividends": [
+            {
+                "fiscalYear": "082-083",
+                "bonusPercent": 20.0,
+                "cashPercent": 16.8421,
+                "totalPercent": 36.8421,
+                "bookClosureDateAD": "2026-12-16",
+                "bookClosureDateBS": "",
+                "distributionDateAD": "",
+                "announcementDateAD": "2026-11-24",
+                "bonusListingDateAD": "",
+                "closePrice": 554.0,
+                "status": "0",
+                "source": "hamroshare",
+                "notes": ""
+            },
             {
                 "fiscalYear": "081-082",
                 "bonusPercent": 15.0,
@@ -1862,7 +1877,7 @@
                 "notes": "",
                 "announcementDateAD": "2023-11-20",
                 "bonusListingDateAD": "2024-03-06",
-                "closePrice": 543.0
+                "closePrice": 554.0
             },
             {
                 "fiscalYear": "078-079",
@@ -1877,7 +1892,7 @@
                 "notes": "",
                 "announcementDateAD": "2022-10-19",
                 "bonusListingDateAD": "2023-02-27",
-                "closePrice": 543.0
+                "closePrice": 554.0
             },
             {
                 "fiscalYear": "075-076",
@@ -2003,8 +2018,8 @@
                 "distributionDateAD": "",
                 "announcementDateAD": "2026-11-18",
                 "bonusListingDateAD": "",
-                "closePrice": 458.0,
-                "status": "0",
+                "closePrice": 440.0,
+                "status": "1",
                 "source": "hamroshare",
                 "notes": ""
             }
@@ -2024,7 +2039,7 @@
                 "distributionDateAD": "",
                 "announcementDateAD": "2026-09-14",
                 "bonusListingDateAD": "",
-                "closePrice": 1030.0,
+                "closePrice": 944.0,
                 "status": "1",
                 "source": "hamroshare",
                 "notes": ""

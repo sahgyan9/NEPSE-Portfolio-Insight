@@ -86,6 +86,29 @@
       "trade_volume": 347,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 5864.0,
+      "pe_ratio": 203.89,
+      "pb_ratio": 11.61,
+      "eps_ttm": 41.58,
+      "book_value": 505.16,
+      "roe": 8.31,
+      "roa": 1.53,
+      "graham_number": 687.46,
+      "net_profit_ttm": 146011040.0,
+      "revenue_ttm": 10121029510.0,
+      "shares_outstanding": 0.0,
+      "week52_high": 5930.0,
+      "week52_low": 4861.1872146119,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Trading",
+      "name": "Salt Trading Corporation",
+      "net_margin_ttm": 1.44
     }
   ],
   "sector": "Trading"

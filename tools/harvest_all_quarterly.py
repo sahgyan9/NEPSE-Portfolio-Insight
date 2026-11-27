@@ -47,6 +47,7 @@ import portfolio_common
 import quarterly_db
 from quarterly_db import normalize_sector, upsert_quarters, load_symbol_data
 import fix_quarterly_percents
+import compute_derived_metrics
 
 # Optional NepseAlpha fallback scraper
 try:
@@ -59,6 +60,13 @@ try:
     HAVE_NEPSEALPHA = True
 except ImportError:
     HAVE_NEPSEALPHA = False
+
+# Optional ShareSansar NFRS quarterly enrichment
+try:
+    import enrich_sharesansar_quarterly
+    HAVE_SHARESANSAR = True
+except ImportError:
+    HAVE_SHARESANSAR = False
 
 DB_DIR = os.path.join(ROOT_DIR, "db")
 ARCHIVE_DIR = os.path.join(DB_DIR, "fundamentals_archive")
@@ -340,16 +348,21 @@ def parse_hamroshare_response(symbol: str, text: str) -> tuple:
         roa = raw_dict.get("ROA Reported") or raw_dict.get("ROA") or raw_dict.get("ROA %")
         net_profit = raw_dict.get("Net Profit")
         revenue = (raw_dict.get("Revenue") or
+                   raw_dict.get("Revenue from Operations") or
                    raw_dict.get("Revenue from Operation") or
                    raw_dict.get("Revenue from Contract with Customers") or
                    raw_dict.get("Interest Income") or
-                   raw_dict.get("Total Operating Income"))
+                   raw_dict.get("Total Operating Income") or
+                   raw_dict.get("Net Premium") or
+                   raw_dict.get("Gross Premium"))
 
         computed = {
             "eps_ttm": eps,
             "bvps": bvps,
             "roe_ttm": roe,
             "roa_ttm": roa,
+            "net_profit_till_qtr": net_profit,
+            "revenue_till_qtr": revenue,
             "net_profit_ttm": net_profit,
             "revenue_ttm": revenue,
         }
@@ -432,135 +445,234 @@ def parse_hamroshare_response(symbol: str, text: str) -> tuple:
     return quarters, snapshot
 
 
-def fallback_nepsealpha_fetch(symbol: str) -> tuple:
-    """Fallback fetch via NepseAlpha direct client if HamroShare lacks historical tables."""
+def _parse_nepsealpha_fy(fy: str) -> tuple[str, str]:
+    """Convert '082-083' -> ('2082-83', '82-83')."""
+    fy_parts = (fy or "").split("-")
+    if len(fy_parts) == 2 and len(fy_parts[0]) >= 2 and len(fy_parts[1]) >= 2:
+        full_fy = f"20{fy_parts[0][-2:]}-{fy_parts[1][-2:]}"
+        short_fy = f"{fy_parts[0][-2:]}-{fy_parts[1][-2:]}"
+        return full_fy, short_fy
+    return fy, fy
+
+
+def _pct_from_nepsealpha(val):
+    """NepseAlpha stores percentages as decimals (0.2338 -> 23.38) with 0.0 as N/A sentinel."""
+    v = _num(val)
+    if v is None or v == 0:
+        return None
+    return round(v * 100.0, 2)
+
+
+def parse_nepsealpha_props(symbol: str, props: dict, fin_data: dict | None = None,
+                           ordered_keys: list | None = None, bs_yoy: dict | None = None) -> tuple:
+    """Extract all 8 quarters of TTM ratios, PE/PB/PS, YoY growths, and snapshot from NepseAlpha props."""
+    growths = props.get("quartesGrowths") or []
+    pepbps = props.get("otherQuartGrowths") or []
+    master = props.get("masterData") or {}
+    funda = props.get("funda_table") or {}
+    stock_info = props.get("stock_info") or {}
+    latest_price = props.get("latestPrice") or {}
+    shares = _num(master.get("shares_outstnading"))
+
+    fin_data = fin_data or {}
+    ordered_keys = ordered_keys or []
+    bs_yoy = bs_yoy or {}
+
+    by_quarter = {}
+    date_to_quarter = {}
+    for item in growths:
+        fy_raw = item.get("fiscal_year")
+        q = item.get("quarter")
+        if not fy_raw or not q:
+            continue
+        full_fy, _ = _parse_nepsealpha_fy(fy_raw)
+        k = f"{full_fy}-Q{int(q)}"
+        by_quarter.setdefault(k, {})[item.get("particulars")] = item.get("value")
+        if item.get("financial_date"):
+            date_to_quarter[item["financial_date"]] = k
+
+    # Ensure quarters present only in financials-menu are also represented
+    for k in fin_data:
+        by_quarter.setdefault(k, {})
+
+    ratios_by_quarter = {}
+    for row in pepbps:
+        k = date_to_quarter.get(row.get("date"))
+        if k:
+            ratios_by_quarter[k] = row
+
+    quarters = []
+    for fq_k, g_dict in by_quarter.items():
+        parts = fq_k.rsplit("-Q", 1)
+        fy = parts[0]
+        q = int(parts[1])
+        short_fy = fy[2:] if fy.startswith("20") else fy
+
+        raw = fin_data.get(fq_k, {})
+        rq = ratios_by_quarter.get(fq_k) or {}
+
+        bvps_total = _num(g_dict.get("bvps"))
+        bvps_val = round(bvps_total / shares, 2) if (bvps_total is not None and shares) else _num(raw.get("Book Value Reported"))
+
+        eps_val = _num(g_dict.get("eps_ttm"))
+        if eps_val is not None:
+            eps_val = round(eps_val, 2)
+        else:
+            eps_val = _num(raw.get("EPS Reported"))
+
+        roe_val = _pct_from_nepsealpha(g_dict.get("roe_ttm"))
+        if roe_val is None:
+            roe_val = _num(raw.get("ROE Reported"))
+
+        roa_val = _pct_from_nepsealpha(g_dict.get("roa_ttm"))
+        if roa_val is None:
+            roa_val = _num(raw.get("ROA Reported"))
+
+        computed = {
+            "pe_ratio": round(_num(rq.get("pe_ratio")), 2) if _num(rq.get("pe_ratio")) is not None else None,
+            "pb_ratio": round(_num(rq.get("pb_ratio")), 2) if _num(rq.get("pb_ratio")) is not None else None,
+            "ps_ratio": round(_num(rq.get("ps")), 2) if _num(rq.get("ps")) is not None else None,
+            "roe_ttm": roe_val,
+            "roa_ttm": roa_val,
+            "net_margin": _pct_from_nepsealpha(g_dict.get("net_margin_ttm")),
+            "asset_turnover": _pct_from_nepsealpha(g_dict.get("asset_turnover_ttm")),
+            "eps_ttm": eps_val,
+            "bvps": bvps_val,
+            "net_profit_till_qtr": _num(g_dict.get("net_profit_till_qtr")),
+            "revenue_till_qtr": _num(g_dict.get("revenue_till_qtr")),
+            "net_profit_ttm": _num(g_dict.get("net_profit_ttm")),
+            "revenue_ttm": _num(g_dict.get("revenue_ttm")),
+        }
+        if computed["eps_ttm"] and computed["bvps"] and computed["eps_ttm"] > 0 and computed["bvps"] > 0:
+            computed["graham_number"] = round(math.sqrt(22.5 * computed["eps_ttm"] * computed["bvps"]), 2)
+
+        yoy = dict(bs_yoy)
+        for na_key, out_key in (
+            ("eps_yoy_growth", "eps_ttm"),
+            ("bvps_yoy_growth", "bvps"),
+            ("netprofitqtrly_yoy_growth", "net_profit_till_qtr"),
+            ("revenuetillqtr_yoy_growth", "revenue_till_qtr"),
+            ("netprofitttmqtrl_yoy_growth", "net_profit_ttm"),
+            ("revenuettm_yoy_growth", "revenue_ttm"),
+        ):
+            yv = _pct_from_nepsealpha(g_dict.get(na_key))
+            if yv is not None:
+                yoy[out_key] = yv
+
+        quarters.append({
+            "symbol": symbol.upper(),
+            "fy": fy,
+            "quarter": q,
+            "quarter_label": f"Q{q} {short_fy}",
+            "parsed_at": datetime.now().isoformat(),
+            "raw": raw,
+            "raw_keys_order": ordered_keys,
+            "computed": {k: v for k, v in computed.items() if v is not None},
+            "yoy": yoy,
+        })
+
+    quarters.sort(key=quarterly_db._sort_key)
+
+    snapshot = {}
+    if quarters:
+        latest = quarters[-1]
+        c = latest["computed"]
+        ltp = _num(funda.get("ltp")) or _num(latest_price.get("close")) or _num(latest_price.get("ltp"))
+        snapshot = {
+            "reported_quarter": f"{latest['fy']}-Q{latest['quarter']}",
+            "fiscal_year": latest["fy"],
+            "quarter": latest["quarter"],
+            "ltp_at_capture": ltp,
+            "pe_ratio": c.get("pe_ratio") or _num(funda.get("pe_ratio")),
+            "pb_ratio": c.get("pb_ratio") or _num(funda.get("pb_ratio")),
+            "eps_ttm": c.get("eps_ttm"),
+            "book_value": c.get("bvps"),
+            "roe": c.get("roe_ttm"),
+            "roa": c.get("roa_ttm"),
+            "net_margin_ttm": c.get("net_margin"),
+            "graham_number": c.get("graham_number"),
+            "net_profit_ttm": c.get("net_profit_ttm"),
+            "revenue_ttm": c.get("revenue_ttm"),
+            "shares_outstanding": shares,
+            "week52_high": _num(master.get("_52_weeks_hi")),
+            "week52_low": _num(master.get("_52_weeks_lo")),
+            "captured_at": datetime.now().strftime("%Y-%m-%d"),
+            "sector": normalize_sector(stock_info.get("formatted_sector") or stock_info.get("sector")),
+            "name": stock_info.get("full_name"),
+        }
+
+    return quarters, snapshot
+
+
+def _parse_nepsealpha_financials_table(parsed_table) -> tuple[dict, list, dict]:
+    """Parse NepseAlpha /ajax/financials-menu table into (fin_data, ordered_keys, bs_yoy)."""
+    fin_data = {}
+    ordered_keys = []
+    bs_yoy = {}
+    if not parsed_table:
+        return fin_data, ordered_keys, bs_yoy
+
+    hdr, rows = parsed_table
+    col_to_key = {}
+    for i, h in enumerate(hdr):
+        m = re.match(r'.*?(\d{3})-(\d{3})Q(\d).*?', h)
+        if m:
+            fy = f"20{m.group(1)[1:]}-{m.group(2)[1:]}"
+            q = int(m.group(3))
+            col_to_key[i] = f"{fy}-Q{q}"
+
+    yoy_col = next((i for i, h in enumerate(hdr) if "yoy" in h.lower()), -1)
+    for r in rows:
+        if not r or not r[0]:
+            continue
+        label = r[0]
+        if label not in ordered_keys:
+            ordered_keys.append(label)
+        if yoy_col != -1 and yoy_col < len(r):
+            y_val = _num(r[yoy_col].replace("%", "").replace(",", ""))
+            if y_val is not None:
+                bs_yoy[label] = y_val
+        for i, cell in enumerate(r):
+            if i in col_to_key:
+                fq_k = col_to_key[i]
+                fin_data.setdefault(fq_k, {})
+                val = _num(cell.replace("%", "").replace(",", ""))
+                if val is not None:
+                    lower = label.lower()
+                    if "%" in cell or "shares" in lower or is_ratio_or_per_share(label):
+                        fin_data[fq_k][label] = val
+                    else:
+                        fin_data[fq_k][label] = val * 1000.0
+    return fin_data, ordered_keys, bs_yoy
+
+
+def fetch_nepsealpha_data(symbol: str, na_client=None, include_financials: bool = False) -> tuple:
+    """Fetch NepseAlpha TTM ratios (and optionally financials-menu raw table)."""
     if not HAVE_NEPSEALPHA:
         return [], {}
 
-    print(f"  [{symbol}] Falling back to NepseAlpha direct fetch...")
+    own_client = na_client is None
+    client = na_client or make_na_client()
     try:
-        with make_na_client() as client:
-            props = fetch_props(client, symbol)
+        props = fetch_props(client, symbol)
+        fin_data, ordered_keys, bs_yoy = {}, [], {}
+        if include_financials:
             html = fetch_financials_html(client, symbol)
             parsed_table = parse_financials_table(html)
-
-        growths = props.get("quartesGrowths") or []
-        master = props.get("masterData") or {}
-        funda = props.get("funda_table") or {}
-
-        # Parse financials table
-        fin_data = {}
-        ordered_keys = []
-        bs_yoy = {}
-        if parsed_table:
-            hdr, rows = parsed_table
-            col_to_key = {}
-            for i, h in enumerate(hdr):
-                m = re.match(r'.*?(\d{3})-(\d{3})Q(\d).*?', h)
-                if m:
-                    fy = f"20{m.group(1)[1:]}-{m.group(2)[1:]}"
-                    q = int(m.group(3))
-                    col_to_key[i] = f"{fy}-Q{q}"
-
-            yoy_col = next((i for i, h in enumerate(hdr) if "yoy" in h.lower()), -1)
-            for r in rows:
-                if not r or not r[0]:
-                    continue
-                label = r[0]
-                if label not in ordered_keys:
-                    ordered_keys.append(label)
-                if yoy_col != -1 and yoy_col < len(r):
-                    y_val = _num(r[yoy_col].replace("%", "").replace(",", ""))
-                    if y_val is not None:
-                        bs_yoy[label] = y_val
-                for i, cell in enumerate(r):
-                    if i in col_to_key:
-                        fq_k = col_to_key[i]
-                        fin_data.setdefault(fq_k, {})
-                        val = _num(cell.replace("%", "").replace(",", ""))
-                        if val is not None:
-                            lower = label.lower()
-                            if "%" in cell or "shares" in lower or is_ratio_or_per_share(label):
-                                fin_data[fq_k][label] = val
-                            else:
-                                fin_data[fq_k][label] = val * 1000.0
-
-        # Group growths by quarter
-        by_quarter = {}
-        for item in growths:
-            fy = item.get("fiscal_year")
-            q = item.get("quarter")
-            if not fy or not q:
-                continue
-            fy_parts = fy.split("-")
-            full_fy = f"20{fy_parts[0][1:]}-{fy_parts[1][1:]}" if len(fy_parts) == 2 else fy
-            k = f"{full_fy}-Q{q}"
-            by_quarter.setdefault(k, {})[item.get("particulars")] = item.get("value")
-
-        quarters = []
-        for fq_k, g_dict in by_quarter.items():
-            parts = fq_k.rsplit("-Q", 1)
-            fy = parts[0]
-            q = int(parts[1])
-            short_fy = fy[2:] if fy.startswith("20") else fy
-
-            raw = fin_data.get(fq_k, {})
-            computed = {
-                "eps_ttm": _num(g_dict.get("eps_ttm")) or _num(raw.get("EPS Reported")),
-                "bvps": (_num(g_dict.get("bvps")) / _num(master.get("shares_outstnading"))
-                         if (_num(g_dict.get("bvps")) and _num(master.get("shares_outstnading")))
-                         else _num(raw.get("Book Value Reported"))),
-                "roe_ttm": (_num(g_dict.get("roe_ttm")) * 100.0 if _num(g_dict.get("roe_ttm")) is not None
-                            else _num(raw.get("ROE Reported"))),
-                "roa_ttm": (_num(g_dict.get("roa_ttm")) * 100.0 if _num(g_dict.get("roa_ttm")) is not None
-                            else _num(raw.get("ROA Reported"))),
-                "net_profit_ttm": _num(g_dict.get("net_profit_ttm")),
-                "revenue_ttm": _num(g_dict.get("revenue_ttm")),
-            }
-            if computed["eps_ttm"] and computed["bvps"] and computed["eps_ttm"] > 0 and computed["bvps"] > 0:
-                computed["graham_number"] = round(math.sqrt(22.5 * computed["eps_ttm"] * computed["bvps"]), 2)
-
-            quarters.append({
-                "symbol": symbol.upper(),
-                "fy": fy,
-                "quarter": q,
-                "quarter_label": f"Q{q} {short_fy}",
-                "parsed_at": datetime.now().isoformat(),
-                "raw": raw,
-                "raw_keys_order": ordered_keys,
-                "computed": computed,
-                "yoy": bs_yoy
-            })
-
-        quarters.sort(key=quarterly_db._sort_key)
-
-        snapshot = {}
-        if quarters:
-            latest = quarters[-1]
-            c = latest["computed"]
-            snapshot = {
-                "reported_quarter": f"{latest['fy']}-Q{latest['quarter']}",
-                "fiscal_year": latest["fy"],
-                "quarter": latest["quarter"],
-                "ltp_at_capture": _num(funda.get("ltp")),
-                "pe_ratio": _num(funda.get("pe_ratio")),
-                "pb_ratio": _num(funda.get("pb_ratio")),
-                "eps_ttm": c.get("eps_ttm"),
-                "book_value": c.get("bvps"),
-                "roe": c.get("roe_ttm"),
-                "roa": c.get("roa_ttm"),
-                "graham_number": c.get("graham_number"),
-                "shares_outstanding": _num(master.get("shares_outstnading")),
-                "week52_high": _num(master.get("_52_weeks_hi")),
-                "week52_low": _num(master.get("_52_weeks_lo")),
-                "captured_at": datetime.now().strftime("%Y-%m-%d"),
-            }
-
-        return quarters, snapshot
-
+            fin_data, ordered_keys, bs_yoy = _parse_nepsealpha_financials_table(parsed_table)
+        return parse_nepsealpha_props(symbol, props, fin_data=fin_data, ordered_keys=ordered_keys, bs_yoy=bs_yoy)
     except Exception as e:
-        print(f"  [{symbol}] NepseAlpha fallback error: {e}")
+        print(f"  [{symbol}] NepseAlpha fetch error: {e}")
         return [], {}
+    finally:
+        if own_client:
+            client.close()
+
+
+def fallback_nepsealpha_fetch(symbol: str, na_client=None) -> tuple:
+    """Fallback fetch via NepseAlpha direct client if HamroShare lacks historical tables."""
+    print(f"  [{symbol}] Falling back to NepseAlpha direct fetch...")
+    return fetch_nepsealpha_data(symbol, na_client=na_client, include_financials=True)
 
 
 def upsert_archive_snapshot(symbol: str, company_name: str, sector: str, snapshot: dict):
@@ -638,8 +750,10 @@ def merge_fundamentals_json(symbol: str, meta: dict, snapshot: dict):
         json.dump(data, f, indent=2, ensure_ascii=False)
 
 
-def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False, max_age_days: int = 7) -> bool:
-    """Harvest one symbol using HamroShare primary and NepseAlpha fallback."""
+def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False,
+                   max_age_days: int = 7, na_client=None, enrich_nepsealpha: bool = True,
+                   enrich_sharesansar: bool = True) -> bool:
+    """Harvest one symbol using HamroShare primary + NepseAlpha TTM enrichment/fallback."""
     symbol = symbol_meta["symbol"].upper()
     comp_name = symbol_meta.get("name") or symbol
     sec = symbol_meta.get("sector") or "Others"
@@ -655,7 +769,7 @@ def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False,
         except Exception:
             pass
 
-    # 1. Primary Fetch: HamroShare RSC
+    # 1. Primary Fetch: HamroShare RSC (deep 18-27Q raw balance sheet + bank safety metrics)
     quarters, snapshot = [], {}
     try:
         url = f"https://hamroshare.com.np/company/{symbol}"
@@ -665,9 +779,20 @@ def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False,
     except Exception as e:
         print(f"  [{symbol}] HamroShare fetch error: {e}")
 
-    # 2. Fallback Fetch: NepseAlpha
+    # 2. NepseAlpha Enrichment / Fallback (8Q TTM ratios, PE/PB/PS, ROA, Net Margin, YoY)
+    na_quarters, na_snapshot = [], {}
     if not quarters:
-        quarters, snapshot = fallback_nepsealpha_fetch(symbol)
+        quarters, snapshot = fallback_nepsealpha_fetch(symbol, na_client=na_client)
+    elif enrich_nepsealpha and HAVE_NEPSEALPHA:
+        na_quarters, na_snapshot = fetch_nepsealpha_data(symbol, na_client=na_client, include_financials=False)
+        if na_quarters:
+            hs_keys = {(q["fy"], q["quarter"]) for q in quarters}
+            # If NepseAlpha has a newer quarter missing from HamroShare, also pull financials-menu raw rows
+            if any((nq["fy"], nq["quarter"]) not in hs_keys and quarterly_db._sort_key(nq) > quarterly_db._sort_key(quarters[-1]) for nq in na_quarters):
+                na_quarters, na_snapshot = fetch_nepsealpha_data(symbol, na_client=na_client, include_financials=True)
+            for k, v in na_snapshot.items():
+                if v is not None and (snapshot.get(k) is None or k in ("roa", "net_margin_ttm", "net_profit_ttm", "revenue_ttm")):
+                    snapshot[k] = v
 
     if not quarters:
         print(f"  [{symbol}] No quarterly data available from HamroShare or NepseAlpha.")
@@ -681,22 +806,36 @@ def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False,
 
     # 3. Non-destructive Ingestion
     upsert_quarters(symbol, quarters, company_name=comp_name, sector=sec)
+    if na_quarters:
+        upsert_quarters(symbol, na_quarters, company_name=comp_name, sector=sec)
     # The source sometimes serves bank ratios without the decimal point (CAR 11.12 as 1112);
     # the upsert above writes them back, so repair the file after every harvest.
     pct_changes = fix_quarterly_percents.fix_file(quarterly_db._db_path(symbol))
     if pct_changes:
         print(f"  [{symbol}] Divided {sum(len(c['raw']) for c in pct_changes)} ratio value(s) stored x100 by 100.")
+    # Best-effort ShareSansar NFRS enrichment (Depreciation, Finance Cost, Trade Receivables, etc.)
+    if enrich_sharesansar and HAVE_SHARESANSAR:
+        try:
+            enrich_sharesansar_quarterly.enrich_symbol(symbol, compute=False)
+        except Exception as ss_err:
+            print(f"  [{symbol}] ShareSansar enrichment skipped: {ss_err}")
+    # Populate derived ratios (DuPont, earnings yield, PEG, interest coverage, fixed asset turnover, etc.)
+    compute_derived_metrics.calculate_derived_metrics([symbol])
     upsert_archive_snapshot(symbol, comp_name, sec, snapshot)
     symbol_meta["sector"] = sec
     symbol_meta["name"] = comp_name
     merge_fundamentals_json(symbol, symbol_meta, snapshot)
 
-    print(f"  [{symbol}] Successfully synced {len(quarters)} quarters (latest: {quarters[-1]['quarter_label']}).")
+    latest_q = (na_quarters or quarters)[-1]
+    print(f"  [{symbol}] Successfully synced {len(quarters)} quarters"
+          f"{f' + {len(na_quarters)} NepseAlpha ratio quarters' if na_quarters else ''} "
+          f"(latest: {latest_q['quarter_label']}).")
     return True
 
 
 def run_harvest(symbols: list | None = None, limit: int | None = None,
-                resume: bool = False, force: bool = False, max_age_days: int = 7) -> dict:
+                resume: bool = False, force: bool = False, max_age_days: int = 7,
+                enrich_nepsealpha: bool = True, enrich_sharesansar: bool = True) -> dict:
     """Run full or targeted harvest with checkpointing."""
     status = load_sync_status()
     status["status"] = "running"
@@ -705,63 +844,76 @@ def run_harvest(symbols: list | None = None, limit: int | None = None,
     failures = []
     success_count = 0
 
-    with httpx.Client(timeout=15.0, follow_redirects=True) as client:
-        # Determine universe
-        if symbols:
-            universe = [lookup_company_meta(s) for s in symbols]
-        else:
-            universe = get_market_universe(client)
-            # Prioritize active portfolio holdings at the front of the universe
-            try:
-                portfolio_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "db", "portfolio.json")
-                if os.path.exists(portfolio_file):
-                    with open(portfolio_file, "r", encoding="utf-8") as pf:
-                        p_data = json.load(pf)
-                    port_syms = {h["symbol"].upper() for h in p_data.get("holdings", []) if h.get("symbol")}
-                    port_items = [u for u in universe if u["symbol"].upper() in port_syms]
-                    other_items = [u for u in universe if u["symbol"].upper() not in port_syms]
-                    universe = port_items + other_items
-            except Exception:
-                pass
+    na_client = make_na_client() if (enrich_nepsealpha and HAVE_NEPSEALPHA) else None
+    try:
+        with httpx.Client(timeout=15.0, follow_redirects=True) as client:
+            # Determine universe
+            if symbols:
+                universe = [lookup_company_meta(s) for s in symbols]
+            else:
+                universe = get_market_universe(client)
+                # Prioritize active portfolio holdings at the front of the universe
+                try:
+                    portfolio_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "db", "portfolio.json")
+                    if os.path.exists(portfolio_file):
+                        with open(portfolio_file, "r", encoding="utf-8") as pf:
+                            p_data = json.load(pf)
+                        port_syms = {h["symbol"].upper() for h in p_data.get("holdings", []) if h.get("symbol")}
+                        port_items = [u for u in universe if u["symbol"].upper() in port_syms]
+                        other_items = [u for u in universe if u["symbol"].upper() not in port_syms]
+                        universe = port_items + other_items
+                except Exception:
+                    pass
 
-        if limit and limit > 0:
-            universe = universe[:limit]
+            if limit and limit > 0:
+                universe = universe[:limit]
 
-        status["total"] = len(universe)
-        save_sync_status(status)
+            status["total"] = len(universe)
+            save_sync_status(status)
 
-        # Check existing progress if resume
-        start_idx = 0
-        if resume and status.get("current_symbol"):
-            curr = status["current_symbol"]
-            for idx, item in enumerate(universe):
-                if item["symbol"] == curr:
-                    start_idx = idx
-                    break
+            # Check existing progress if resume
+            start_idx = 0
+            if resume and status.get("current_symbol"):
+                curr = status["current_symbol"]
+                for idx, item in enumerate(universe):
+                    if item["symbol"] == curr:
+                        start_idx = idx
+                        break
 
-        print(f"[harvest] Starting sync for {len(universe)} symbols (from index {start_idx})...")
-        for i in range(start_idx, len(universe)):
-            item = universe[i]
-            sym = item["symbol"]
-            status["current_symbol"] = sym
-            status["synced"] = i
+            print(f"[harvest] Starting sync for {len(universe)} symbols (from index {start_idx})...")
+            for i in range(start_idx, len(universe)):
+                item = universe[i]
+                sym = item["symbol"]
+                status["current_symbol"] = sym
+                status["synced"] = i
 
-            # Periodic status save
-            if i % 5 == 0:
-                save_sync_status(status)
+                # Periodic status save
+                if i % 5 == 0:
+                    save_sync_status(status)
 
-            try:
-                ok = harvest_symbol(client, item, force=force, max_age_days=max_age_days)
-                if ok:
-                    success_count += 1
-                else:
+                try:
+                    ok = harvest_symbol(
+                        client,
+                        item,
+                        force=force,
+                        max_age_days=max_age_days,
+                        na_client=na_client,
+                        enrich_nepsealpha=enrich_nepsealpha,
+                        enrich_sharesansar=enrich_sharesansar,
+                    )
+                    if ok:
+                        success_count += 1
+                    else:
+                        failures.append(sym)
+                except Exception as e:
+                    print(f"  [{sym}] Harvest exception: {e}")
+                    traceback.print_exc()
                     failures.append(sym)
-            except Exception as e:
-                print(f"  [{sym}] Harvest exception: {e}")
-                traceback.print_exc()
-                failures.append(sym)
 
-            time.sleep(0.3)  # Polite delay
+                time.sleep(0.5 if enrich_nepsealpha else 0.3)  # Polite delay
+    finally:
+        if na_client is not None:
+            na_client.close()
 
     status["status"] = "idle"
     status["last_sync"] = datetime.now().isoformat()
@@ -798,6 +950,8 @@ def main():
     parser.add_argument("--resume", action="store_true", help="Resume from last checkpoint")
     parser.add_argument("--force", action="store_true", help="Force refresh even if recently fetched")
     parser.add_argument("--max-age-days", type=int, default=7, help="Max age in days before re-harvesting")
+    parser.add_argument("--skip-nepsealpha", action="store_true", help="Skip NepseAlpha ratio enrichment (HamroShare only)")
+    parser.add_argument("--skip-sharesansar", action="store_true", help="Skip ShareSansar NFRS enrichment")
     args = parser.parse_args()
 
     symbols = [s.upper() for s in args.symbols] if args.symbols else None
@@ -806,7 +960,9 @@ def main():
         limit=args.limit,
         resume=args.resume,
         force=args.force,
-        max_age_days=args.max_age_days
+        max_age_days=args.max_age_days,
+        enrich_nepsealpha=not args.skip_nepsealpha,
+        enrich_sharesansar=not args.skip_sharesansar,
     )
 
 

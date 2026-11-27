@@ -86,6 +86,29 @@
       "trade_volume": 4993,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 526.9,
+      "pe_ratio": -44.61,
+      "pb_ratio": 2.36,
+      "eps_ttm": -16.88,
+      "book_value": 223.26,
+      "roe": -7.56,
+      "roa": 2.05,
+      "graham_number": 214.74,
+      "net_profit_ttm": 254497170.0,
+      "revenue_ttm": 3346165630.0,
+      "shares_outstanding": 27722783.0,
+      "week52_high": 681.0,
+      "week52_low": 510.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "Neco Insurance Limited",
+      "net_margin_ttm": 7.61
     }
   ],
   "sector": "Non-Life Insurance"

@@ -86,6 +86,29 @@
       "trade_volume": 40897,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 370.0,
+      "pe_ratio": 63.25,
+      "pb_ratio": 3.5,
+      "eps_ttm": 5.85,
+      "book_value": 105.85,
+      "roe": 5.53,
+      "roa": 3.41,
+      "graham_number": 118.04,
+      "net_profit_ttm": 29048270.0,
+      "revenue_ttm": 59191700.0,
+      "shares_outstanding": 7500000.0,
+      "week52_high": 560.0,
+      "week52_low": 346.9,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Union Hydropower Limited",
+      "net_margin_ttm": 49.07
     }
   ],
   "sector": "Hydropower"

@@ -1,6 +1,6 @@
 {
   "symbol": "MAKAR",
-  "full_name": "Makar Jitumaya Suri Hydropower Limited",
+  "full_name": "Makar Jitumaya Suri Hydropower Ltd ",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -91,23 +91,24 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": null,
-      "pe_ratio": 13.72,
-      "pb_ratio": 3.77,
+      "ltp_at_capture": 459.8,
+      "pe_ratio": 13.65,
+      "pb_ratio": 3.75,
       "eps_ttm": 33.68,
       "book_value": 122.59,
       "roe": 27.48,
-      "roa": null,
+      "roa": 4.2,
       "graham_number": 304.79,
-      "net_profit_ttm": 64000310.0,
-      "revenue_ttm": 128966850.0,
+      "net_profit_ttm": 114157020.0,
+      "revenue_ttm": 393302180.0,
       "shares_outstanding": 7600000.0,
-      "week52_high": null,
-      "week52_low": null,
+      "week52_high": 582.9,
+      "week52_low": 390.2,
       "trade_turnover": null,
-      "captured_at": "2026-11-14",
+      "captured_at": "2026-11-25",
       "sector": "Hydropower",
-      "name": "Makar Jitumaya Suri Hydropower Ltd "
+      "name": "Makar Jitumaya Suri Hydropower Ltd ",
+      "net_margin_ttm": 29.03
     }
   ],
   "sector": "Hydropower"

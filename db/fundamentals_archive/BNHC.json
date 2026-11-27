@@ -86,6 +86,29 @@
       "trade_volume": 23725,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 265.0,
+      "pe_ratio": -26.19,
+      "pb_ratio": 2.72,
+      "eps_ttm": -10.12,
+      "book_value": 97.29,
+      "roe": -10.41,
+      "roa": -1.14,
+      "graham_number": null,
+      "net_profit_ttm": -15814350.0,
+      "revenue_ttm": 146652270.0,
+      "shares_outstanding": 8000000.0,
+      "week52_high": 380.0,
+      "week52_low": 252.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Buddha bhumi nepal hydro power company limited",
+      "net_margin_ttm": -10.78
     }
   ],
   "sector": "Hydropower"

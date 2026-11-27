@@ -86,6 +86,29 @@
       "trade_volume": 67788,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1345.9,
+      "pe_ratio": 57.38,
+      "pb_ratio": 9.07,
+      "eps_ttm": 23.32,
+      "book_value": 147.49,
+      "roe": 15.81,
+      "roa": 23.75,
+      "graham_number": 278.19,
+      "net_profit_ttm": 1331055660.0,
+      "revenue_ttm": 8800867370.0,
+      "shares_outstanding": 36880821.75,
+      "week52_high": 1362.0,
+      "week52_low": 1132.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-27",
+      "sector": "Manufacturing",
+      "name": "Himalayan Distillery Limited",
+      "net_margin_ttm": 15.12
     }
   ],
   "sector": "Manufacturing"

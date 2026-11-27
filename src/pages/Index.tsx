@@ -156,6 +156,10 @@ const Index = () => {
 
           {/* 2. What do I own? */}
           <Section id="holdings-overview" question={t("home.qHoldings")}>
+            <section id="holdings" className="space-y-2">
+              <SectionHeading title={t("home.holdingsTitle")} route="/" section="holdings" />
+              <HoldingsTable holdings={holdings} dividendFiscalYear={dividendFiscalYear} onDividendFiscalYearChange={setDividendFiscalYear} />
+            </section>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <SectorAllocationChart data={sectorData} loading={initialLoad} />
               <TopHoldingsBars holdings={holdings} loading={initialLoad} />
@@ -191,10 +195,6 @@ const Index = () => {
           {/* Drill-down */}
           <Section id="details" question={t("home.qDetails")} hint={t("home.hintDetails")}>
             <div className="space-y-4">
-              <section id="holdings" className="space-y-2">
-                <SectionHeading title={t("home.holdingsTitle")} route="/" section="holdings" />
-                <HoldingsTable holdings={holdings} dividendFiscalYear={dividendFiscalYear} onDividendFiscalYearChange={setDividendFiscalYear} />
-              </section>
               <section id="sold" className="space-y-2">
                 <SectionHeading title={t("realized.tableTitle")} hint={t("realized.tableHint")} route="/" section="sold" />
                 <SoldSharesTable />

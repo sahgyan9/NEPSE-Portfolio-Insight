@@ -177,72 +177,32 @@ function New-RandomWalk([int]$seed, [int]$steps, [double]$drift, [double]$vol) {
 
 
 # ------------------------------------------------------------------
-# Scene data (computed once)
+# Scene data: Scene 1 computed immediately for instant splash display;
+# Scenes 2-5 initialized lazily after the window is visible.
 # ------------------------------------------------------------------
 
 # 1. Compounding: Rs 1 lakh at 12% for 25 years, simple vs compound
-$c_t = [double[]](0..100 | ForEach-Object { $_ * 0.25 })
-$c_comp = [double[]]($c_t | ForEach-Object { [math]::Pow(1.12, $_) })
-$c_simp = [double[]]($c_t | ForEach-Object { 1 + 0.12 * $_ })
+$c_n = 100
+$c_t = New-Object 'double[]' ($c_n + 1)
+$c_comp = New-Object 'double[]' ($c_n + 1)
+$c_simp = New-Object 'double[]' ($c_n + 1)
+for ($i = 0; $i -le $c_n; $i++) {
+    $tVal = $i * 0.25
+    $c_t[$i] = $tVal
+    $c_comp[$i] = [math]::Pow(1.12, $tVal)
+    $c_simp[$i] = 1.0 + 0.12 * $tVal
+}
 $c_ptsComp = Get-Points $c_t $c_comp 0 25 0 18
 $c_ptsSimp = Get-Points $c_t $c_simp 0 25 0 18
 
-# 2. Starting early: Rs 10,000/month at 1%/month, start at 25 vs 35, value at each age (lakh)
 function SIP-Value([double]$months) {
     if ($months -le 0) { return 0.0 }
     return 0.1 * ([math]::Pow(1.01, $months) - 1) / 0.01
 }
-$s_age = [double[]](0..140 | ForEach-Object { 25 + $_ * 0.25 })
-$s_a = [double[]]($s_age | ForEach-Object { SIP-Value (($_ - 25) * 12) })
-$s_b = [double[]]($s_age | ForEach-Object { SIP-Value (($_ - 35) * 12) })
-$s_ptsA = Get-Points $s_age $s_a 25 60 0 700
-$s_ptsB = Get-Points $s_age $s_b 25 60 0 700
 
-# 3. Patience: simulated 15-year monthly price path, log scale, least-squares trend
-$pSeed = if ($sync.PSeed) { [int]$sync.PSeed } else { 11 }
-$p_v = New-RandomWalk $pSeed 180 0.009 0.065
-$p_x = [double[]](0..180 | ForEach-Object { $_ / 12.0 })
-$p_log = [double[]]($p_v | ForEach-Object { [math]::Log($_) })
-$p_mx = 90.0; $p_my = ($p_log | Measure-Object -Average).Average
-$p_sxy = 0.0; $p_sxx = 0.0
-for ($i = 0; $i -le 180; $i++) { $p_sxy += ($i - $p_mx) * ($p_log[$i] - $p_my); $p_sxx += ($i - $p_mx) * ($i - $p_mx) }
-$p_b = $p_sxy / $p_sxx; $p_a = $p_my - $p_b * $p_mx
-$p_trend = [double[]](0..180 | ForEach-Object { $p_a + $p_b * $_ })
-$p_lo = [math]::Min(($p_log | Measure-Object -Minimum).Minimum, $p_trend[0])
-$p_hi = [math]::Max(($p_log | Measure-Object -Maximum).Maximum, $p_trend[180])
-$p_pad = ($p_hi - $p_lo) * 0.06
-$p_pts = Get-Points $p_x $p_log 0 15 ($p_lo - $p_pad) ($p_hi + $p_pad)
-$p_ptsTrend = Get-Points $p_x $p_trend 0 15 ($p_lo - $p_pad) ($p_hi + $p_pad)
-
-# 4. Rule of 72: value of Rs 1 lakh at 12% every 6 years
-$r_years = @(0, 6, 12, 18, 24)
-$r_vals = [double[]]($r_years | ForEach-Object { [math]::Pow(1.12, $_) })
-
-# 5. Diversification: six independent simulated stocks and their equal-weight basket
-# Plotted on a log scale so one runaway stock does not flatten the rest.
-$dSeed = if ($sync.DSeed) { [int]$sync.DSeed } else { 21 }
-$d_n = 120
-$d_paths = @()
-for ($k = 0; $k -lt 6; $k++) { $d_paths += , (New-RandomWalk ($dSeed + $k * 17) $d_n 0.008 0.085) }
-$d_basket = New-Object 'double[]' ($d_n + 1)
-for ($i = 0; $i -le $d_n; $i++) {
-    $s = 0.0; foreach ($pth in $d_paths) { $s += $pth[$i] }
-    $d_basket[$i] = $s / $d_paths.Count
-}
-$d_logs = @(); foreach ($pth in $d_paths) { $d_logs += , [double[]]($pth | ForEach-Object { [math]::Log($_) }) }
-$d_logBasket = [double[]]($d_basket | ForEach-Object { [math]::Log($_) })
-$d_all = @(); foreach ($l in $d_logs) { $d_all += $l }
-$d_lo = ($d_all | Measure-Object -Minimum).Minimum
-$d_hi = ($d_all | Measure-Object -Maximum).Maximum
-$d_pad = ($d_hi - $d_lo) * 0.05
-$d_x = [double[]](0..$d_n | ForEach-Object { $_ / 12.0 })
-$d_pts = @(); foreach ($l in $d_logs) { $d_pts += , (Get-Points $d_x $l 0 10 ($d_lo - $d_pad) ($d_hi + $d_pad)) }
-$d_ptsBasket = Get-Points $d_x $d_logBasket 0 10 ($d_lo - $d_pad) ($d_hi + $d_pad)
-
-# ------------------------------------------------------------------
-# Scenes: Kicker, Headline, Caption, Draw { param($g, $p) } with p = draw progress 0..1
-# ------------------------------------------------------------------
-$Scenes = @(
+$TOTAL_SCENES = 5
+$script:DeferredInitialized = $false
+$script:Scenes = @(
     @{
         Kicker   = 'COMPOUNDING'
         Headline = 'Rs 1 lakh at 12% a year for 25 years'
@@ -263,87 +223,176 @@ $Scenes = @(
                 @{ Pt = $a[-1]; Value = (Format-Lakh (1 + 0.12 * $t)); Tag = 'simple interest'; Brush = $Br.Text }
             )
         }
-    },
-    @{
-        Kicker   = 'START EARLY'
-        Headline = 'Rs 10,000 a month at 12%: starting at age 25 vs. 35'
-        Caption  = 'Rs 42 lakh paid in vs. Rs 30 lakh, yet the early start ends with over 3x the money.'
-        Draw     = {
-            param($g, $p)
-            Draw-Grid $g
-            Draw-XLabels $g 25 60 @(25, 30, 35, 40, 45, 50, 55, 60) 'age'
-            $a = Get-Prefix $s_ptsA $p
-            $b = Get-Prefix $s_ptsB $p
-            Draw-Line $g $Pn.Second $b
-            Draw-Line $g $Pn.Primary $a
-            $age = 25 + 35 * (Clamp01 $p)
-            Draw-Dot $g $Br.Second $b[-1]
-            Draw-Dot $g $Br.Primary $a[-1]
-            Draw-TipLabels $g @(
-                @{ Pt = $a[-1]; Value = (Format-Lakh (SIP-Value (($age - 25) * 12))); Tag = 'from age 25'; Brush = $Br.Primary },
-                @{ Pt = $b[-1]; Value = (Format-Lakh (SIP-Value (($age - 35) * 12))); Tag = 'from age 35'; Brush = $Br.Text }
-            )
-        }
-    },
-    @{
-        Kicker   = 'PATIENCE'
-        Headline = 'A simulated 15-year price path, month by month'
-        Caption  = 'Single months can drop sharply. Over long holding periods the trend outweighs the noise.'
-        Draw     = {
-            param($g, $p)
-            Draw-Grid $g
-            Draw-XLabels $g 0 15 @(0, 3, 6, 9, 12, 15) 'yrs'
-            $trendP = Clamp01 (($p - 0.55) / 0.45)
-            if ($trendP -gt 0) { Draw-Line $g $Pn.Trend (Get-Prefix $p_ptsTrend $trendP) }
-            $a = Get-Prefix $p_pts $p
-            Draw-Line $g $Pn.Primary $a
-            $idx = [int][math]::Floor((Clamp01 $p) * 180)
-            $chg = ($p_v[$idx] / $p_v[0] - 1) * 100
-            Draw-Dot $g $Br.Primary $a[-1]
-            Draw-TipLabels $g @(@{ Pt = $a[-1]; Value = ('{0:+0;-0}%' -f $chg); Tag = 'since start'; Brush = $Br.Primary })
-        }
-    },
-    @{
-        Kicker   = 'RULE OF 72'
-        Headline = 'At 12% a year, money roughly doubles every 6 years'
-        Caption  = 'Divide 72 by the yearly return to estimate the doubling time: 72 / 12 = 6 years.'
-        Draw     = {
-            param($g, $p)
-            Draw-Grid $g
-            $fmt = New-Object System.Drawing.StringFormat
-            $fmt.Alignment = [System.Drawing.StringAlignment]::Center
-            $slot = ($PR - $PL) / $r_years.Count
-            $bw = 46
-            for ($i = 0; $i -lt $r_years.Count; $i++) {
-                $local = Ease (($p - $i * 0.14) / 0.32)
-                $cx = $PL + $slot * ($i + 0.5)
-                $h = $r_vals[$i] / 17.0 * ($PB - $PT) * $local
-                if ($h -gt 0.5) {
-                    $g.FillRectangle($Br.Primary, [single]($cx - $bw / 2), [single]($PB - $h), [single]$bw, [single]$h)
-                }
-                if ($local -gt 0.02) {
-                    $g.DrawString(('{0:0.0} lakh' -f ($r_vals[$i] * $local)), $Fnt.Value, $Br.Text, [single]$cx, [single]($PB - $h - 18), $fmt)
-                }
-                $g.DrawString("Year $($r_years[$i])", $Fnt.Axis, $Br.Muted, [single]$cx, [single]($PB + 4), $fmt)
-            }
-        }
-    },
-    @{
-        Kicker   = 'DIVERSIFICATION'
-        Headline = 'Six simulated stocks vs. an equal-weight basket of all six'
-        Caption  = 'Each stock swings on its own news. Holding all six together smooths the ride.'
-        Draw     = {
-            param($g, $p)
-            Draw-Grid $g
-            Draw-XLabels $g 0 10 @(0, 2, 4, 6, 8, 10) 'yrs'
-            foreach ($pts in $d_pts) { Draw-Line $g $Pn.Thin (Get-Prefix $pts $p) }
-            $a = Get-Prefix $d_ptsBasket $p
-            Draw-Line $g $Pn.Primary $a
-            Draw-Dot $g $Br.Primary $a[-1]
-            Draw-TipLabels $g @(@{ Pt = $a[-1]; Value = 'Basket'; Tag = 'equal weight'; Brush = $Br.Primary })
-        }
     }
 )
+
+function Initialize-DeferredScenes {
+    if ($script:DeferredInitialized) { return }
+    $script:DeferredInitialized = $true
+
+    # 2. Starting early: Rs 10,000/month at 1%/month, start at 25 vs 35, value at each age (lakh)
+    $s_n = 140
+    $s_age = New-Object 'double[]' ($s_n + 1)
+    $s_a = New-Object 'double[]' ($s_n + 1)
+    $s_b = New-Object 'double[]' ($s_n + 1)
+    for ($i = 0; $i -le $s_n; $i++) {
+        $age = 25.0 + $i * 0.25
+        $s_age[$i] = $age
+        $s_a[$i] = SIP-Value (($age - 25.0) * 12.0)
+        $s_b[$i] = SIP-Value (($age - 35.0) * 12.0)
+    }
+    $script:s_ptsA = Get-Points $s_age $s_a 25 60 0 700
+    $script:s_ptsB = Get-Points $s_age $s_b 25 60 0 700
+
+    # 3. Patience: simulated 15-year monthly price path, log scale, least-squares trend
+    $pSeed = if ($sync.PSeed) { [int]$sync.PSeed } else { 11 }
+    $script:p_v = New-RandomWalk $pSeed 180 0.009 0.065
+    $p_x = New-Object 'double[]' 181
+    $p_log = New-Object 'double[]' 181
+    $p_sum = 0.0
+    for ($i = 0; $i -le 180; $i++) {
+        $p_x[$i] = $i / 12.0
+        $lv = [math]::Log($script:p_v[$i])
+        $p_log[$i] = $lv
+        $p_sum += $lv
+    }
+    $p_mx = 90.0; $p_my = $p_sum / 181.0
+    $p_sxy = 0.0; $p_sxx = 0.0
+    for ($i = 0; $i -le 180; $i++) { $p_sxy += ($i - $p_mx) * ($p_log[$i] - $p_my); $p_sxx += ($i - $p_mx) * ($i - $p_mx) }
+    $p_b = $p_sxy / $p_sxx; $p_a = $p_my - $p_b * $p_mx
+    $p_trend = New-Object 'double[]' 181
+    $p_lo = [double]::PositiveInfinity; $p_hi = [double]::NegativeInfinity
+    for ($i = 0; $i -le 180; $i++) {
+        $tv = $p_a + $p_b * $i
+        $p_trend[$i] = $tv
+        if ($p_log[$i] -lt $p_lo) { $p_lo = $p_log[$i] }
+        if ($p_log[$i] -gt $p_hi) { $p_hi = $p_log[$i] }
+        if ($tv -lt $p_lo) { $p_lo = $tv }
+        if ($tv -gt $p_hi) { $p_hi = $tv }
+    }
+    $p_pad = ($p_hi - $p_lo) * 0.06
+    $script:p_pts = Get-Points $p_x $p_log 0 15 ($p_lo - $p_pad) ($p_hi + $p_pad)
+    $script:p_ptsTrend = Get-Points $p_x $p_trend 0 15 ($p_lo - $p_pad) ($p_hi + $p_pad)
+
+    # 4. Rule of 72: value of Rs 1 lakh at 12% every 6 years
+    $script:r_years = @(0, 6, 12, 18, 24)
+    $script:r_vals = New-Object 'double[]' $script:r_years.Count
+    for ($i = 0; $i -lt $script:r_years.Count; $i++) {
+        $script:r_vals[$i] = [math]::Pow(1.12, $script:r_years[$i])
+    }
+
+    # 5. Diversification: six independent simulated stocks and their equal-weight basket
+    $dSeed = if ($sync.DSeed) { [int]$sync.DSeed } else { 21 }
+    $d_n = 120
+    $d_paths = @()
+    for ($k = 0; $k -lt 6; $k++) { $d_paths += , (New-RandomWalk ($dSeed + $k * 17) $d_n 0.008 0.085) }
+    $d_logs = @()
+    for ($k = 0; $k -lt 6; $k++) { $d_logs += , (New-Object 'double[]' ($d_n + 1)) }
+    $d_logBasket = New-Object 'double[]' ($d_n + 1)
+    $d_lo = [double]::PositiveInfinity; $d_hi = [double]::NegativeInfinity
+    $d_x = New-Object 'double[]' ($d_n + 1)
+    for ($i = 0; $i -le $d_n; $i++) {
+        $d_x[$i] = $i / 12.0
+        $s = 0.0
+        for ($k = 0; $k -lt 6; $k++) {
+            $val = $d_paths[$k][$i]
+            $s += $val
+            $lv = [math]::Log($val)
+            $d_logs[$k][$i] = $lv
+            if ($lv -lt $d_lo) { $d_lo = $lv }
+            if ($lv -gt $d_hi) { $d_hi = $lv }
+        }
+        $d_logBasket[$i] = [math]::Log($s / 6.0)
+    }
+    $d_pad = ($d_hi - $d_lo) * 0.05
+    $script:d_pts = @()
+    for ($k = 0; $k -lt 6; $k++) {
+        $script:d_pts += , (Get-Points $d_x $d_logs[$k] 0 10 ($d_lo - $d_pad) ($d_hi + $d_pad))
+    }
+    $script:d_ptsBasket = Get-Points $d_x $d_logBasket 0 10 ($d_lo - $d_pad) ($d_hi + $d_pad)
+
+    $script:Scenes += @(
+        @{
+            Kicker   = 'START EARLY'
+            Headline = 'Rs 10,000 a month at 12%: starting at age 25 vs. 35'
+            Caption  = 'Rs 42 lakh paid in vs. Rs 30 lakh, yet the early start ends with over 3x the money.'
+            Draw     = {
+                param($g, $p)
+                Draw-Grid $g
+                Draw-XLabels $g 25 60 @(25, 30, 35, 40, 45, 50, 55, 60) 'age'
+                $a = Get-Prefix $script:s_ptsA $p
+                $b = Get-Prefix $script:s_ptsB $p
+                Draw-Line $g $Pn.Second $b
+                Draw-Line $g $Pn.Primary $a
+                $age = 25 + 35 * (Clamp01 $p)
+                Draw-Dot $g $Br.Second $b[-1]
+                Draw-Dot $g $Br.Primary $a[-1]
+                Draw-TipLabels $g @(
+                    @{ Pt = $a[-1]; Value = (Format-Lakh (SIP-Value (($age - 25) * 12))); Tag = 'from age 25'; Brush = $Br.Primary },
+                    @{ Pt = $b[-1]; Value = (Format-Lakh (SIP-Value (($age - 35) * 12))); Tag = 'from age 35'; Brush = $Br.Text }
+                )
+            }
+        },
+        @{
+            Kicker   = 'PATIENCE'
+            Headline = 'A simulated 15-year price path, month by month'
+            Caption  = 'Single months can drop sharply. Over long holding periods the trend outweighs the noise.'
+            Draw     = {
+                param($g, $p)
+                Draw-Grid $g
+                Draw-XLabels $g 0 15 @(0, 3, 6, 9, 12, 15) 'yrs'
+                $trendP = Clamp01 (($p - 0.55) / 0.45)
+                if ($trendP -gt 0) { Draw-Line $g $Pn.Trend (Get-Prefix $script:p_ptsTrend $trendP) }
+                $a = Get-Prefix $script:p_pts $p
+                Draw-Line $g $Pn.Primary $a
+                $idx = [int][math]::Floor((Clamp01 $p) * 180)
+                $chg = ($script:p_v[$idx] / $script:p_v[0] - 1) * 100
+                Draw-Dot $g $Br.Primary $a[-1]
+                Draw-TipLabels $g @(@{ Pt = $a[-1]; Value = ('{0:+0;-0}%' -f $chg); Tag = 'since start'; Brush = $Br.Primary })
+            }
+        },
+        @{
+            Kicker   = 'RULE OF 72'
+            Headline = 'At 12% a year, money roughly doubles every 6 years'
+            Caption  = 'Divide 72 by the yearly return to estimate the doubling time: 72 / 12 = 6 years.'
+            Draw     = {
+                param($g, $p)
+                Draw-Grid $g
+                $fmt = New-Object System.Drawing.StringFormat
+                $fmt.Alignment = [System.Drawing.StringAlignment]::Center
+                $slot = ($PR - $PL) / $script:r_years.Count
+                $bw = 46
+                for ($i = 0; $i -lt $script:r_years.Count; $i++) {
+                    $local = Ease (($p - $i * 0.14) / 0.32)
+                    $cx = $PL + $slot * ($i + 0.5)
+                    $h = $script:r_vals[$i] / 17.0 * ($PB - $PT) * $local
+                    if ($h -gt 0.5) {
+                        $g.FillRectangle($Br.Primary, [single]($cx - $bw / 2), [single]($PB - $h), [single]$bw, [single]$h)
+                    }
+                    if ($local -gt 0.02) {
+                        $g.DrawString(('{0:0.0} lakh' -f ($script:r_vals[$i] * $local)), $Fnt.Value, $Br.Text, [single]$cx, [single]($PB - $h - 18), $fmt)
+                    }
+                    $g.DrawString("Year $($script:r_years[$i])", $Fnt.Axis, $Br.Muted, [single]$cx, [single]($PB + 4), $fmt)
+                }
+            }
+        },
+        @{
+            Kicker   = 'DIVERSIFICATION'
+            Headline = 'Six simulated stocks vs. an equal-weight basket of all six'
+            Caption  = 'Each stock swings on its own news. Holding all six together smooths the ride.'
+            Draw     = {
+                param($g, $p)
+                Draw-Grid $g
+                Draw-XLabels $g 0 10 @(0, 2, 4, 6, 8, 10) 'yrs'
+                foreach ($pts in $script:d_pts) { Draw-Line $g $Pn.Thin (Get-Prefix $pts $p) }
+                $a = Get-Prefix $script:d_ptsBasket $p
+                Draw-Line $g $Pn.Primary $a
+                Draw-Dot $g $Br.Primary $a[-1]
+                Draw-TipLabels $g @(@{ Pt = $a[-1]; Value = 'Basket'; Tag = 'equal weight'; Brush = $Br.Primary })
+            }
+        }
+    )
+}
 
 $SCENE_LEN = 4.6     # seconds per scene
 $DRAW_LEN = 2.9      # seconds for the line to draw in
@@ -400,9 +449,9 @@ function Render-Frame([double]$t, [double]$progress, [string]$status) {
     Draw-MinimizeButton $g ([bool]($State -and $State.Hover))
 
     # Scene
-    $idx = [int]([math]::Floor($t / $SCENE_LEN)) % $Scenes.Count
+    $idx = [int]([math]::Floor($t / $SCENE_LEN)) % $script:Scenes.Count
     $local = $t - [math]::Floor($t / $SCENE_LEN) * $SCENE_LEN
-    $scene = $Scenes[$idx]
+    $scene = $script:Scenes[$idx]
     $g.DrawString($scene.Kicker, $Fnt.Kicker, $Br.Primary, $LEFT, 80)
     $g.DrawString($scene.Headline, $Fnt.Headline, $Br.Text, $LEFT - 1, 96)
     & $scene.Draw $g (Ease (($local - 0.15) / $DRAW_LEN))
@@ -417,8 +466,8 @@ function Render-Frame([double]$t, [double]$progress, [string]$status) {
     }
 
     # Scene position dots
-    for ($i = 0; $i -lt $Scenes.Count; $i++) {
-        $x = $RIGHT - ($Scenes.Count - 1 - $i) * 14 - 6
+    for ($i = 0; $i -lt $TOTAL_SCENES; $i++) {
+        $x = $RIGHT - ($TOTAL_SCENES - 1 - $i) * 14 - 6
         $brush = if ($i -eq $idx) { $Br.Primary } else { $Br.Faint }
         $g.FillEllipse($brush, [single]$x, 83, 6, 6)
     }
@@ -436,6 +485,7 @@ function Render-Frame([double]$t, [double]$progress, [string]$status) {
 # Test mode: render frames to PNG and exit
 # ------------------------------------------------------------------
 if ($sync.RenderTo) {
+    Initialize-DeferredScenes
     $n = 0
     foreach ($t in $sync.RenderTimes) {
         Render-Frame $t $sync.Progress $sync.Status
@@ -473,6 +523,7 @@ $State = @{
     Closing   = $false
     Hover     = $false
     MouseDown = $false
+    TickCount = 0
 }
 
 # A left or right click outside the splash minimizes it to the taskbar (it can
@@ -510,6 +561,10 @@ $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 30
 $timer.add_Tick({
     try {
+        $State.TickCount++
+        if (-not $script:DeferredInitialized -and $State.TickCount -ge 2) {
+            Initialize-DeferredScenes
+        }
         $target = [double]$sync.Progress
         if ($target -gt $State.Shown) { $State.Shown += ($target - $State.Shown) * 0.12 }
         if ($form.WindowState -ne [System.Windows.Forms.FormWindowState]::Minimized -and -not $sync.Close -and (Test-OutsideClick)) {

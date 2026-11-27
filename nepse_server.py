@@ -21,20 +21,24 @@ import httpx
 import os
 import sys
 import json
+import math
 from bs4 import BeautifulSoup
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 import threading
 import time
 import tempfile
 import traceback
 import subprocess
+import uuid
 
 # Add tools directory to sys.path
 tools_dir = os.path.join(os.path.dirname(__file__), "tools")
 if tools_dir not in sys.path:
     sys.path.insert(0, tools_dir)
+
+from scrape_right_shares import extract_tab_issues, parse_right_ratio, strip_html
 
 # Quarterly PDF modules
 try:
@@ -42,8 +46,10 @@ try:
     from quarterly_db import (
         save_quarter, get_all_quarters, get_quarter,
         delete_quarter, list_symbols, get_summary,
-        DuplicateQuarterError, load_symbol_data
+        DuplicateQuarterError, load_symbol_data, save_symbol_data
     )
+    from compute_derived_metrics import calculate_derived_metrics
+    from quarterly_benchmarks import build_quarterly_benchmarks
     QUARTERLY_ENABLED = True
 except ImportError as e:
     print(f"[WARNING] Quarterly PDF module not available: {e}")
@@ -55,7 +61,7 @@ app = Flask(__name__)
 @app.after_request
 def add_cors_headers(response):
     response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept'
     return response
 
@@ -253,21 +259,32 @@ class HamroShareMarketFetcher:
                 return []
 
             text = resp.text
-            issue_matches = re.findall(r'"issues":(\[[^\]]+\])', text)
+            tabs = extract_tab_issues(text)
             all_issues = []
             seen_keys = set()
-            for im in issue_matches:
-                try:
-                    arr = json.loads(im)
-                    for iss in arr:
+            for tab_label, arr in tabs:
+                for iss in arr:
+                    try:
                         comp = iss.get("company", {})
                         cname = comp.get("companyname") if isinstance(comp, dict) else str(comp or "")
                         sym = comp.get("symbol") if isinstance(comp, dict) else ""
-                        cname_clean = re.sub(r'<[^>]+>', '', str(cname)).strip()
-                        sym_clean = re.sub(r'<[^>]+>', '', str(sym)).strip().upper()
-                        
-                        share_type = self._label_issue_tranche(iss)
-                        unique_id = f"{sym_clean}_{iss.get('opening_date')}_{share_type}_{iss.get('total_units')}"
+                        cname_clean = strip_html(cname)
+                        sym_clean = strip_html(sym).upper()
+
+                        if tab_label == "Right Share":
+                            share_type = "Right Share"
+                        else:
+                            share_type = self._label_issue_tranche(iss)
+                            if not share_type or share_type == "Others":
+                                share_type = tab_label
+
+                        ratio_value = (iss.get("ratio_value") or "").strip()
+                        final_date = iss.get("final_date")
+
+                        unique_id = (
+                            f"{sym_clean}_{iss.get('opening_date')}_{final_date}"
+                            f"_{share_type}_{ratio_value}_{iss.get('total_units')}"
+                        )
                         if unique_id in seen_keys:
                             continue
                         seen_keys.add(unique_id)
@@ -276,15 +293,17 @@ class HamroShareMarketFetcher:
                             "symbol": sym_clean or None,
                             "company_name": cname_clean or sym_clean,
                             "share_type": share_type,
+                            "ratio_value": ratio_value,
                             "issue_price": float(iss.get("issue_price") or 100),
                             "total_units": float(iss.get("total_units") or 0),
                             "opening_date": iss.get("opening_date"),
                             "closing_date": iss.get("closing_date"),
-                            "final_date": iss.get("final_date"),
-                            "status": "Upcoming"
+                            "final_date": final_date,
+                            "book_closure_date": final_date if share_type == "Right Share" else None,
+                            "status": "Upcoming",
                         })
-                except Exception:
-                    pass
+                    except Exception:
+                        pass
 
             if all_issues:
                 self._cache[cache_key] = {'data': all_issues, 'timestamp': time.time()}
@@ -680,18 +699,24 @@ class NepseDataFetcher:
     async def get_live_market(self):
         """Get live market stock list (all 345 stocks) from HamroShare + open-ended mutual funds"""
         stocks = {}
-        hs_data = await self._hamro.get_market_data()
-        if hs_data:
+        fund_list = list(OPEN_ENDED_MUTUAL_FUNDS)
+        results = await asyncio.gather(
+            self._hamro.get_market_data(),
+            *(self._open_ended.get_live_stock_entry(sym) for sym in fund_list),
+            return_exceptions=True,
+        )
+
+        hs_data = results[0]
+        if isinstance(hs_data, Exception):
+            print(f"[nepse_server] HamroShare live market error: {hs_data}")
+        elif hs_data:
             stocks = dict(hs_data.get('stocks', {}) or {})
 
-        # Enrich with open-ended mutual funds (e.g., NIBLSF)
-        for fund_sym in OPEN_ENDED_MUTUAL_FUNDS:
-            try:
-                fund_stock = await self._open_ended.get_live_stock_entry(fund_sym)
-                if fund_stock:
-                    stocks[fund_sym] = fund_stock
-            except Exception as e:
-                print(f"[nepse_server] Failed to enrich {fund_sym} into live market: {e}")
+        for fund_sym, fund_res in zip(fund_list, results[1:]):
+            if isinstance(fund_res, Exception):
+                print(f"[nepse_server] Failed to enrich {fund_sym} into live market: {fund_res}")
+            elif fund_res:
+                stocks[fund_sym] = fund_res
 
         return stocks
 
@@ -1287,24 +1312,38 @@ def _is_free_share_txn(txn):
     return "bonus" in source or "dividend-reinvestment" in source or "dividend-units" in source
 
 
-def _shares_held_at(transactions, symbol, as_of_date, fallback_qty):
-    """Replay BUY/SELL transactions to estimate shares held on a past date,
-    since buying more since then shouldn't inflate a historical dividend.
+def _shares_held_at(transactions, symbol, as_of_date, fallback_qty, exclusive=False):
+    """Replay BUY/RIGHT/BONUS/SELL transactions to estimate shares held on a past date,
+    since buying more since then shouldn't inflate a historical dividend/right share.
     Falls back to today's total only when there's no transaction history at
     all for this symbol (e.g. IPO/mutual-fund lots never logged as
     transactions), where today's total already reflects what was always
     held. If the symbol DOES have logged transactions but all of them are
     after as_of_date (bought post-closure), the correct answer is 0 shares
     held then - NOT a fallback to today's total, which would wrongly credit
-    a dividend for shares bought after the book closure."""
-    all_for_symbol = [t for t in transactions if t.get("symbol", "").upper() == symbol]
+    a dividend/right share for shares bought after the book closure.
+
+    When `exclusive=True`, only transactions strictly before `as_of_date`
+    (`date < as_of_date`) are included (used for right-share book closure
+    eligibility, since shares must be held before book closure day)."""
+    symbol_upper = (symbol or "").upper()
+    all_for_symbol = [t for t in transactions if (t.get("symbol") or "").upper() == symbol_upper]
     if not all_for_symbol:
         return fallback_qty
     as_of = (as_of_date or "")[:10]
-    relevant = [t for t in all_for_symbol if (t.get("date", "") or "")[:10] <= as_of]
+    if exclusive:
+        relevant = [t for t in all_for_symbol if (t.get("date", "") or "")[:10] < as_of]
+    else:
+        relevant = [t for t in all_for_symbol if (t.get("date", "") or "")[:10] <= as_of]
     qty = 0.0
     for t in relevant:
-        sign = 1 if t.get("type") == "BUY" else -1
+        t_type = (t.get("type") or "").upper()
+        if t_type in ("BUY", "RIGHT", "BONUS"):
+            sign = 1
+        elif t_type == "SELL":
+            sign = -1
+        else:
+            continue
         qty += sign * float(t.get("quantity", 0))
     return qty
 
@@ -1797,6 +1836,411 @@ def refresh_dividends():
 
 
 # ============================================================================
+# Right Shares API (Manual overrides + HamroShare scraper + portfolio impact)
+# ============================================================================
+
+RIGHT_SHARES_DATA_PATH = os.path.join(os.path.dirname(__file__), "db", "right_shares.json")
+MANUAL_RIGHT_SHARES_DB_PATH = os.path.join(os.path.dirname(__file__), "db", "manual_right_shares.json")
+
+_RIGHT_SHARE_STATUS_PRIORITY = {
+    "open-now": 0,
+    "book-closed-pending-open": 1,
+    "book-closure-upcoming": 2,
+    "closed-pending-allotment": 3,
+    "announced": 4,
+    "allotted": 5,
+}
+
+
+def load_manual_right_shares_db():
+    """Load manual right share overrides from db/manual_right_shares.json."""
+    try:
+        with open(MANUAL_RIGHT_SHARES_DB_PATH, "r", encoding="utf-8-sig") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        default_db = {"entries": []}
+        save_manual_right_shares_db(default_db)
+        return default_db
+    except Exception as e:
+        print(f"Error loading manual right shares DB: {e}")
+        return {"entries": []}
+
+
+def save_manual_right_shares_db(data):
+    """Persist manual right share overrides to db/manual_right_shares.json."""
+    os.makedirs(os.path.dirname(MANUAL_RIGHT_SHARES_DB_PATH), exist_ok=True)
+    with open(MANUAL_RIGHT_SHARES_DB_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+@app.route('/api/manual-right-shares', methods=['GET', 'POST', 'OPTIONS'])
+def handle_manual_right_shares():
+    if request.method == 'OPTIONS':
+        return '', 200
+    if request.method == 'GET':
+        return jsonify(load_manual_right_shares_db())
+    data = request.get_json() or {}
+    if 'entries' not in data:
+        return jsonify({'error': 'Invalid data. Required: entries list'}), 400
+    save_manual_right_shares_db(data)
+    return jsonify(data)
+
+
+@app.route('/api/manual-right-shares/add', methods=['POST', 'OPTIONS'])
+def add_manual_right_share():
+    if request.method == 'OPTIONS':
+        return '', 200
+    data = request.get_json() or {}
+    symbol = (data.get("symbol") or "").strip().upper()
+    if not symbol:
+        return jsonify({'error': 'Symbol is required'}), 400
+
+    entry = dict(data)
+    entry["symbol"] = symbol
+    if not entry.get("id"):
+        entry["id"] = f"{symbol}-{uuid.uuid4().hex[:10]}"
+    if entry.get("ratioRaw") and not entry.get("ratio"):
+        entry["ratio"] = parse_right_ratio(entry["ratioRaw"])
+    if not entry.get("issueId"):
+        ratio_id = (entry.get("ratioRaw") or "").strip().replace(" ", "") or "na"
+        date_id = (
+            (entry.get("bookClosureDateAD") or "").strip()
+            or (entry.get("openingDateAD") or "").strip()
+            or "tba"
+        )
+        entry["issueId"] = f"{symbol}_{date_id}_{ratio_id}"
+
+    db = load_manual_right_shares_db()
+    db.setdefault("entries", []).insert(0, entry)
+    save_manual_right_shares_db(db)
+    return jsonify(db)
+
+
+@app.route('/api/manual-right-shares/<id>', methods=['PUT', 'DELETE', 'OPTIONS'])
+def update_or_delete_manual_right_share(id):
+    if request.method == 'OPTIONS':
+        return '', 200
+    db = load_manual_right_shares_db()
+    entries = db.setdefault("entries", [])
+
+    if request.method == 'PUT':
+        updated_data = request.get_json() or {}
+        found = False
+        for i, entry in enumerate(entries):
+            if entry.get("id") == id:
+                patch = dict(updated_data)
+                if "symbol" in patch and patch["symbol"]:
+                    patch["symbol"] = str(patch["symbol"]).strip().upper()
+                if patch.get("ratioRaw") and "ratio" not in patch:
+                    patch["ratio"] = parse_right_ratio(patch["ratioRaw"])
+                entries[i].update(patch)
+                found = True
+                break
+        if not found:
+            return jsonify({'error': f'Entry {id} not found'}), 404
+        save_manual_right_shares_db(db)
+        return jsonify(db)
+
+    original_len = len(entries)
+    db["entries"] = [e for e in entries if e.get("id") != id]
+    if len(db["entries"]) == original_len:
+        return jsonify({'error': f'Entry {id} not found'}), 404
+    save_manual_right_shares_db(db)
+    return jsonify(db)
+
+
+def _merge_symbol_right_issues(auto_list: list[dict], manual_list: list[dict]) -> list[tuple[dict, bool]]:
+    """Merge auto-scraped and active manual right-share issues for one symbol.
+
+    Manual entries override auto entries when `issueId` or
+    `(bookClosureDateAD, ratioRaw)` matches. Returns `(issue_dict, is_manual)` pairs.
+    """
+    merged: list[tuple[dict, bool]] = []
+    matched_manual_indices: set[int] = set()
+
+    for auto_issue in auto_list:
+        auto_id = auto_issue.get("issueId") or ""
+        auto_bc = (auto_issue.get("bookClosureDateAD") or "").strip()
+        auto_ratio_raw = (auto_issue.get("ratioRaw") or "").strip()
+
+        override_idx = None
+        for idx, m in enumerate(manual_list):
+            if idx in matched_manual_indices:
+                continue
+            m_id = m.get("issueId") or ""
+            m_bc = (m.get("bookClosureDateAD") or "").strip()
+            m_ratio_raw = (m.get("ratioRaw") or "").strip()
+            if (auto_id and m_id and m_id == auto_id) or (
+                auto_bc and m_bc == auto_bc and m_ratio_raw.replace(" ", "") == auto_ratio_raw.replace(" ", "")
+            ):
+                override_idx = idx
+                break
+
+        if override_idx is not None:
+            matched_manual_indices.add(override_idx)
+            m = manual_list[override_idx]
+            combined = dict(auto_issue)
+            for k, v in m.items():
+                if v not in (None, ""):
+                    combined[k] = v
+            combined["source"] = "manual-override"
+            merged.append((combined, True))
+        else:
+            copy_auto = dict(auto_issue)
+            copy_auto.setdefault("source", "hamroshare")
+            merged.append((copy_auto, False))
+
+    for idx, m in enumerate(manual_list):
+        if idx not in matched_manual_indices:
+            copy_m = dict(m)
+            copy_m["source"] = "manual"
+            merged.append((copy_m, True))
+
+    return merged
+
+
+def _match_right_transactions(
+    transactions: list[dict],
+    symbol: str,
+    issue_id: str,
+    book_closure: str,
+    listing_date: str,
+) -> tuple[bool, float, str]:
+    """Find logged RIGHT transactions corresponding to a right-share issue."""
+    right_txns = [
+        t for t in transactions
+        if (t.get("type") or "").upper() == "RIGHT"
+        and (t.get("symbol") or "").upper() == symbol
+    ]
+    if not right_txns:
+        return False, 0.0, ""
+
+    matched = [t for t in right_txns if issue_id and t.get("issueId") == issue_id]
+    if not matched and book_closure:
+        for t in right_txns:
+            if t.get("issueId") and issue_id and t.get("issueId") != issue_id:
+                continue
+            tx_date = (t.get("date") or "")[:10]
+            if tx_date >= book_closure and (not listing_date or tx_date <= listing_date):
+                matched.append(t)
+
+    if not matched:
+        return False, 0.0, ""
+
+    total_qty = sum(float(t.get("quantity", 0)) for t in matched)
+    allotted_qty = int(total_qty) if total_qty.is_integer() else round(total_qty, 4)
+    allotted_date = max(((t.get("date") or "")[:10] for t in matched), default="")
+    return True, allotted_qty, allotted_date
+
+
+def _determine_right_share_status(
+    allotted: bool,
+    book_closure: str,
+    opening_date: str,
+    closing_date: str,
+    today: str,
+) -> str:
+    """Determine lifecycle status for a right-share issue as of `today` (YYYY-MM-DD)."""
+    if allotted:
+        return "allotted"
+    if opening_date and (
+        (closing_date and opening_date <= today <= closing_date)
+        or (not closing_date and opening_date <= today)
+    ):
+        return "open-now"
+    if closing_date and closing_date < today:
+        return "closed-pending-allotment"
+    if book_closure and book_closure <= today:
+        return "book-closed-pending-open"
+    if book_closure and book_closure > today:
+        return "book-closure-upcoming"
+    return "announced"
+
+
+def compute_portfolio_right_shares(today: str | None = None):
+    """Compute eligible right-share entitlements and application costs for all holdings."""
+    portfolio = _load_json_file(PORTFOLIO_PATH, {"holdings": [], "transactions": []})
+    right_db = _load_json_file(RIGHT_SHARES_DATA_PATH, {})
+    manual_db = load_manual_right_shares_db()
+    today_str = (today or datetime.now().strftime("%Y-%m-%d"))[:10]
+
+    manual_by_symbol: dict[str, list[dict]] = {}
+    for entry in manual_db.get("entries", []):
+        if entry.get("disabled"):
+            continue
+        sym = (entry.get("symbol") or "").strip().upper()
+        if sym:
+            manual_by_symbol.setdefault(sym, []).append(entry)
+
+    transactions = portfolio.get("transactions", [])
+    issues_out = []
+    totals = {
+        "activeIssues": 0,
+        "entitledShares": 0,
+        "totalCostToApply": 0.0,
+        "pendingAllotmentShares": 0,
+        "pendingCostToApply": 0.0,
+    }
+
+    for h in portfolio.get("holdings", []):
+        symbol = (h.get("symbol") or "").strip().upper()
+        if not symbol:
+            continue
+        qty = float(h.get("quantity", 0))
+        date_added = (h.get("dateAdded") or "")[:10]
+        has_txn_history = any((t.get("symbol") or "").upper() == symbol for t in transactions)
+
+        auto_list = right_db.get(symbol, {}).get("issues", [])
+        manual_list = manual_by_symbol.get(symbol, [])
+        if not auto_list and not manual_list:
+            continue
+
+        merged_issues = _merge_symbol_right_issues(auto_list, manual_list)
+        company_name = h.get("company") or right_db.get(symbol, {}).get("companyName", "") or symbol
+
+        for issue, is_manual in merged_issues:
+            book_closure = (issue.get("bookClosureDateAD") or "").strip()
+            opening_date = (issue.get("openingDateAD") or "").strip()
+            closing_date = (issue.get("closingDateAD") or "").strip()
+            listing_date = (issue.get("listingDateAD") or "").strip()
+
+            ratio_raw = (issue.get("ratioRaw") or "").strip()
+            ratio = float(issue.get("ratio") or 0)
+            if ratio <= 0 and ratio_raw:
+                ratio = parse_right_ratio(ratio_raw)
+
+            raw_price = issue.get("issuePrice")
+            issue_price = float(raw_price) if raw_price is not None else 100.0
+
+            ratio_id = ratio_raw.replace(" ", "") or "na"
+            date_id = book_closure or opening_date or "tba"
+            issue_id = (issue.get("issueId") or "").strip() or f"{symbol}_{date_id}_{ratio_id}"
+
+            allotted, allotted_qty, allotted_date = _match_right_transactions(
+                transactions, symbol, issue_id, book_closure, listing_date
+            )
+
+            override_qty = issue.get("eligibleQtyOverride")
+            if override_qty is not None:
+                eligible_qty = float(override_qty)
+            elif book_closure and book_closure <= today_str:
+                if has_txn_history:
+                    eligible_qty = _shares_held_at(transactions, symbol, book_closure, qty, exclusive=True)
+                    if eligible_qty <= 0 and not is_manual and not allotted:
+                        continue
+                    if eligible_qty < 0:
+                        eligible_qty = 0.0
+                else:
+                    if date_added and date_added >= book_closure and not is_manual and not allotted:
+                        continue
+                    eligible_qty = qty
+            else:
+                eligible_qty = qty
+
+            entitled_exact = eligible_qty * ratio
+            entitled_shares = int(entitled_exact)
+            fractional_remainder = round(entitled_exact - entitled_shares, 4)
+            cost_to_apply = round(entitled_shares * issue_price, 2)
+
+            status = _determine_right_share_status(
+                allotted, book_closure, opening_date, closing_date, today_str
+            )
+
+            issues_out.append({
+                "issueId": issue_id,
+                "symbol": symbol,
+                "companyName": issue.get("companyName") or company_name,
+                "ratioRaw": ratio_raw,
+                "ratio": ratio,
+                "issuePrice": issue_price,
+                "totalUnits": float(issue.get("totalUnits") or 0),
+                "bookClosureDateAD": book_closure,
+                "openingDateAD": opening_date,
+                "closingDateAD": closing_date,
+                "listingDateAD": listing_date,
+                "issueManager": (issue.get("issueManager") or "").strip(),
+                "announcementLink": (issue.get("announcementLink") or "").strip(),
+                "rightEligibilityLink": (issue.get("rightEligibilityLink") or "").strip(),
+                "source": issue.get("source") or "hamroshare",
+                "holdingQty": int(qty) if qty.is_integer() else round(qty, 4),
+                "eligibleQty": int(eligible_qty) if float(eligible_qty).is_integer() else round(eligible_qty, 4),
+                "entitledShares": entitled_shares,
+                "entitledSharesExact": round(entitled_exact, 4),
+                "fractionalRemainder": fractional_remainder,
+                "costToApply": cost_to_apply,
+                "allotted": allotted,
+                "allottedQty": allotted_qty,
+                "allottedDate": allotted_date,
+                "status": status,
+                "notes": issue.get("notes", ""),
+            })
+
+            if status != "allotted":
+                totals["activeIssues"] += 1
+                totals["entitledShares"] += entitled_shares
+                totals["totalCostToApply"] += cost_to_apply
+            if status == "closed-pending-allotment":
+                totals["pendingAllotmentShares"] += entitled_shares
+                totals["pendingCostToApply"] += cost_to_apply
+
+    totals["totalCostToApply"] = round(totals["totalCostToApply"], 2)
+    totals["pendingCostToApply"] = round(totals["pendingCostToApply"], 2)
+
+    issues_out.sort(
+        key=lambda x: (x.get("bookClosureDateAD") or "", x.get("openingDateAD") or "", x.get("symbol") or ""),
+        reverse=True,
+    )
+    issues_out.sort(key=lambda x: _RIGHT_SHARE_STATUS_PRIORITY.get(x.get("status"), 9))
+
+    return {"totals": totals, "issues": issues_out}
+
+
+@app.route('/api/right-shares/portfolio', methods=['GET'])
+def get_portfolio_right_shares():
+    """Merged auto+manual right-share view with computed portfolio eligibility and cost."""
+    try:
+        return jsonify(compute_portfolio_right_shares())
+    except Exception:
+        print(f"[nepse_server] portfolio right shares error: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to compute portfolio right shares'}), 500
+
+
+@app.route('/api/right-shares/data', methods=['GET'])
+def get_right_shares_data():
+    """Raw scraped right-share announcements (db/right_shares.json)."""
+    return jsonify(_load_json_file(RIGHT_SHARES_DATA_PATH, {}))
+
+
+@app.route('/api/right-shares/refresh', methods=['POST', 'OPTIONS'])
+def refresh_right_shares():
+    """Run tools/scrape_right_shares.py to fetch latest right-share announcements."""
+    if request.method == 'OPTIONS':
+        return '', 204
+    try:
+        python = sys.executable
+        project_root = os.path.dirname(os.path.abspath(__file__))
+        print("[nepse_server] Refreshing right share announcements...")
+        res = subprocess.run(
+            [python, "tools/scrape_right_shares.py"],
+            capture_output=True, text=True, cwd=project_root, timeout=180
+        )
+        if res.returncode not in (0, 2):
+            detail = res.stderr or res.stdout or "No output"
+            print(f"[nepse_server] Right share refresh failed: {detail}")
+            return jsonify({'error': 'Right share refresh failed', 'details': detail}), 500
+        return jsonify({
+            'message': 'Right share announcements refreshed',
+            'partial': res.returncode == 2,
+            'log': (res.stdout or "")[-2000:],
+        })
+    except subprocess.TimeoutExpired:
+        return jsonify({'error': 'Right share refresh timed out'}), 504
+    except Exception as e:
+        print(f"[nepse_server] Right share refresh error: {traceback.format_exc()}")
+        return jsonify({'error': 'Right share refresh failed', 'details': str(e)}), 500
+
+
+# ============================================================================
 # Quarterly PDF Reports API
 # ============================================================================
 
@@ -1849,6 +2293,7 @@ def upload_quarterly_pdf():
         # Save to DB
         try:
             save_quarter(symbol, result, allow_overwrite=allow_overwrite)
+            _invalidate_benchmarks_cache()
         except DuplicateQuarterError as e:
             return jsonify({
                 'status': 'duplicate',
@@ -1888,6 +2333,14 @@ def upload_quarterly_pdf():
             pass
 
 _quarterly_sync_lock = threading.Lock()
+_benchmarks_cache_lock = threading.Lock()
+_benchmarks_cache = {}
+_BENCHMARKS_CACHE_TTL = 300
+
+
+def _invalidate_benchmarks_cache():
+    with _benchmarks_cache_lock:
+        _benchmarks_cache.clear()
 
 
 def _trigger_quarterly_sync(symbols: list | None = None, force: bool = False):
@@ -1907,7 +2360,9 @@ def _trigger_quarterly_sync(symbols: list | None = None, force: bool = False):
         if force:
             cmd.append("--force")
         print(f"[nepse_server] Launching quarterly harvest: {' '.join(cmd)}")
-        subprocess.run(cmd, cwd=project_root, timeout=60)
+        run_timeout = 1800 if not symbols else 120
+        subprocess.run(cmd, cwd=project_root, timeout=run_timeout)
+        _invalidate_benchmarks_cache()
         return True, "Sync completed successfully."
     except Exception as e:
         print(f"[nepse_server] Quarterly sync error: {e}")
@@ -2000,6 +2455,14 @@ def fetch_quarterly_data(symbol: str):
             detail = res.stderr or res.stdout or "Harvest process failed"
             return jsonify({'error': f'Failed to fetch data for {symbol}', 'details': detail}), 500
 
+        # Best-effort fallback ShareSansar NFRS enrichment if not already applied by harvest
+        try:
+            from enrich_sharesansar_quarterly import enrich_symbol as _enrich_ss
+            _enrich_ss(symbol, compute=True)
+        except Exception as ss_err:
+            print(f"[nepse_server] ShareSansar enrichment note for {symbol}: {ss_err}")
+
+        _invalidate_benchmarks_cache()
         return jsonify({'message': f'Successfully fetched data for {symbol}', 'details': res.stdout}), 200
 
     except Exception as e:
@@ -2008,28 +2471,28 @@ def fetch_quarterly_data(symbol: str):
 
 @app.route('/api/quarterly/top-performers', methods=['GET'])
 def get_quarterly_top_performers():
-    """Get top performing stocks per sector for the latest quarter."""
+    """Get top performing stocks per sector for the latest quarter (v4)."""
     db_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db")
     file_path = os.path.join(db_dir, "quarterly_top_performers.json")
-    
-    # Auto-regenerate if file is missing or older than 24 hours
-    regenerate = False
+
+    force_refresh = str(request.args.get('refresh', '')).strip().lower() in ('1', 'true', 'yes')
+    regenerate = force_refresh
     if not os.path.exists(file_path):
         regenerate = True
-    else:
+    elif not regenerate:
         file_age = time.time() - os.path.getmtime(file_path)
-        if file_age > 86400: # 24 hours
+        if file_age > 86400:  # 24 hours
             regenerate = True
-            
+
     if regenerate:
         try:
-            print("[nepse_server] Regenerating quarterly top performers...")
+            print("[nepse_server] Regenerating quarterly top performers (v4)...")
             python = sys.executable
             script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "live_sector_leaders.py")
-            subprocess.run([python, script_path], check=True, timeout=60)
+            subprocess.run([python, script_path, "--top", "5"], check=True, timeout=60)
         except Exception as e:
             print(f"[nepse_server] Failed to regenerate top performers: {e}")
-            
+
     if os.path.exists(file_path):
         try:
             with open(file_path, "r", encoding="utf-8") as f:
@@ -2038,6 +2501,57 @@ def get_quarterly_top_performers():
             return jsonify({'error': 'Failed to read data', 'details': str(e)}), 500
     else:
         return jsonify({'error': 'Top performers file not found'}), 404
+
+
+@app.route('/api/recommendations', methods=['GET'])
+def get_recommendations():
+    """Return deterministic v4 NEPSE stock recommendations & 10-kitta deployment plans."""
+    try:
+        try:
+            budget = float(request.args.get('budget', 10000))
+        except (TypeError, ValueError):
+            budget = 10000.0
+        budget = max(1000.0, min(budget, 10000000.0))
+
+        raw_exclude = request.args.get('exclude', '') or ''
+        exclude = [s.strip().upper() for s in raw_exclude.split(',') if s.strip()]
+
+        try:
+            limit = int(request.args.get('limit', 15))
+        except (TypeError, ValueError):
+            limit = 15
+        limit = max(1, min(limit, 50))
+
+        from today_recommendations import build_recommendations, save_recommendation_snapshot
+        payload = build_recommendations(budget=budget, exclude=exclude or None, limit=limit)
+        if request.args.get('save') != '0':
+            try:
+                save_recommendation_snapshot(payload)
+            except Exception as save_err:
+                print(f"[nepse_server] Warning: failed to save recommendation snapshot: {save_err}", file=sys.stderr)
+        return jsonify(payload), 200
+    except Exception as e:
+        print(f"[nepse_server] Error computing recommendations: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to compute recommendations', 'details': str(e)}), 500
+
+
+@app.route('/api/recommendations/history', methods=['GET'])
+def get_recommendations_history():
+    """Return historical daily recommendation snapshots enriched with current prices."""
+    try:
+        date_filter = (request.args.get('date') or '').strip() or None
+        try:
+            limit = int(request.args.get('limit', 30))
+        except (TypeError, ValueError):
+            limit = 30
+        limit = max(1, min(limit, 90))
+
+        from today_recommendations import load_recommendation_history
+        result = load_recommendation_history(date_filter=date_filter, limit=limit)
+        return jsonify(result), 200
+    except Exception as e:
+        print(f"[nepse_server] Error loading recommendation history: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to load recommendation history', 'details': str(e)}), 500
 
 
 @app.route('/api/quarterly/list', methods=['GET'])
@@ -2059,6 +2573,104 @@ def list_quarterly_stocks():
     return jsonify({'symbols': result})
 
 
+@app.route('/api/quarterly/benchmarks', methods=['GET'])
+def get_quarterly_benchmarks():
+    """Return sector-level financial ratio benchmarks (median, p25, p75, best) with 5-min cache."""
+    if not QUARTERLY_ENABLED:
+        return jsonify({'error': 'Module not available'}), 503
+
+    sector = (request.args.get('sector') or '').strip() or None
+    cache_key = (sector or '__all__').lower()
+    now = time.time()
+
+    with _benchmarks_cache_lock:
+        entry = _benchmarks_cache.get(cache_key)
+        if entry and (now - entry.get('timestamp', 0)) < _BENCHMARKS_CACHE_TTL:
+            return jsonify(entry['data']), 200
+
+    try:
+        payload = build_quarterly_benchmarks(sector=sector)
+        if sector and isinstance(payload, dict) and isinstance(payload.get('sectors'), dict):
+            sectors_map = payload['sectors']
+            matched_key = next(
+                (k for k in sectors_map if k.lower() == sector.lower()),
+                next(iter(sectors_map), None),
+            )
+            if matched_key:
+                sec_block = sectors_map[matched_key] or {}
+                payload = {
+                    **payload,
+                    'sector': matched_key,
+                    'peer_count': sec_block.get('symbol_count', 0),
+                    'metrics': sec_block.get('metrics', {}),
+                }
+        with _benchmarks_cache_lock:
+            _benchmarks_cache[cache_key] = {'timestamp': time.time(), 'data': payload}
+        return jsonify(payload), 200
+    except Exception as e:
+        print(f"[nepse_server] Error building quarterly benchmarks: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to compute quarterly benchmarks', 'details': str(e)}), 500
+
+
+@app.route('/api/quarterly/<symbol>/<fy>/<int:quarter>/nfrs', methods=['POST', 'OPTIONS'])
+def update_quarterly_nfrs(symbol: str, fy: str, quarter: int):
+    """Merge optional NFRS fields (CFO, Depreciation, Finance Cost, EBITDA, Trade Receivables) and recompute."""
+    if request.method == 'OPTIONS':
+        return '', 204
+    if not QUARTERLY_ENABLED:
+        return jsonify({'error': 'Module not available'}), 503
+
+    sym = symbol.upper().strip()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'error': 'Invalid or missing JSON body'}), 400
+
+    allowed_fields = ("CFO", "Depreciation", "Finance Cost", "EBITDA", "Trade Receivables")
+    updates = {}
+    for field in allowed_fields:
+        if field in payload and payload[field] is not None:
+            raw_val = payload[field]
+            if isinstance(raw_val, bool):
+                return jsonify({'error': f'Invalid numeric value for {field}'}), 400
+            try:
+                num_val = float(raw_val)
+            except (TypeError, ValueError):
+                return jsonify({'error': f'Invalid numeric value for {field}'}), 400
+            if math.isnan(num_val) or math.isinf(num_val):
+                return jsonify({'error': f'Invalid numeric value for {field}'}), 400
+            updates[field] = num_val
+
+    if not updates:
+        return jsonify({'error': f'No recognized NFRS fields provided. Allowed: {", ".join(allowed_fields)}'}), 400
+
+    data = load_symbol_data(sym)
+    quarters = data.get("quarters") or []
+    target_q = next((q for q in quarters if q.get("fy") == fy and q.get("quarter") == quarter), None)
+    if target_q is None:
+        return jsonify({'error': f'Quarter Q{quarter} FY {fy} not found for {sym}'}), 404
+
+    raw_dict = target_q.setdefault("raw", {})
+    order = target_q.setdefault("raw_keys_order", list(raw_dict.keys()))
+    for k, v in updates.items():
+        raw_dict[k] = v
+        if k not in order:
+            order.append(k)
+
+    save_symbol_data(sym, data)
+    calculate_derived_metrics([sym])
+    _invalidate_benchmarks_cache()
+
+    updated_q = get_quarter(sym, fy, quarter)
+    return jsonify({
+        'status': 'success',
+        'symbol': sym,
+        'fy': fy,
+        'quarter': quarter,
+        'updated_fields': list(updates.keys()),
+        'quarter_data': updated_q,
+    }), 200
+
+
 @app.route('/api/quarterly/<symbol>', methods=['GET'])
 def get_quarterly_data(symbol: str):
     """Return all quarters for a symbol."""
@@ -2077,8 +2689,174 @@ def delete_quarterly_record(symbol: str, fy: str, quarter: int):
         return jsonify({'error': 'Module not available'}), 503
     deleted = delete_quarter(symbol.upper(), fy, quarter)
     if deleted:
+        _invalidate_benchmarks_cache()
         return jsonify({'status': 'deleted', 'symbol': symbol, 'fy': fy, 'quarter': quarter})
     return jsonify({'error': f'Quarter Q{quarter} FY {fy} not found for {symbol}'}), 404
+
+
+# ============================================================================
+# Daily Price History API
+# ============================================================================
+
+_price_fetch_lock = threading.Lock()
+
+
+def _subtract_years(d, years: int):
+    try:
+        return d.replace(year=d.year - years)
+    except ValueError:
+        return d.replace(year=d.year - years, day=28)
+
+
+def _compute_price_stats(rows: list) -> dict:
+    """Compute ATH, 52W high/low/position, and 3Y price percentile for OHLCV rows."""
+    latest = rows[-1]
+    latest_date_str = latest[0]
+    latest_close = float(latest[4])
+    latest_dt = datetime.strptime(latest_date_str, "%Y-%m-%d").date()
+
+    ath_val = -1.0
+    ath_date = latest_date_str
+    for r in rows:
+        hi = float(r[2]) if (r[2] is not None and float(r[2]) > 0) else float(r[4])
+        if hi >= ath_val:
+            ath_val = hi
+            ath_date = r[0]
+
+    pct_from_ath = round(((latest_close - ath_val) / ath_val) * 100.0, 2) if ath_val > 0 else 0.0
+
+    cutoff_52w = (latest_dt - timedelta(days=365)).isoformat()
+    rows_52w = [r for r in rows if r[0] >= cutoff_52w] or rows
+    high_52w = max(
+        float(r[2]) if (r[2] is not None and float(r[2]) > 0) else float(r[4])
+        for r in rows_52w
+    )
+    low_52w = min(
+        float(r[3]) if (r[3] is not None and float(r[3]) > 0) else float(r[4])
+        for r in rows_52w
+    )
+    if high_52w > low_52w:
+        pct_in_52w = round(
+            max(0.0, min(100.0, ((latest_close - low_52w) / (high_52w - low_52w)) * 100.0)),
+            1,
+        )
+    else:
+        pct_in_52w = 50.0
+
+    cutoff_3y = _subtract_years(latest_dt, 3).isoformat()
+    rows_3y = [r for r in rows if r[0] >= cutoff_3y]
+    if rows_3y:
+        at_or_below = sum(1 for r in rows_3y if float(r[4]) <= latest_close)
+        percentile_3y = round((at_or_below / len(rows_3y)) * 100.0, 1)
+    else:
+        percentile_3y = None
+
+    return {
+        "latestClose": round(latest_close, 2),
+        "latestDate": latest_date_str,
+        "allTimeHigh": round(ath_val, 2),
+        "allTimeHighDate": ath_date,
+        "pctFromAth": pct_from_ath,
+        "high52w": round(high_52w, 2),
+        "low52w": round(low_52w, 2),
+        "pctIn52wRange": pct_in_52w,
+        "percentile3y": percentile_3y,
+        "daysIn3y": len(rows_3y),
+        "totalTradingDays": len(rows),
+    }
+
+
+def _filter_rows_by_range(rows: list, range_param: str) -> list:
+    if range_param == "all" or not rows:
+        return rows
+    latest_dt = datetime.strptime(rows[-1][0], "%Y-%m-%d").date()
+    if range_param == "3m":
+        cutoff = (latest_dt - timedelta(days=91)).isoformat()
+    elif range_param == "6m":
+        cutoff = (latest_dt - timedelta(days=183)).isoformat()
+    elif range_param == "1y":
+        cutoff = _subtract_years(latest_dt, 1).isoformat()
+    elif range_param == "3y":
+        cutoff = _subtract_years(latest_dt, 3).isoformat()
+    elif range_param == "5y":
+        cutoff = _subtract_years(latest_dt, 5).isoformat()
+    else:
+        return rows
+    return [r for r in rows if r[0] >= cutoff]
+
+
+@app.route('/api/prices/<symbol>', methods=['GET'])
+def get_price_history(symbol: str):
+    """Return daily OHLCV history and position stats from db/prices/<SYMBOL>.json."""
+    sym = re.sub(r'[^A-Z0-9._-]', '', symbol.strip().upper())
+    if not sym:
+        return jsonify({'error': 'Invalid symbol'}), 400
+
+    series = request.args.get('series', 'adjusted').strip().lower()
+    if series not in ('adjusted', 'raw'):
+        return jsonify({'error': "Invalid series; expected 'adjusted' or 'raw'"}), 400
+
+    range_param = request.args.get('range', 'all').strip().lower()
+    if range_param not in ('3m', '6m', '1y', '3y', '5y', 'all'):
+        return jsonify({'error': "Invalid range; expected 3m, 6m, 1y, 3y, 5y, or all"}), 400
+
+    project_root = os.path.dirname(os.path.abspath(__file__))
+    price_file = os.path.join(project_root, "db", "prices", f"{sym}.json")
+
+    if not os.path.exists(price_file):
+        script = os.path.join(project_root, "tools", "fetch_price_history.py")
+        with _price_fetch_lock:
+            if not os.path.exists(price_file):
+                try:
+                    print(f"[nepse_server] On-demand price history fetch for {sym}...")
+                    subprocess.run(
+                        [sys.executable, script, sym],
+                        capture_output=True, text=True, cwd=project_root, timeout=45
+                    )
+                except Exception as e:
+                    print(f"[nepse_server] On-demand price fetch error for {sym}: {e}")
+
+    if not os.path.exists(price_file):
+        return jsonify({'error': f'Price history not available for {sym}'}), 404
+
+    try:
+        with open(price_file, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+    except Exception as e:
+        return jsonify({'error': f'Failed to read price history for {sym}', 'details': str(e)}), 500
+
+    raw_rows = (doc.get(series) or {}).get("rows") or []
+    valid_rows = [
+        r for r in raw_rows
+        if isinstance(r, list) and len(r) >= 5 and r[0] and r[4] is not None and float(r[4]) > 0
+    ]
+    if not valid_rows:
+        return jsonify({'error': f'No {series} price data available for {sym}'}), 404
+
+    stats = _compute_price_stats(valid_rows)
+    filtered = _filter_rows_by_range(valid_rows, range_param)
+
+    prices = [
+        {
+            "date": r[0],
+            "open": r[1],
+            "high": r[2],
+            "low": r[3],
+            "close": r[4],
+            "volume": r[5] if len(r) > 5 else None,
+        }
+        for r in filtered
+    ]
+
+    return jsonify({
+        "symbol": sym,
+        "series": series,
+        "range": range_param,
+        "source": doc.get("source"),
+        "fetchedAt": doc.get("fetched_at"),
+        "stats": stats,
+        "prices": prices,
+    })
 
 # ============================================================================
 # News API
@@ -2261,8 +3039,9 @@ REFRESH_META_PATH = os.path.join(os.path.dirname(__file__), "db", "refresh_meta.
 
 def _daily_refresh_loop():
     """Once per calendar day (first time the server is up that day), refresh
-    portfolio news + dividend announcements in the background. Timestamp is
-    persisted in db/refresh_meta.json, so restarts don't re-trigger it."""
+    portfolio news, dividend announcements, and daily price history in the
+    background. Timestamp is persisted in db/refresh_meta.json, so restarts
+    don't re-trigger it."""
     time.sleep(15)  # let Flask bind and NEPSE warmup start first
     project_root = os.path.dirname(os.path.abspath(__file__))
     while True:
@@ -2270,9 +3049,13 @@ def _daily_refresh_loop():
             meta = _load_json_file(REFRESH_META_PATH, {})
             today = datetime.now().strftime("%Y-%m-%d")
             if meta.get("lastDailyRefresh") != today:
-                print("[DailyRefresh] Running daily news + dividend refresh...")
+                print("[DailyRefresh] Running daily news + dividend + price history refresh...")
                 portfolio = _load_json_file(PORTFOLIO_PATH, {"holdings": []})
                 symbols = sorted({h["symbol"].upper() for h in portfolio.get("holdings", [])})
+                price_symbols = sorted(
+                    set(symbols)
+                    | {w["symbol"].upper() for w in portfolio.get("watchlist", []) if w.get("symbol")}
+                )
 
                 ok, failed = 0, 0
                 for sym in symbols:
@@ -2297,15 +3080,46 @@ def _daily_refresh_loop():
                 except Exception as e:
                     print(f"[DailyRefresh] dividends failed: {e}")
 
+                price_history_ok = False
+                if price_symbols:
+                    try:
+                        res = subprocess.run(
+                            [sys.executable, "tools/fetch_price_history.py", *price_symbols],
+                            capture_output=True, text=True, cwd=project_root, timeout=300
+                        )
+                        price_history_ok = res.returncode == 0
+                        print(f"[DailyRefresh] Portfolio price history refreshed (rc={res.returncode})")
+                    except Exception as e:
+                        print(f"[DailyRefresh] portfolio price history failed: {e}")
+                try:
+                    res = subprocess.run(
+                        [sys.executable, "tools/fetch_price_history.py"],
+                        capture_output=True, text=True, cwd=project_root, timeout=1800
+                    )
+                    price_history_ok = res.returncode == 0 or price_history_ok
+                    print(f"[DailyRefresh] Universe price history refreshed (rc={res.returncode})")
+                except Exception as e:
+                    print(f"[DailyRefresh] universe price history failed: {e}")
+
+                try:
+                    subprocess.run(
+                        [sys.executable, "tools/scrape_right_shares.py"],
+                        capture_output=True, text=True, cwd=project_root, timeout=180
+                    )
+                    print("[DailyRefresh] Right share announcements refreshed")
+                except Exception as e:
+                    print(f"[DailyRefresh] right shares failed: {e}")
+
                 # Turn the fresh headlines into structured events (logs and continues on failure)
                 meta["newsEventsOk"] = run_news_event_extraction()
+                meta["priceHistoryOk"] = price_history_ok
 
                 meta["lastDailyRefresh"] = today
                 meta["lastDailyRefreshAt"] = datetime.now().isoformat(timespec="seconds")
                 meta["newsSymbolsOk"] = ok
                 meta["newsSymbolsFailed"] = failed
                 _atomic_write_json(REFRESH_META_PATH, meta, indent=2)
-                print(f"[DailyRefresh] Done — news for {ok} symbols ({failed} failed)")
+                print(f"[DailyRefresh] Done — news for {ok} symbols ({failed} failed), priceHistoryOk={price_history_ok}")
         except Exception:
             print(f"[DailyRefresh] error: {traceback.format_exc()}")
         time.sleep(3600)  # re-check hourly (catches date rollover on long-running server)
@@ -2323,6 +3137,7 @@ if __name__ == '__main__':
     print("  GET /api/market-summary        - Full market summary")
     print("  GET /api/stock/<symbol>        - Stock fundamentals")
     print("  GET /api/stocks?symbols=X,Y,Z - Multiple stocks")
+    print("  GET /api/prices/<symbol>      - Daily price history & stats")
     print("  GET/POST /api/manual-dividends - Get/Set manual dividends")
     print("  POST /api/manual-dividends/add - Add manual dividend entry")
     print("\n" + "=" * 60)

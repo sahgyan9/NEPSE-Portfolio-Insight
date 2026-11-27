@@ -86,6 +86,29 @@
       "trade_volume": 69639,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 367.0,
+      "pe_ratio": -52.88,
+      "pb_ratio": 3.41,
+      "eps_ttm": -6.94,
+      "book_value": 107.52,
+      "roe": -6.45,
+      "roa": 1.05,
+      "graham_number": 57.99,
+      "net_profit_ttm": 18469560.0,
+      "revenue_ttm": 101056420.0,
+      "shares_outstanding": 13308487.5,
+      "week52_high": 463.0,
+      "week52_low": 341.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Synergy Power Development Ltd.",
+      "net_margin_ttm": 18.28
     }
   ],
   "sector": "Hydropower"

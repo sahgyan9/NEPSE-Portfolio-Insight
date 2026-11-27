@@ -322,8 +322,8 @@ def test_derived_metrics_calculation(mock_quarterly):
     # Note: Revenue cumulative is used as Total Operating Income proxy in check when "Total Operating Income" key is missing
     assert comp["efficiency_ratio"] == 70.0
     
-    # Assert Interest Coverage: interest_expense = interest_income - net_interest_income = 24B - 10B = 14B. IC = 6B / 14B = 0.43
-    assert comp["interest_coverage"] == 0.43
+    # Interest Coverage is None for BFIs because interest expense is already deducted before NII/OpProfit
+    assert comp["interest_coverage"] is None
     
     # Assert QoQ profit momentum:
     # Q3 Net Profit single = 3.5B - 2.0B = 1.5B

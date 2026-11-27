@@ -1,6 +1,6 @@
 {
   "symbol": "GLH",
-  "full_name": "GreenLife Hydropower Limited",
+  "full_name": "Greenlife Hydropower Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 136755,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 267.6,
+      "pe_ratio": 146.23,
+      "pb_ratio": 2.38,
+      "eps_ttm": 1.83,
+      "book_value": 112.51,
+      "roe": 1.62,
+      "roa": 0.45,
+      "graham_number": 68.06,
+      "net_profit_ttm": 50124310.0,
+      "revenue_ttm": 1375815930.0,
+      "shares_outstanding": 18000000.0,
+      "week52_high": 321.8,
+      "week52_low": 240.9,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Greenlife Hydropower Limited",
+      "net_margin_ttm": 3.64
     }
   ],
   "sector": "Hydropower"

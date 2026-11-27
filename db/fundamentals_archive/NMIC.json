@@ -85,6 +85,28 @@
       "trade_turnover": 1102130.7,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 692.0,
+      "pe_ratio": 134.3,
+      "pb_ratio": 7.17,
+      "eps_ttm": 5.37,
+      "book_value": 107.11,
+      "roe": 5.14,
+      "roa": 3.48,
+      "net_margin_ttm": 14.39,
+      "graham_number": 113.76,
+      "net_profit_ttm": 40292240.0,
+      "revenue_ttm": 279953630.0,
+      "shares_outstanding": 7500000.0,
+      "week52_high": 1460.0,
+      "week52_low": 690.5,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Nepal Micro Insurance Company Ltd."
     }
   ],
   "sector": "Non-Life Insurance"

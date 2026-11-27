@@ -86,6 +86,29 @@
       "trade_volume": 1623,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 635.0,
+      "pe_ratio": -668.42,
+      "pb_ratio": 1.97,
+      "eps_ttm": -0.95,
+      "book_value": 323.02,
+      "roe": -0.29,
+      "roa": -0.34,
+      "graham_number": null,
+      "net_profit_ttm": -20691800.0,
+      "revenue_ttm": 1039826100.0,
+      "shares_outstanding": 11844949.6,
+      "week52_high": 764.0,
+      "week52_low": 595.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hotels & Tourism",
+      "name": "Oriental Hotels Limited",
+      "net_margin_ttm": -1.99
     }
   ],
   "sector": "Hotels & Tourism"

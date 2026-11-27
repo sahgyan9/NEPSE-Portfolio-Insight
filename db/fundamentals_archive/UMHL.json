@@ -86,6 +86,29 @@
       "trade_volume": 72718,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 552.9,
+      "pe_ratio": 80.95,
+      "pb_ratio": 5.14,
+      "eps_ttm": 6.83,
+      "book_value": 107.66,
+      "roe": 6.35,
+      "roa": 3.6,
+      "graham_number": 128.63,
+      "net_profit_ttm": 78871000.0,
+      "revenue_ttm": 211529000.0,
+      "shares_outstanding": 13166350.0,
+      "week52_high": 642.05607476636,
+      "week52_low": 505.79439252336,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "United Modi Hydropower Ltd.",
+      "net_margin_ttm": 37.29
     }
   ],
   "sector": "Hydropower"

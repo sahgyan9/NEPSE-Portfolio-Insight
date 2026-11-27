@@ -86,6 +86,29 @@
       "trade_volume": 73961,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 309.9,
+      "pe_ratio": -58.36,
+      "pb_ratio": 3.27,
+      "eps_ttm": -5.31,
+      "book_value": 94.83,
+      "roe": -5.6,
+      "roa": -2.77,
+      "graham_number": null,
+      "net_profit_ttm": -157471960.0,
+      "revenue_ttm": 501089590.0,
+      "shares_outstanding": 30132000.0,
+      "week52_high": 538.7,
+      "week52_low": 300.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hotels & Tourism",
+      "name": "CITY HOTEL LIMITED ",
+      "net_margin_ttm": -31.43
     }
   ],
   "sector": "Hotels & Tourism"

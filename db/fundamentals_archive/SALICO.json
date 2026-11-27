@@ -86,6 +86,29 @@
       "trade_volume": 17981,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 484.4,
+      "pe_ratio": -15.14,
+      "pb_ratio": 2.15,
+      "eps_ttm": -45.72,
+      "book_value": 225.22,
+      "roe": -20.3,
+      "roa": 1.81,
+      "graham_number": 232.86,
+      "net_profit_ttm": 280707880.0,
+      "revenue_ttm": 4326481160.0,
+      "shares_outstanding": 26226382.0,
+      "week52_high": 646.8,
+      "week52_low": 484.4,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Non-Life Insurance",
+      "name": "Sagarmatha Lumbini Insurance Co. Limited",
+      "net_margin_ttm": 6.49
     }
   ],
   "sector": "Non-Life Insurance"

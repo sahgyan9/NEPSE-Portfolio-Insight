@@ -85,6 +85,28 @@
       "trade_turnover": 2248397.5,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 677.0,
+      "pe_ratio": 1871.97,
+      "pb_ratio": 6.84,
+      "eps_ttm": 1.34,
+      "book_value": 106.96,
+      "roe": 1.27,
+      "roa": 0.69,
+      "net_margin_ttm": 25.53,
+      "graham_number": 56.79,
+      "net_profit_ttm": 10165280.0,
+      "revenue_ttm": 39823740.0,
+      "shares_outstanding": 7560000.0,
+      "week52_high": 1485.0,
+      "week52_low": 610.0,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Muktinath Krishi Company Limited"
     }
   ],
   "sector": "Others"

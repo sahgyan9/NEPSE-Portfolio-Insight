@@ -86,6 +86,29 @@
       "trade_volume": 15592,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 430.0,
+      "pe_ratio": 12.36,
+      "pb_ratio": 3.62,
+      "eps_ttm": 34.79,
+      "book_value": 118.66,
+      "roe": 29.32,
+      "roa": 1.94,
+      "graham_number": 304.77,
+      "net_profit_ttm": 41553400.0,
+      "revenue_ttm": 226856490.0,
+      "shares_outstanding": 5000000.0,
+      "week52_high": 561.0,
+      "week52_low": 378.3,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Samling power company limited",
+      "net_margin_ttm": 18.32
     }
   ],
   "sector": "Hydropower"

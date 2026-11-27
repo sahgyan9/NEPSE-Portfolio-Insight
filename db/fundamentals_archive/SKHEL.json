@@ -85,6 +85,28 @@
       "trade_turnover": 3113014.4,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 721.0,
+      "pe_ratio": -158.79,
+      "pb_ratio": 8.46,
+      "eps_ttm": -29.4,
+      "book_value": 99.53,
+      "roe": -29.54,
+      "roa": -8.06,
+      "net_margin_ttm": -382.03,
+      "graham_number": null,
+      "net_profit_ttm": -202765800.0,
+      "revenue_ttm": 53075280.0,
+      "shares_outstanding": 6896744.0,
+      "week52_high": 1803.8,
+      "week52_low": 312.7,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Suryakunda Hydro Electric Limited"
     }
   ],
   "sector": "Hydropower"

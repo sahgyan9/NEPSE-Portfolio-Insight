@@ -85,6 +85,28 @@
       "trade_turnover": 12592847.1,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 474.5,
+      "pe_ratio": -41.95,
+      "pb_ratio": 4.78,
+      "eps_ttm": -9.99,
+      "book_value": 104.86,
+      "roe": -9.53,
+      "roa": -4.56,
+      "net_margin_ttm": -108.96,
+      "graham_number": null,
+      "net_profit_ttm": -199792480.0,
+      "revenue_ttm": 183362400.0,
+      "shares_outstanding": 20000000.0,
+      "week52_high": 1386.0,
+      "week52_low": 111.8,
+      "captured_at": "2026-11-25",
+      "sector": "Hotels & Tourism",
+      "name": "Hotel Forest Inn Limited"
     }
   ],
   "sector": "Hotels & Tourism"

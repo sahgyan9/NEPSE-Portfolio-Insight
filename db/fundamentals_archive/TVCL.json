@@ -1,6 +1,6 @@
 {
   "symbol": "TVCL",
-  "full_name": "Trishuli Jal Vidhyut Company Limited ",
+  "full_name": "Trishuli Jal Vidhyut Company Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -85,6 +85,28 @@
       "trade_turnover": 1558468.0,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 266.0,
+      "pe_ratio": -39.0,
+      "pb_ratio": 3.77,
+      "eps_ttm": -12.27,
+      "book_value": 69.68,
+      "roe": -36.99,
+      "roa": -2.77,
+      "net_margin_ttm": -99209.36,
+      "graham_number": null,
+      "net_profit_ttm": -219470940.0,
+      "revenue_ttm": 221220.0,
+      "shares_outstanding": 17891627.7,
+      "week52_high": 676.0,
+      "week52_low": 266.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Trishuli Jal Vidhyut Company Limited"
     }
   ],
   "sector": "Hydropower"

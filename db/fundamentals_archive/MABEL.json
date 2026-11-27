@@ -85,6 +85,28 @@
       "trade_turnover": 2076987.6,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 499.0,
+      "pe_ratio": 168.58,
+      "pb_ratio": 4.79,
+      "eps_ttm": 2.98,
+      "book_value": 104.72,
+      "roe": 2.84,
+      "roa": 0.91,
+      "net_margin_ttm": 6.79,
+      "graham_number": 83.79,
+      "net_profit_ttm": 11489290.0,
+      "revenue_ttm": 169319940.0,
+      "shares_outstanding": 3858240.0,
+      "week52_high": 884.8,
+      "week52_low": 498.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Mabilung Energy Ltd"
     }
   ],
   "sector": "Hydropower"

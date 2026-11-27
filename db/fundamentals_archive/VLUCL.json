@@ -1,6 +1,6 @@
 {
   "symbol": "VLUCL",
-  "full_name": "Vision Lumbini Urja Company Limited ",
+  "full_name": "Vision Lumbini Urja Company Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -85,6 +85,28 @@
       "trade_turnover": 5522633.6,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 324.0,
+      "pe_ratio": 79.69,
+      "pb_ratio": 2.74,
+      "eps_ttm": 10.29,
+      "book_value": 140.11,
+      "roe": 7.7,
+      "roa": 2.98,
+      "net_margin_ttm": 27.29,
+      "graham_number": 180.11,
+      "net_profit_ttm": 196740910.0,
+      "revenue_ttm": 720907320.0,
+      "shares_outstanding": 19125000.0,
+      "week52_high": 620.9,
+      "week52_low": 319.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Vision Lumbini Urja Company Limited"
     }
   ],
   "sector": "Hydropower"

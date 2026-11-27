@@ -86,6 +86,29 @@
       "trade_volume": 19889,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 598.0,
+      "pe_ratio": 14.71,
+      "pb_ratio": 4.58,
+      "eps_ttm": 40.64,
+      "book_value": 130.23,
+      "roe": 31.21,
+      "roa": 7.24,
+      "graham_number": 345.08,
+      "net_profit_ttm": 115298290.0,
+      "revenue_ttm": 208171160.0,
+      "shares_outstanding": 5750000.0,
+      "week52_high": 667.0,
+      "week52_low": 508.69565217391,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Upper Hewakhola Hydropower company Limited",
+      "net_margin_ttm": 55.39
     }
   ],
   "sector": "Hydropower"

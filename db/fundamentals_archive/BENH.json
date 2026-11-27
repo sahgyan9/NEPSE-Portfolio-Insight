@@ -1,0 +1,29 @@
+{
+  "symbol": "BENH",
+  "full_name": "Beni Hydropower Project Limited",
+  "sector": "Hydropower",
+  "snapshots": [
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 785.0,
+      "pe_ratio": 18.449854272366,
+      "pb_ratio": 6.5292424808704,
+      "eps_ttm": 42.55,
+      "book_value": 120.23,
+      "roe": 35.39,
+      "roa": 11.83,
+      "graham_number": 339.27,
+      "shares_outstanding": 10400000.0,
+      "week52_high": 873.0,
+      "week52_low": 313.9,
+      "captured_at": "2026-11-27",
+      "net_margin_ttm": 50.99,
+      "net_profit_ttm": 442496720.0,
+      "revenue_ttm": 867859920.0,
+      "sector": "Hydropower",
+      "name": "Beni Hydropower Project Limited"
+    }
+  ]
+}

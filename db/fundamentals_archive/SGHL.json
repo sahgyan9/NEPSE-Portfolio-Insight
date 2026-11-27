@@ -49,18 +49,23 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": 473.0,
-      "pe_ratio": 14.728536696362,
-      "pb_ratio": 3.947171921226,
-      "eps_ttm": 32.114527719298,
-      "book_value": 119.83263192982456,
-      "roe": 26.799484582885004,
-      "roa": 10.822828633118,
-      "graham_number": 294.26,
+      "ltp_at_capture": 480.0,
+      "pe_ratio": 14.85,
+      "pb_ratio": 3.98,
+      "eps_ttm": 32.11,
+      "book_value": 119.83,
+      "roe": 26.8,
+      "roa": 10.82,
+      "graham_number": 294.23,
       "shares_outstanding": 28500000.0,
       "week52_high": 552.0,
       "week52_low": 344.1,
-      "captured_at": "2026-11-07"
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 55.42,
+      "net_profit_ttm": 915264040.0,
+      "revenue_ttm": 1651538560.0,
+      "sector": "Hydropower",
+      "name": "Sanigad Hydro Limited"
     }
   ]
 }

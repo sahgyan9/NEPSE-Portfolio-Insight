@@ -86,6 +86,29 @@
       "trade_volume": 252525,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 432.0,
+      "pe_ratio": 13.0,
+      "pb_ratio": 3.11,
+      "eps_ttm": 33.24,
+      "book_value": 138.87,
+      "roe": 23.94,
+      "roa": 4.94,
+      "graham_number": 322.27,
+      "net_profit_ttm": 269806660.0,
+      "revenue_ttm": 803476550.0,
+      "shares_outstanding": 15981255.0,
+      "week52_high": 432.0,
+      "week52_low": 337.73333333333,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Himalayan Power Partner Ltd.",
+      "net_margin_ttm": 33.58
     }
   ],
   "sector": "Hydropower"

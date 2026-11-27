@@ -58,32 +58,24 @@ def split_stale(recs, max_behind=MAX_QUARTERS_BEHIND):
     return kept, stale
 
 
-def export(output_path=None, top_n=3, max_behind=MAX_QUARTERS_BEHIND):
+def export(output_path=None, top_n=5, max_behind=MAX_QUARTERS_BEHIND):
     if output_path is None:
         output_path = os.path.join(SL.DB, "quarterly_top_performers.json")
-    kept, stale = split_stale(SL.load_universe(), max_behind)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from tools import score_sector_leaders_v4 as V4
 
-    # Reuse the frozen export (format and scoring unchanged) on the filtered universe.
-    original = SL.load_universe
-    SL.load_universe = lambda: kept
-    try:
-        payload = SL.export_top_performers(output_path=output_path, top_n=top_n)
-    finally:
-        SL.load_universe = original
-
-    payload["staleReportCount"] = len(stale)
-    payload["staleReports"] = dict(sorted(stale.items()))
-    payload["maxQuartersBehind"] = max_behind
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2)
+    payload = V4.export_top_performers_v4(output_path=output_path, top_n=top_n, max_behind=max_behind)
+    stale = payload.get("staleReports", {})
     print(f"[live_sector_leaders] dropped {len(stale)} companies with reports more than "
-          f"{max_behind} quarters old")
+          f"{max_behind} quarters old (v4 top {top_n})")
     return payload, stale
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--top", type=int, default=3)
+    ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--show-stale", action="store_true")
     args = ap.parse_args()
     _, stale = export(top_n=args.top)

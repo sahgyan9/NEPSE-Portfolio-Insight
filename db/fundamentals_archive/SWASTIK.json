@@ -85,6 +85,28 @@
       "trade_turnover": 1294118.0,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1430.0,
+      "pe_ratio": 74.48,
+      "pb_ratio": 10.72,
+      "eps_ttm": 16.94,
+      "book_value": 149.2,
+      "roe": 11.35,
+      "roa": 1.24,
+      "net_margin_ttm": 15.43,
+      "graham_number": 238.47,
+      "net_profit_ttm": 9780960.0,
+      "revenue_ttm": 63372080.0,
+      "shares_outstanding": 577500.0,
+      "week52_high": 3270.1,
+      "week52_low": 674.4,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Swastik Laghubitta Bittiya Sanstha Limited"
     }
   ],
   "sector": "Microfinance"

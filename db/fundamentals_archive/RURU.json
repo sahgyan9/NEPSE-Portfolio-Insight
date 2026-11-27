@@ -86,6 +86,29 @@
       "trade_volume": 11029,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 597.0,
+      "pe_ratio": 30.63,
+      "pb_ratio": 4.47,
+      "eps_ttm": 19.49,
+      "book_value": 133.69,
+      "roe": 14.58,
+      "roa": 6.07,
+      "graham_number": 242.13,
+      "net_profit_ttm": 62379760.0,
+      "revenue_ttm": 139196730.0,
+      "shares_outstanding": 6240544.24,
+      "week52_high": 737.0,
+      "week52_low": 565.1,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Ru Ru Jalbidhyut  Pariyojana Ltd.",
+      "net_margin_ttm": 44.81
     }
   ],
   "sector": "Mutual Fund"

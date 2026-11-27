@@ -49,18 +49,23 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": 425.0,
-      "pe_ratio": 22.086284543506,
-      "pb_ratio": 3.9844338949135,
-      "eps_ttm": 19.242711428571,
-      "book_value": 106.66509,
-      "roe": 18.040308622598,
-      "roa": 6.2272673116274,
-      "graham_number": 214.9,
+      "ltp_at_capture": 426.6,
+      "pe_ratio": 22.61,
+      "pb_ratio": 4.08,
+      "eps_ttm": 19.24,
+      "book_value": 106.67,
+      "roe": 18.04,
+      "roa": 6.23,
+      "graham_number": 214.89,
       "shares_outstanding": 14000000.0,
       "week52_high": 601.2,
       "week52_low": 339.7,
-      "captured_at": "2026-11-14"
+      "captured_at": "2026-11-25",
+      "net_margin_ttm": 40.87,
+      "net_profit_ttm": 269397960.0,
+      "revenue_ttm": 659142960.0,
+      "sector": "Hydropower",
+      "name": "Kalanga Hydro Limited"
     }
   ]
 }

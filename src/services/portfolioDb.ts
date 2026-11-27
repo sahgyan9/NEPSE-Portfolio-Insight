@@ -11,6 +11,32 @@ const API_BASE = import.meta.env.DEV
 
 export type TimePeriod = "1d" | "1w" | "1m" | "3m" | "6m" | "1y" | "all";
 
+export const TIME_PERIODS: TimePeriod[] = ["1d", "1w", "1m", "3m", "6m", "1y", "all"];
+export const DEFAULT_TIME_PERIOD: TimePeriod = "1y";
+const VALUE_TREND_PERIOD_STORAGE_KEY = "pi.valueTrend.period";
+
+export function isTimePeriod(value: string | null | undefined): value is TimePeriod {
+    return !!value && (TIME_PERIODS as string[]).includes(value);
+}
+
+export function loadStoredTimePeriod(): TimePeriod {
+    try {
+        const saved = localStorage.getItem(VALUE_TREND_PERIOD_STORAGE_KEY);
+        if (isTimePeriod(saved)) return saved;
+    } catch {
+        // Ignore storage errors
+    }
+    return DEFAULT_TIME_PERIOD;
+}
+
+export function saveStoredTimePeriod(period: TimePeriod): void {
+    try {
+        localStorage.setItem(VALUE_TREND_PERIOD_STORAGE_KEY, period);
+    } catch {
+        // Ignore storage errors
+    }
+}
+
 export interface DBHolding {
     symbol: string;
     company: string;
@@ -34,11 +60,12 @@ export interface FundamentalsCache {
 }
 
 export interface DBTransaction {
-    type: "BUY" | "SELL";
+    type: "BUY" | "SELL" | "RIGHT" | "BONUS";
     symbol: string;
     quantity: number;
     price: number;
     date: string;
+    issueId?: string;
 }
 
 export interface ValueHistoryPoint {
@@ -209,6 +236,31 @@ export async function sellStock(
     if (!response.ok) {
         const error = await response.json();
         throw new Error(error.error || "Failed to sell stock");
+    }
+
+    return response.json();
+}
+
+/**
+ * Exercise / log allotment for right shares into portfolio holdings
+ */
+export async function exerciseRightShare(params: {
+    symbol: string;
+    quantity: number;
+    issuePrice?: number;
+    date?: string;
+    issueId?: string;
+    company?: string;
+}): Promise<{ success: boolean; action?: string; holdings: DBHolding[] }> {
+    const response = await fetch(`${API_BASE}/holdings/exercise-right`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+    });
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error || "Failed to exercise right share");
     }
 
     return response.json();

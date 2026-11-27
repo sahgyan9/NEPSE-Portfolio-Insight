@@ -1,6 +1,6 @@
 {
   "symbol": "NMB",
-  "full_name": "NMB Bank Limited",
+  "full_name": "Nmb Bank Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -91,23 +91,24 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": null,
-      "pe_ratio": 11.48,
-      "pb_ratio": 1.46,
+      "ltp_at_capture": 288.7,
+      "pe_ratio": 12.11,
+      "pb_ratio": 1.54,
       "eps_ttm": 22.84,
       "book_value": 187.03,
       "roe": 12.21,
-      "roa": null,
+      "roa": 1.04,
       "graham_number": 310.02,
-      "net_profit_ttm": 1164282000.0,
-      "revenue_ttm": 5419258000.0,
+      "net_profit_ttm": 3951410360.0,
+      "revenue_ttm": 20555965356.0,
       "shares_outstanding": 222850410.0,
-      "week52_high": null,
-      "week52_low": null,
+      "week52_high": 290.8,
+      "week52_low": 232.7,
       "trade_turnover": null,
-      "captured_at": "2026-11-07",
+      "captured_at": "2026-11-25",
       "sector": "Commercial Bank",
-      "name": "NMB Bank Limited"
+      "name": "NMB Bank Limited",
+      "net_margin_ttm": 19.22
     }
   ],
   "sector": "Commercial Bank"

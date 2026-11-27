@@ -1,6 +1,6 @@
 {
   "symbol": "KPCL",
-  "full_name": "Kalika power Company Ltd",
+  "full_name": "Kalika Power Company Ltd",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -86,6 +86,29 @@
       "trade_volume": 11870,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 478.8,
+      "pe_ratio": 25.97,
+      "pb_ratio": 3.95,
+      "eps_ttm": 18.44,
+      "book_value": 121.26,
+      "roe": 15.21,
+      "roa": 8.34,
+      "graham_number": 224.3,
+      "net_profit_ttm": 105764180.0,
+      "revenue_ttm": 198881200.0,
+      "shares_outstanding": 9993259.65,
+      "week52_high": 626.0,
+      "week52_low": 445.5,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Kalika power Company Ltd",
+      "net_margin_ttm": 53.18
     }
   ],
   "sector": "Hydropower"

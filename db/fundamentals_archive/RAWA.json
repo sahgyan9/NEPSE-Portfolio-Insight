@@ -86,6 +86,29 @@
       "trade_volume": 16305,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 433.0,
+      "pe_ratio": 20.11,
+      "pb_ratio": 4.75,
+      "eps_ttm": 21.53,
+      "book_value": 91.08,
+      "roe": 23.64,
+      "roa": 5.01,
+      "graham_number": 210.05,
+      "net_profit_ttm": 32931300.0,
+      "revenue_ttm": 107054840.0,
+      "shares_outstanding": 2800000.0,
+      "week52_high": 835.0,
+      "week52_low": 393.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Rawa Energy Development Ltd.",
+      "net_margin_ttm": 30.76
     }
   ],
   "sector": "Hydropower"

@@ -86,6 +86,29 @@
       "trade_volume": 60489,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 297.0,
+      "pe_ratio": 68.28,
+      "pb_ratio": 3.34,
+      "eps_ttm": 4.33,
+      "book_value": 88.91,
+      "roe": 4.87,
+      "roa": 0.23,
+      "graham_number": 93.07,
+      "net_profit_ttm": 231760680.0,
+      "revenue_ttm": 19407145740.0,
+      "shares_outstanding": 91432373.06,
+      "week52_high": 409.0,
+      "week52_low": 287.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Life Insurance",
+      "name": "Himalayan Life Insurance Limited",
+      "net_margin_ttm": 1.19
     }
   ],
   "sector": "Life Insurance"

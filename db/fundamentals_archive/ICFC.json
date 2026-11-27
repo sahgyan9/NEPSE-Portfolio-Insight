@@ -1,6 +1,6 @@
 {
   "symbol": "ICFC",
-  "full_name": "ICFC Finance Limited",
+  "full_name": "Icfc Finance Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -91,23 +91,24 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": null,
-      "pe_ratio": 25.65,
-      "pb_ratio": 3.29,
+      "ltp_at_capture": 607.0,
+      "pe_ratio": 25.73,
+      "pb_ratio": 3.3,
       "eps_ttm": 23.59,
       "book_value": 184.06,
       "roe": 12.82,
-      "roa": null,
+      "roa": 1.21,
       "graham_number": 312.56,
-      "net_profit_ttm": 69788700.0,
-      "revenue_ttm": 438331470.0,
+      "net_profit_ttm": 311558230.0,
+      "revenue_ttm": 1761880990.0,
       "shares_outstanding": 11834709.6,
-      "week52_high": null,
-      "week52_low": null,
+      "week52_high": 702.9,
+      "week52_low": 580.5,
       "trade_turnover": null,
-      "captured_at": "2026-11-14",
+      "captured_at": "2026-11-25",
       "sector": "Finance",
-      "name": "ICFC Finance Limited"
+      "name": "ICFC Finance Limited",
+      "net_margin_ttm": 17.68
     }
   ],
   "sector": "Finance"

@@ -85,6 +85,28 @@
       "trade_turnover": 162829.0,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 510.0,
+      "pe_ratio": 582.88,
+      "pb_ratio": 5.05,
+      "eps_ttm": 2.84,
+      "book_value": 103.63,
+      "roe": 2.89,
+      "roa": 1.02,
+      "net_margin_ttm": 11.73,
+      "graham_number": 81.38,
+      "net_profit_ttm": 6254970.0,
+      "revenue_ttm": 53329990.0,
+      "shares_outstanding": 2200000.0,
+      "week52_high": 940.0,
+      "week52_low": 480.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Upper Syange Hydropower Limited"
     }
   ],
   "sector": "Hydropower"

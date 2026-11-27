@@ -85,6 +85,28 @@
       "trade_turnover": 5476766.9,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 724.0,
+      "pe_ratio": 233.98,
+      "pb_ratio": 7.14,
+      "eps_ttm": 2.95,
+      "book_value": 104.55,
+      "roe": 2.88,
+      "roa": 1.01,
+      "net_margin_ttm": 9.71,
+      "graham_number": 83.3,
+      "net_profit_ttm": 23624010.0,
+      "revenue_ttm": 243170580.0,
+      "shares_outstanding": 8000000.0,
+      "week52_high": 1220.0,
+      "week52_low": 662.0,
+      "captured_at": "2026-11-25",
+      "sector": "Others",
+      "name": "Pure Energy Ltd"
     }
   ],
   "sector": "Hydropower"

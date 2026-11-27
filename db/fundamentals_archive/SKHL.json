@@ -85,6 +85,28 @@
       "trade_turnover": 4818897.8,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 619.0,
+      "pe_ratio": 41.71,
+      "pb_ratio": 4.57,
+      "eps_ttm": 16.35,
+      "book_value": 149.38,
+      "roe": 10.95,
+      "roa": 3.75,
+      "net_margin_ttm": 12.3,
+      "graham_number": 234.42,
+      "net_profit_ttm": 253491280.0,
+      "revenue_ttm": 2061384440.0,
+      "shares_outstanding": 15500000.0,
+      "week52_high": 1285.0,
+      "week52_low": 330.0,
+      "captured_at": "2026-11-25",
+      "sector": "Hydropower",
+      "name": "Super Khudi Hydropower Limited"
     }
   ],
   "sector": "Hydropower"

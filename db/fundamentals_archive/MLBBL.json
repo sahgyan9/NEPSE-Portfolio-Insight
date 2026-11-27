@@ -1,6 +1,6 @@
 {
   "symbol": "MLBBL",
-  "full_name": "Mithila LaghuBitta Bittiya Sanstha Limited",
+  "full_name": "Mithila Laghubitta Bittiya Sanstha Limited",
   "snapshots": [
     {
       "captured_at": "2026-07-29",
@@ -91,23 +91,24 @@
       "reported_quarter": "2083-84-Q1",
       "fiscal_year": "2083-84",
       "quarter": 1,
-      "ltp_at_capture": null,
-      "pe_ratio": 13.69,
-      "pb_ratio": 5.18,
+      "ltp_at_capture": 904.0,
+      "pe_ratio": 13.31,
+      "pb_ratio": 5.03,
       "eps_ttm": 67.93,
       "book_value": 179.6,
       "roe": 37.82,
-      "roa": null,
+      "roa": 1.72,
       "graham_number": 523.93,
-      "net_profit_ttm": 43449910.0,
-      "revenue_ttm": 131501300.0,
+      "net_profit_ttm": 61169074.5,
+      "revenue_ttm": 434994163.74,
       "shares_outstanding": 2558436.25,
-      "week52_high": null,
-      "week52_low": null,
+      "week52_high": 1575.0,
+      "week52_low": 900.0,
       "trade_turnover": null,
-      "captured_at": "2026-11-14",
+      "captured_at": "2026-11-25",
       "sector": "Microfinance",
-      "name": "Mithila LaghuBitta Bittiya Sanstha Limited"
+      "name": "Mithila LaghuBitta Bittiya Sanstha Limited",
+      "net_margin_ttm": 14.06
     }
   ],
   "sector": "Microfinance"

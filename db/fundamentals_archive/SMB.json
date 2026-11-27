@@ -86,6 +86,29 @@
       "trade_volume": 321,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 1738.0,
+      "pe_ratio": 35.78,
+      "pb_ratio": 8.0,
+      "eps_ttm": 48.58,
+      "book_value": 217.31,
+      "roe": 22.35,
+      "roa": 3.26,
+      "graham_number": 487.37,
+      "net_profit_ttm": 76267630.0,
+      "revenue_ttm": 236218280.0,
+      "shares_outstanding": 1340755.77,
+      "week52_high": 2054.0,
+      "week52_low": 1702.0,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Microfinance",
+      "name": "Support Lagubitta Bittiya Sanstha Limited",
+      "net_margin_ttm": 32.29
     }
   ],
   "sector": "Microfinance"

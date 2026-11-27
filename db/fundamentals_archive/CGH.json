@@ -86,6 +86,29 @@
       "trade_volume": 16342,
       "days_since_trade": 1,
       "price_is_stale": false
+    },
+    {
+      "reported_quarter": "2083-84-Q1",
+      "fiscal_year": "2083-84",
+      "quarter": 1,
+      "ltp_at_capture": 705.9,
+      "pe_ratio": 100.41,
+      "pb_ratio": 6.57,
+      "eps_ttm": 7.03,
+      "book_value": 107.41,
+      "roe": 6.55,
+      "roa": 3.09,
+      "graham_number": 130.34,
+      "net_profit_ttm": 123233420.0,
+      "revenue_ttm": 829446060.0,
+      "shares_outstanding": 16107955.5,
+      "week52_high": 909.5,
+      "week52_low": 705.9,
+      "trade_turnover": null,
+      "captured_at": "2026-11-25",
+      "sector": "Hotels & Tourism",
+      "name": "Chandragiri Hills Limited",
+      "net_margin_ttm": 14.86
     }
   ],
   "sector": "Hotels & Tourism"
