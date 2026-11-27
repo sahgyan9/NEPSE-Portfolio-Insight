@@ -71,7 +71,7 @@ const pbOf = (h: EnhancedHolding): number | null =>
   h.livePbRatio !== null && h.livePbRatio !== undefined ? h.livePbRatio : h.pbRatio ?? null;
 
 const hasDividend = (h: EnhancedHolding) =>
-  (!!h.latestDividendPercent && h.latestDividendPercent > 0) || !!h.latestBonusRatio;
+  (!!h.latestDividendPercent && h.latestDividendPercent > 0) || !!h.latestBonusRatio || !!h.activeRightShare;
 
 /** Profit or loss with an icon and a word, so colour is never the only signal. */
 const GainLoss = ({ holding, size = "sm" }: { holding: EnhancedHolding; size?: "sm" | "lg" }) => {
@@ -145,6 +145,11 @@ const DividendLines = ({ holding }: { holding: EnhancedHolding }) => {
             </span>
           )}
         </>
+      )}
+      {holding.activeRightShare && (
+        <span className="font-mono font-medium text-xs text-blue-500 dark:text-blue-400">
+          Right: +{holding.activeRightShare.entitledShares} sh ({holding.activeRightShare.ratioRaw})
+        </span>
       )}
     </div>
   );
@@ -344,6 +349,9 @@ export const HoldingsTable = ({
           (holding.dividendIncome && holding.dividendIncome > 0) ||
           (holding.latestDividendPercent && holding.latestDividendPercent > 0)
         );
+      }
+      if (query === "right" || query === "rights" || query === "right share" || query === "right shares") {
+        return !!holding.activeRightShare;
       }
 
       return false;
@@ -726,6 +734,17 @@ export const HoldingsTable = ({
                               {t("holdings.tipTotal", {
                                 amount: fmtMoney(holding.totalDividendValue || ((holding.dividendIncome || 0) + (holding.bonusShareValue || 0))),
                               })}
+                            </div>
+                          )}
+                          {holding.activeRightShare && (
+                            <div className={cn(((holding.latestDividendPercent && holding.latestDividendPercent > 0) || holding.latestBonusRatio) && "pt-1 border-t border-border/50")}>
+                              <strong className="text-blue-500 dark:text-blue-400">Right Share: {holding.activeRightShare.ratioRaw}</strong><br />
+                              Eligible Qty: {(holding.activeRightShare.eligibleQty ?? holding.quantity).toLocaleString()} sh<br />
+                              Cost to Apply: Rs. {holding.activeRightShare.costToApply.toLocaleString("en-NP", { maximumFractionDigits: 0 })}<br />
+                              {holding.activeRightShare.bookClosureDateAD && (
+                                <>Book Closure: {holding.activeRightShare.bookClosureDateAD}<br /></>
+                              )}
+                              Status: {holding.activeRightShare.status}
                             </div>
                           )}
                         </div>

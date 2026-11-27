@@ -89,7 +89,7 @@ interface PortfolioValueTrendChartProps {
 
 interface TransactionMarker {
     date: string;
-    type: "BUY" | "SELL";
+    type: DBTransaction["type"];
     symbol: string;
     quantity: number;
     price: number;
@@ -517,15 +517,27 @@ export const PortfolioValueTrendChart = ({ summary, ready = true }: PortfolioVal
                                         key={idx}
                                         className={cn(
                                             "text-xs flex items-center gap-1 py-0.5",
-                                            tx.type === "BUY" ? "text-success" : "text-destructive"
+                                            tx.type === "BUY"
+                                                ? "text-success"
+                                                : tx.type === "RIGHT"
+                                                    ? "text-blue-500"
+                                                    : tx.type === "BONUS"
+                                                        ? "text-emerald-500"
+                                                        : "text-destructive"
                                         )}
                                     >
-                                        {tx.type === "BUY" ? (
-                                            <ArrowUpCircle className="w-3 h-3" aria-hidden="true" />
-                                        ) : (
+                                        {tx.type === "SELL" ? (
                                             <ArrowDownCircle className="w-3 h-3" aria-hidden="true" />
+                                        ) : (
+                                            <ArrowUpCircle className="w-3 h-3" aria-hidden="true" />
                                         )}
-                                        <span className="font-medium">{t(tx.type === "BUY" ? "home.txBought" : "home.txSold")}</span>
+                                        <span className="font-medium">
+                                            {tx.type === "BUY"
+                                                ? t("home.txBought")
+                                                : tx.type === "SELL"
+                                                    ? t("home.txSold")
+                                                    : tx.type}
+                                        </span>
                                         <span>
                                             {t("home.txLine", { qty: fmtNumber(tx.quantity), symbol: tx.symbol, price: fmtMoney(tx.price, true) })}
                                         </span>

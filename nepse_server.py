@@ -30,11 +30,14 @@ import time
 import tempfile
 import traceback
 import subprocess
+import uuid
 
 # Add tools directory to sys.path
 tools_dir = os.path.join(os.path.dirname(__file__), "tools")
 if tools_dir not in sys.path:
     sys.path.insert(0, tools_dir)
+
+from scrape_right_shares import extract_tab_issues, parse_right_ratio, strip_html
 
 # Quarterly PDF modules
 try:
@@ -55,7 +58,7 @@ app = Flask(__name__)
 @app.after_request
 def add_cors_headers(response):
     response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept'
     return response
 
@@ -253,21 +256,32 @@ class HamroShareMarketFetcher:
                 return []
 
             text = resp.text
-            issue_matches = re.findall(r'"issues":(\[[^\]]+\])', text)
+            tabs = extract_tab_issues(text)
             all_issues = []
             seen_keys = set()
-            for im in issue_matches:
-                try:
-                    arr = json.loads(im)
-                    for iss in arr:
+            for tab_label, arr in tabs:
+                for iss in arr:
+                    try:
                         comp = iss.get("company", {})
                         cname = comp.get("companyname") if isinstance(comp, dict) else str(comp or "")
                         sym = comp.get("symbol") if isinstance(comp, dict) else ""
-                        cname_clean = re.sub(r'<[^>]+>', '', str(cname)).strip()
-                        sym_clean = re.sub(r'<[^>]+>', '', str(sym)).strip().upper()
-                        
-                        share_type = self._label_issue_tranche(iss)
-                        unique_id = f"{sym_clean}_{iss.get('opening_date')}_{share_type}_{iss.get('total_units')}"
+                        cname_clean = strip_html(cname)
+                        sym_clean = strip_html(sym).upper()
+
+                        if tab_label == "Right Share":
+                            share_type = "Right Share"
+                        else:
+                            share_type = self._label_issue_tranche(iss)
+                            if not share_type or share_type == "Others":
+                                share_type = tab_label
+
+                        ratio_value = (iss.get("ratio_value") or "").strip()
+                        final_date = iss.get("final_date")
+
+                        unique_id = (
+                            f"{sym_clean}_{iss.get('opening_date')}_{final_date}"
+                            f"_{share_type}_{ratio_value}_{iss.get('total_units')}"
+                        )
                         if unique_id in seen_keys:
                             continue
                         seen_keys.add(unique_id)
@@ -276,15 +290,17 @@ class HamroShareMarketFetcher:
                             "symbol": sym_clean or None,
                             "company_name": cname_clean or sym_clean,
                             "share_type": share_type,
+                            "ratio_value": ratio_value,
                             "issue_price": float(iss.get("issue_price") or 100),
                             "total_units": float(iss.get("total_units") or 0),
                             "opening_date": iss.get("opening_date"),
                             "closing_date": iss.get("closing_date"),
-                            "final_date": iss.get("final_date"),
-                            "status": "Upcoming"
+                            "final_date": final_date,
+                            "book_closure_date": final_date if share_type == "Right Share" else None,
+                            "status": "Upcoming",
                         })
-                except Exception:
-                    pass
+                    except Exception:
+                        pass
 
             if all_issues:
                 self._cache[cache_key] = {'data': all_issues, 'timestamp': time.time()}
@@ -1258,24 +1274,38 @@ def _is_free_share_txn(txn):
     return "bonus" in source or "dividend-reinvestment" in source or "dividend-units" in source
 
 
-def _shares_held_at(transactions, symbol, as_of_date, fallback_qty):
-    """Replay BUY/SELL transactions to estimate shares held on a past date,
-    since buying more since then shouldn't inflate a historical dividend.
+def _shares_held_at(transactions, symbol, as_of_date, fallback_qty, exclusive=False):
+    """Replay BUY/RIGHT/BONUS/SELL transactions to estimate shares held on a past date,
+    since buying more since then shouldn't inflate a historical dividend/right share.
     Falls back to today's total only when there's no transaction history at
     all for this symbol (e.g. IPO/mutual-fund lots never logged as
     transactions), where today's total already reflects what was always
     held. If the symbol DOES have logged transactions but all of them are
     after as_of_date (bought post-closure), the correct answer is 0 shares
     held then - NOT a fallback to today's total, which would wrongly credit
-    a dividend for shares bought after the book closure."""
-    all_for_symbol = [t for t in transactions if t.get("symbol", "").upper() == symbol]
+    a dividend/right share for shares bought after the book closure.
+
+    When `exclusive=True`, only transactions strictly before `as_of_date`
+    (`date < as_of_date`) are included (used for right-share book closure
+    eligibility, since shares must be held before book closure day)."""
+    symbol_upper = (symbol or "").upper()
+    all_for_symbol = [t for t in transactions if (t.get("symbol") or "").upper() == symbol_upper]
     if not all_for_symbol:
         return fallback_qty
     as_of = (as_of_date or "")[:10]
-    relevant = [t for t in all_for_symbol if (t.get("date", "") or "")[:10] <= as_of]
+    if exclusive:
+        relevant = [t for t in all_for_symbol if (t.get("date", "") or "")[:10] < as_of]
+    else:
+        relevant = [t for t in all_for_symbol if (t.get("date", "") or "")[:10] <= as_of]
     qty = 0.0
     for t in relevant:
-        sign = 1 if t.get("type") == "BUY" else -1
+        t_type = (t.get("type") or "").upper()
+        if t_type in ("BUY", "RIGHT", "BONUS"):
+            sign = 1
+        elif t_type == "SELL":
+            sign = -1
+        else:
+            continue
         qty += sign * float(t.get("quantity", 0))
     return qty
 
@@ -1765,6 +1795,411 @@ def refresh_dividends():
     except Exception as e:
         print(f"[nepse_server] Dividend refresh error: {traceback.format_exc()}")
         return jsonify({'error': 'Dividend refresh failed', 'details': str(e)}), 500
+
+
+# ============================================================================
+# Right Shares API (Manual overrides + HamroShare scraper + portfolio impact)
+# ============================================================================
+
+RIGHT_SHARES_DATA_PATH = os.path.join(os.path.dirname(__file__), "db", "right_shares.json")
+MANUAL_RIGHT_SHARES_DB_PATH = os.path.join(os.path.dirname(__file__), "db", "manual_right_shares.json")
+
+_RIGHT_SHARE_STATUS_PRIORITY = {
+    "open-now": 0,
+    "book-closed-pending-open": 1,
+    "book-closure-upcoming": 2,
+    "closed-pending-allotment": 3,
+    "announced": 4,
+    "allotted": 5,
+}
+
+
+def load_manual_right_shares_db():
+    """Load manual right share overrides from db/manual_right_shares.json."""
+    try:
+        with open(MANUAL_RIGHT_SHARES_DB_PATH, "r", encoding="utf-8-sig") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        default_db = {"entries": []}
+        save_manual_right_shares_db(default_db)
+        return default_db
+    except Exception as e:
+        print(f"Error loading manual right shares DB: {e}")
+        return {"entries": []}
+
+
+def save_manual_right_shares_db(data):
+    """Persist manual right share overrides to db/manual_right_shares.json."""
+    os.makedirs(os.path.dirname(MANUAL_RIGHT_SHARES_DB_PATH), exist_ok=True)
+    with open(MANUAL_RIGHT_SHARES_DB_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+@app.route('/api/manual-right-shares', methods=['GET', 'POST', 'OPTIONS'])
+def handle_manual_right_shares():
+    if request.method == 'OPTIONS':
+        return '', 200
+    if request.method == 'GET':
+        return jsonify(load_manual_right_shares_db())
+    data = request.get_json() or {}
+    if 'entries' not in data:
+        return jsonify({'error': 'Invalid data. Required: entries list'}), 400
+    save_manual_right_shares_db(data)
+    return jsonify(data)
+
+
+@app.route('/api/manual-right-shares/add', methods=['POST', 'OPTIONS'])
+def add_manual_right_share():
+    if request.method == 'OPTIONS':
+        return '', 200
+    data = request.get_json() or {}
+    symbol = (data.get("symbol") or "").strip().upper()
+    if not symbol:
+        return jsonify({'error': 'Symbol is required'}), 400
+
+    entry = dict(data)
+    entry["symbol"] = symbol
+    if not entry.get("id"):
+        entry["id"] = f"{symbol}-{uuid.uuid4().hex[:10]}"
+    if entry.get("ratioRaw") and not entry.get("ratio"):
+        entry["ratio"] = parse_right_ratio(entry["ratioRaw"])
+    if not entry.get("issueId"):
+        ratio_id = (entry.get("ratioRaw") or "").strip().replace(" ", "") or "na"
+        date_id = (
+            (entry.get("bookClosureDateAD") or "").strip()
+            or (entry.get("openingDateAD") or "").strip()
+            or "tba"
+        )
+        entry["issueId"] = f"{symbol}_{date_id}_{ratio_id}"
+
+    db = load_manual_right_shares_db()
+    db.setdefault("entries", []).insert(0, entry)
+    save_manual_right_shares_db(db)
+    return jsonify(db)
+
+
+@app.route('/api/manual-right-shares/<id>', methods=['PUT', 'DELETE', 'OPTIONS'])
+def update_or_delete_manual_right_share(id):
+    if request.method == 'OPTIONS':
+        return '', 200
+    db = load_manual_right_shares_db()
+    entries = db.setdefault("entries", [])
+
+    if request.method == 'PUT':
+        updated_data = request.get_json() or {}
+        found = False
+        for i, entry in enumerate(entries):
+            if entry.get("id") == id:
+                patch = dict(updated_data)
+                if "symbol" in patch and patch["symbol"]:
+                    patch["symbol"] = str(patch["symbol"]).strip().upper()
+                if patch.get("ratioRaw") and "ratio" not in patch:
+                    patch["ratio"] = parse_right_ratio(patch["ratioRaw"])
+                entries[i].update(patch)
+                found = True
+                break
+        if not found:
+            return jsonify({'error': f'Entry {id} not found'}), 404
+        save_manual_right_shares_db(db)
+        return jsonify(db)
+
+    original_len = len(entries)
+    db["entries"] = [e for e in entries if e.get("id") != id]
+    if len(db["entries"]) == original_len:
+        return jsonify({'error': f'Entry {id} not found'}), 404
+    save_manual_right_shares_db(db)
+    return jsonify(db)
+
+
+def _merge_symbol_right_issues(auto_list: list[dict], manual_list: list[dict]) -> list[tuple[dict, bool]]:
+    """Merge auto-scraped and active manual right-share issues for one symbol.
+
+    Manual entries override auto entries when `issueId` or
+    `(bookClosureDateAD, ratioRaw)` matches. Returns `(issue_dict, is_manual)` pairs.
+    """
+    merged: list[tuple[dict, bool]] = []
+    matched_manual_indices: set[int] = set()
+
+    for auto_issue in auto_list:
+        auto_id = auto_issue.get("issueId") or ""
+        auto_bc = (auto_issue.get("bookClosureDateAD") or "").strip()
+        auto_ratio_raw = (auto_issue.get("ratioRaw") or "").strip()
+
+        override_idx = None
+        for idx, m in enumerate(manual_list):
+            if idx in matched_manual_indices:
+                continue
+            m_id = m.get("issueId") or ""
+            m_bc = (m.get("bookClosureDateAD") or "").strip()
+            m_ratio_raw = (m.get("ratioRaw") or "").strip()
+            if (auto_id and m_id and m_id == auto_id) or (
+                auto_bc and m_bc == auto_bc and m_ratio_raw.replace(" ", "") == auto_ratio_raw.replace(" ", "")
+            ):
+                override_idx = idx
+                break
+
+        if override_idx is not None:
+            matched_manual_indices.add(override_idx)
+            m = manual_list[override_idx]
+            combined = dict(auto_issue)
+            for k, v in m.items():
+                if v not in (None, ""):
+                    combined[k] = v
+            combined["source"] = "manual-override"
+            merged.append((combined, True))
+        else:
+            copy_auto = dict(auto_issue)
+            copy_auto.setdefault("source", "hamroshare")
+            merged.append((copy_auto, False))
+
+    for idx, m in enumerate(manual_list):
+        if idx not in matched_manual_indices:
+            copy_m = dict(m)
+            copy_m["source"] = "manual"
+            merged.append((copy_m, True))
+
+    return merged
+
+
+def _match_right_transactions(
+    transactions: list[dict],
+    symbol: str,
+    issue_id: str,
+    book_closure: str,
+    listing_date: str,
+) -> tuple[bool, float, str]:
+    """Find logged RIGHT transactions corresponding to a right-share issue."""
+    right_txns = [
+        t for t in transactions
+        if (t.get("type") or "").upper() == "RIGHT"
+        and (t.get("symbol") or "").upper() == symbol
+    ]
+    if not right_txns:
+        return False, 0.0, ""
+
+    matched = [t for t in right_txns if issue_id and t.get("issueId") == issue_id]
+    if not matched and book_closure:
+        for t in right_txns:
+            if t.get("issueId") and issue_id and t.get("issueId") != issue_id:
+                continue
+            tx_date = (t.get("date") or "")[:10]
+            if tx_date >= book_closure and (not listing_date or tx_date <= listing_date):
+                matched.append(t)
+
+    if not matched:
+        return False, 0.0, ""
+
+    total_qty = sum(float(t.get("quantity", 0)) for t in matched)
+    allotted_qty = int(total_qty) if total_qty.is_integer() else round(total_qty, 4)
+    allotted_date = max(((t.get("date") or "")[:10] for t in matched), default="")
+    return True, allotted_qty, allotted_date
+
+
+def _determine_right_share_status(
+    allotted: bool,
+    book_closure: str,
+    opening_date: str,
+    closing_date: str,
+    today: str,
+) -> str:
+    """Determine lifecycle status for a right-share issue as of `today` (YYYY-MM-DD)."""
+    if allotted:
+        return "allotted"
+    if opening_date and (
+        (closing_date and opening_date <= today <= closing_date)
+        or (not closing_date and opening_date <= today)
+    ):
+        return "open-now"
+    if closing_date and closing_date < today:
+        return "closed-pending-allotment"
+    if book_closure and book_closure <= today:
+        return "book-closed-pending-open"
+    if book_closure and book_closure > today:
+        return "book-closure-upcoming"
+    return "announced"
+
+
+def compute_portfolio_right_shares(today: str | None = None):
+    """Compute eligible right-share entitlements and application costs for all holdings."""
+    portfolio = _load_json_file(PORTFOLIO_PATH, {"holdings": [], "transactions": []})
+    right_db = _load_json_file(RIGHT_SHARES_DATA_PATH, {})
+    manual_db = load_manual_right_shares_db()
+    today_str = (today or datetime.now().strftime("%Y-%m-%d"))[:10]
+
+    manual_by_symbol: dict[str, list[dict]] = {}
+    for entry in manual_db.get("entries", []):
+        if entry.get("disabled"):
+            continue
+        sym = (entry.get("symbol") or "").strip().upper()
+        if sym:
+            manual_by_symbol.setdefault(sym, []).append(entry)
+
+    transactions = portfolio.get("transactions", [])
+    issues_out = []
+    totals = {
+        "activeIssues": 0,
+        "entitledShares": 0,
+        "totalCostToApply": 0.0,
+        "pendingAllotmentShares": 0,
+        "pendingCostToApply": 0.0,
+    }
+
+    for h in portfolio.get("holdings", []):
+        symbol = (h.get("symbol") or "").strip().upper()
+        if not symbol:
+            continue
+        qty = float(h.get("quantity", 0))
+        date_added = (h.get("dateAdded") or "")[:10]
+        has_txn_history = any((t.get("symbol") or "").upper() == symbol for t in transactions)
+
+        auto_list = right_db.get(symbol, {}).get("issues", [])
+        manual_list = manual_by_symbol.get(symbol, [])
+        if not auto_list and not manual_list:
+            continue
+
+        merged_issues = _merge_symbol_right_issues(auto_list, manual_list)
+        company_name = h.get("company") or right_db.get(symbol, {}).get("companyName", "") or symbol
+
+        for issue, is_manual in merged_issues:
+            book_closure = (issue.get("bookClosureDateAD") or "").strip()
+            opening_date = (issue.get("openingDateAD") or "").strip()
+            closing_date = (issue.get("closingDateAD") or "").strip()
+            listing_date = (issue.get("listingDateAD") or "").strip()
+
+            ratio_raw = (issue.get("ratioRaw") or "").strip()
+            ratio = float(issue.get("ratio") or 0)
+            if ratio <= 0 and ratio_raw:
+                ratio = parse_right_ratio(ratio_raw)
+
+            raw_price = issue.get("issuePrice")
+            issue_price = float(raw_price) if raw_price is not None else 100.0
+
+            ratio_id = ratio_raw.replace(" ", "") or "na"
+            date_id = book_closure or opening_date or "tba"
+            issue_id = (issue.get("issueId") or "").strip() or f"{symbol}_{date_id}_{ratio_id}"
+
+            allotted, allotted_qty, allotted_date = _match_right_transactions(
+                transactions, symbol, issue_id, book_closure, listing_date
+            )
+
+            override_qty = issue.get("eligibleQtyOverride")
+            if override_qty is not None:
+                eligible_qty = float(override_qty)
+            elif book_closure and book_closure <= today_str:
+                if has_txn_history:
+                    eligible_qty = _shares_held_at(transactions, symbol, book_closure, qty, exclusive=True)
+                    if eligible_qty <= 0 and not is_manual and not allotted:
+                        continue
+                    if eligible_qty < 0:
+                        eligible_qty = 0.0
+                else:
+                    if date_added and date_added >= book_closure and not is_manual and not allotted:
+                        continue
+                    eligible_qty = qty
+            else:
+                eligible_qty = qty
+
+            entitled_exact = eligible_qty * ratio
+            entitled_shares = int(entitled_exact)
+            fractional_remainder = round(entitled_exact - entitled_shares, 4)
+            cost_to_apply = round(entitled_shares * issue_price, 2)
+
+            status = _determine_right_share_status(
+                allotted, book_closure, opening_date, closing_date, today_str
+            )
+
+            issues_out.append({
+                "issueId": issue_id,
+                "symbol": symbol,
+                "companyName": issue.get("companyName") or company_name,
+                "ratioRaw": ratio_raw,
+                "ratio": ratio,
+                "issuePrice": issue_price,
+                "totalUnits": float(issue.get("totalUnits") or 0),
+                "bookClosureDateAD": book_closure,
+                "openingDateAD": opening_date,
+                "closingDateAD": closing_date,
+                "listingDateAD": listing_date,
+                "issueManager": (issue.get("issueManager") or "").strip(),
+                "announcementLink": (issue.get("announcementLink") or "").strip(),
+                "rightEligibilityLink": (issue.get("rightEligibilityLink") or "").strip(),
+                "source": issue.get("source") or "hamroshare",
+                "holdingQty": int(qty) if qty.is_integer() else round(qty, 4),
+                "eligibleQty": int(eligible_qty) if float(eligible_qty).is_integer() else round(eligible_qty, 4),
+                "entitledShares": entitled_shares,
+                "entitledSharesExact": round(entitled_exact, 4),
+                "fractionalRemainder": fractional_remainder,
+                "costToApply": cost_to_apply,
+                "allotted": allotted,
+                "allottedQty": allotted_qty,
+                "allottedDate": allotted_date,
+                "status": status,
+                "notes": issue.get("notes", ""),
+            })
+
+            if status != "allotted":
+                totals["activeIssues"] += 1
+                totals["entitledShares"] += entitled_shares
+                totals["totalCostToApply"] += cost_to_apply
+            if status == "closed-pending-allotment":
+                totals["pendingAllotmentShares"] += entitled_shares
+                totals["pendingCostToApply"] += cost_to_apply
+
+    totals["totalCostToApply"] = round(totals["totalCostToApply"], 2)
+    totals["pendingCostToApply"] = round(totals["pendingCostToApply"], 2)
+
+    issues_out.sort(
+        key=lambda x: (x.get("bookClosureDateAD") or "", x.get("openingDateAD") or "", x.get("symbol") or ""),
+        reverse=True,
+    )
+    issues_out.sort(key=lambda x: _RIGHT_SHARE_STATUS_PRIORITY.get(x.get("status"), 9))
+
+    return {"totals": totals, "issues": issues_out}
+
+
+@app.route('/api/right-shares/portfolio', methods=['GET'])
+def get_portfolio_right_shares():
+    """Merged auto+manual right-share view with computed portfolio eligibility and cost."""
+    try:
+        return jsonify(compute_portfolio_right_shares())
+    except Exception:
+        print(f"[nepse_server] portfolio right shares error: {traceback.format_exc()}")
+        return jsonify({'error': 'Failed to compute portfolio right shares'}), 500
+
+
+@app.route('/api/right-shares/data', methods=['GET'])
+def get_right_shares_data():
+    """Raw scraped right-share announcements (db/right_shares.json)."""
+    return jsonify(_load_json_file(RIGHT_SHARES_DATA_PATH, {}))
+
+
+@app.route('/api/right-shares/refresh', methods=['POST', 'OPTIONS'])
+def refresh_right_shares():
+    """Run tools/scrape_right_shares.py to fetch latest right-share announcements."""
+    if request.method == 'OPTIONS':
+        return '', 204
+    try:
+        python = sys.executable
+        project_root = os.path.dirname(os.path.abspath(__file__))
+        print("[nepse_server] Refreshing right share announcements...")
+        res = subprocess.run(
+            [python, "tools/scrape_right_shares.py"],
+            capture_output=True, text=True, cwd=project_root, timeout=180
+        )
+        if res.returncode not in (0, 2):
+            detail = res.stderr or res.stdout or "No output"
+            print(f"[nepse_server] Right share refresh failed: {detail}")
+            return jsonify({'error': 'Right share refresh failed', 'details': detail}), 500
+        return jsonify({
+            'message': 'Right share announcements refreshed',
+            'partial': res.returncode == 2,
+            'log': (res.stdout or "")[-2000:],
+        })
+    except subprocess.TimeoutExpired:
+        return jsonify({'error': 'Right share refresh timed out'}), 504
+    except Exception as e:
+        print(f"[nepse_server] Right share refresh error: {traceback.format_exc()}")
+        return jsonify({'error': 'Right share refresh failed', 'details': str(e)}), 500
 
 
 # ============================================================================
@@ -2510,6 +2945,15 @@ def _daily_refresh_loop():
                     print(f"[DailyRefresh] Universe price history refreshed (rc={res.returncode})")
                 except Exception as e:
                     print(f"[DailyRefresh] universe price history failed: {e}")
+
+                try:
+                    subprocess.run(
+                        [sys.executable, "tools/scrape_right_shares.py"],
+                        capture_output=True, text=True, cwd=project_root, timeout=180
+                    )
+                    print("[DailyRefresh] Right share announcements refreshed")
+                except Exception as e:
+                    print(f"[DailyRefresh] right shares failed: {e}")
 
                 # Turn the fresh headlines into structured events (logs and continues on failure)
                 meta["newsEventsOk"] = run_news_event_extraction()
