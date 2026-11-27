@@ -14,10 +14,13 @@ import { jumpToSection } from '@/lib/jumpTo';
 import {
   ArrowLeft, FileText, RefreshCw, Trash2,
   TrendingUp, BarChart2, Table2, Upload,
-  AlertCircle, Calendar, Loader2, Search, Download, X, Coins, LineChart
+  AlertCircle, Calendar, Loader2, Search, Download, X, Coins, LineChart,
+  Scale, Save
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -53,6 +56,8 @@ import {
   getQuarterlyData,
   deleteQuarter,
   fetchQuarterlyData,
+  fetchQuarterlyBenchmarks,
+  saveNfrsFields,
 } from '@/services/quarterlyApi';
 import { fetchStockData, type ShareBazaarResponse } from '@/services/sharebazaarApi';
 import type {
@@ -60,6 +65,7 @@ import type {
   SymbolQuarterlyData,
   UploadSuccessResponse,
   QuarterRecord,
+  SectorBenchmarksResponse,
 } from '@/types/quarterly';
 import { useApiKey } from '@/hooks/useApiKey';
 import { useViewMode } from '@/hooks/useViewMode';
@@ -120,9 +126,19 @@ const QuarterlyPage = () => {
   const symbolParam = searchParams.get('symbol');
   const [selectedSymbol, setSelectedSymbol] = useState<string>(symbolParam?.toUpperCase() || '');
   const [symbolData, setSymbolData] = useState<SymbolQuarterlyData | null>(null);
+  const [benchmarks, setBenchmarks] = useState<SectorBenchmarksResponse | null>(null);
   const [dividendHistory, setDividendHistory] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
+  const [nfrsQuarterKey, setNfrsQuarterKey] = useState<string>('');
+  const [nfrsForm, setNfrsForm] = useState({
+    cfo: '',
+    depreciation: '',
+    financeCost: '',
+    ebitda: '',
+    tradeReceivables: '',
+  });
+  const [isSavingNfrs, setIsSavingNfrs] = useState(false);
   const tabParam = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(tabParam || 'trends');
   const rangeParam = searchParams.get('range');
@@ -342,6 +358,19 @@ const QuarterlyPage = () => {
     }
   }, [selectedSymbol]);
 
+  useEffect(() => {
+    const sector = symbolData?.sector;
+    if (!sector) {
+      setBenchmarks(null);
+      return;
+    }
+    let cancelled = false;
+    fetchQuarterlyBenchmarks(sector)
+      .then(res => { if (!cancelled) setBenchmarks(res); })
+      .catch(() => { if (!cancelled) setBenchmarks(null); });
+    return () => { cancelled = true; };
+  }, [symbolData?.sector]);
+
   const handleFetchNepseAlpha = async (sym: string) => {
     if (!sym) return;
     setIsFetching(true);
@@ -407,6 +436,112 @@ const QuarterlyPage = () => {
 
   const quarters = symbolData?.quarters ?? [];
   const latestQ: QuarterRecord | undefined = quarters[quarters.length - 1];
+
+  useEffect(() => {
+    if (quarters.length === 0) {
+      setNfrsQuarterKey('');
+      return;
+    }
+    const stillValid = quarters.some(q => `${q.fy}__${q.quarter}` === nfrsQuarterKey);
+    if (!stillValid) {
+      const latest = quarters[quarters.length - 1];
+      setNfrsQuarterKey(`${latest.fy}__${latest.quarter}`);
+    }
+  }, [quarters, nfrsQuarterKey]);
+
+  const selectedNfrsQuarter = useMemo(
+    () => quarters.find(q => `${q.fy}__${q.quarter}` === nfrsQuarterKey) ?? latestQ,
+    [quarters, nfrsQuarterKey, latestQ]
+  );
+
+  useEffect(() => {
+    const raw = selectedNfrsQuarter?.raw;
+    if (!raw) {
+      setNfrsForm({ cfo: '', depreciation: '', financeCost: '', ebitda: '', tradeReceivables: '' });
+      return;
+    }
+    const pick = (...keys: string[]): string => {
+      for (const k of keys) {
+        const v = raw[k];
+        if (v !== null && v !== undefined) return String(v);
+      }
+      return '';
+    };
+    setNfrsForm({
+      cfo: pick('CFO', 'Cash Flow from Operating Activities', 'Operating Cash Flow'),
+      depreciation: pick('Depreciation', 'Depreciation and Amortization'),
+      financeCost: pick('Finance Cost', 'Interest Expense', 'Finance Expenses'),
+      ebitda: pick('EBITDA'),
+      tradeReceivables: pick('Trade Receivables', 'Trade and Other Receivables', 'Receivables'),
+    });
+  }, [selectedNfrsQuarter]);
+
+  const handleSaveNfrs = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSymbol || !selectedNfrsQuarter) return;
+
+    const entries: [string, string, string][] = [
+      ['CFO', nfrsForm.cfo, t('quarterly.nfrsFieldCfo')],
+      ['Depreciation', nfrsForm.depreciation, t('quarterly.nfrsFieldDep')],
+      ['Finance Cost', nfrsForm.financeCost, t('quarterly.nfrsFieldFin')],
+      ['EBITDA', nfrsForm.ebitda, t('quarterly.nfrsFieldEbitda')],
+      ['Trade Receivables', nfrsForm.tradeReceivables, t('quarterly.nfrsFieldRec')],
+    ];
+
+    const payload: Record<string, number | null> = {};
+    for (const [key, rawText, label] of entries) {
+      const trimmed = rawText.trim().replace(/,/g, '');
+      if (!trimmed) {
+        continue;
+      }
+      const parsed = Number(trimmed);
+      if (!Number.isFinite(parsed)) {
+        toast({
+          title: t('quarterly.nfrsSaveFail'),
+          description: t('quarterly.nfrsInvalidNumber', { field: label }),
+          variant: 'destructive',
+        });
+        return;
+      }
+      payload[key] = parsed;
+    }
+
+    if (Object.keys(payload).length === 0) {
+      toast({
+        title: t('quarterly.nfrsSaveFail'),
+        description: t('quarterly.nfrsEmptySubmit'),
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSavingNfrs(true);
+    try {
+      await saveNfrsFields(
+        selectedSymbol,
+        selectedNfrsQuarter.fy,
+        selectedNfrsQuarter.quarter,
+        payload
+      );
+      toast({
+        title: t('quarterly.nfrsSavedTitle'),
+        description: t('quarterly.nfrsSavedBody', { quarter: selectedNfrsQuarter.quarter_label }),
+      });
+      await loadSymbolData(selectedSymbol);
+      if (symbolData?.sector) {
+        const refreshedBm = await fetchQuarterlyBenchmarks(symbolData.sector);
+        setBenchmarks(refreshedBm);
+      }
+    } catch (err: any) {
+      toast({
+        title: t('quarterly.nfrsSaveFail'),
+        description: err?.message || t('quarterly.nfrsSaveFail'),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSavingNfrs(false);
+    }
+  };
 
   // One plain sentence from data already loaded: net profit so far this fiscal year,
   // against the same point last year. Empty when either figure is missing.
@@ -769,18 +904,32 @@ const QuarterlyPage = () => {
                       </p>
                     )}
                   </div>
-                  {(!isSimple || quarters.length === 0) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleFetchNepseAlpha(selectedSymbol)}
-                      disabled={isFetching}
-                      className="h-11 w-full gap-2 text-xs sm:h-9 sm:w-auto"
-                    >
-                      {isFetching ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3 w-3" aria-hidden="true" />}
-                      {quarters.length === 0 ? t('quarterly.fetchData', { symbol: selectedSymbol }) : t('quarterly.updateLatest')}
-                    </Button>
-                  )}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    {selectedSymbol && (
+                      <Link to={`/compare?symbols=${encodeURIComponent(selectedSymbol)}`}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-11 w-full gap-2 text-xs sm:h-9 sm:w-auto"
+                        >
+                          <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t('quarterly.compareBtn')}
+                        </Button>
+                      </Link>
+                    )}
+                    {(!isSimple || quarters.length === 0) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleFetchNepseAlpha(selectedSymbol)}
+                        disabled={isFetching}
+                        className="h-11 w-full gap-2 text-xs sm:h-9 sm:w-auto"
+                      >
+                        {isFetching ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3 w-3" aria-hidden="true" />}
+                        {quarters.length === 0 ? t('quarterly.fetchData', { symbol: selectedSymbol }) : t('quarterly.updateLatest')}
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 {isSimple ? (
@@ -805,7 +954,16 @@ const QuarterlyPage = () => {
                     <section className={panelClass}>
                       <h3 className="mb-4 font-semibold">{t('quarterly.keyNumbersTitle')}</h3>
                       <ErrorBoundary label={t('quarterly.keyNumbersTitle')}>
-                        <QuarterlyDataTable quarters={quarters} mode="screen1" simple onShowAll={() => setMode('advanced')} />
+                        <QuarterlyDataTable
+                          quarters={quarters}
+                          mode="screen1"
+                          sector={symbolData?.sector}
+                          simple
+                          onShowAll={() => setMode('advanced')}
+                          benchmarks={benchmarks}
+                          sectorLabel={getSectorStyle(symbolData?.sector ?? '', t).label}
+                          symbol={selectedSymbol}
+                        />
                       </ErrorBoundary>
                     </section>
                   </div>
@@ -897,13 +1055,29 @@ const QuarterlyPage = () => {
                       {/* Balance Sheet table */}
                       <TabsContent value="screen2" className={panelClass}>
                         <h3 className="mb-4 font-semibold">{t('quarterly.balanceTitle')}</h3>
-                        <QuarterlyDataTable quarters={quarters} mode="screen2" />
+                        <QuarterlyDataTable
+                          quarters={quarters}
+                          mode="screen2"
+                          sector={symbolData?.sector}
+                          benchmarks={benchmarks}
+                          sectorLabel={getSectorStyle(symbolData?.sector ?? '', t).label}
+                          symbol={selectedSymbol}
+                          onOpenManageNfrs={() => setActiveTab('manage')}
+                        />
                       </TabsContent>
 
                       {/* Ratios table */}
                       <TabsContent value="screen1" className={panelClass}>
                         <h3 className="mb-4 font-semibold">{t('quarterly.ratiosTitle')}</h3>
-                        <QuarterlyDataTable quarters={quarters} mode="screen1" />
+                        <QuarterlyDataTable
+                          quarters={quarters}
+                          mode="screen1"
+                          sector={symbolData?.sector}
+                          benchmarks={benchmarks}
+                          sectorLabel={getSectorStyle(symbolData?.sector ?? '', t).label}
+                          symbol={selectedSymbol}
+                          onOpenManageNfrs={() => setActiveTab('manage')}
+                        />
                       </TabsContent>
 
                       {/* Dividends tab */}
@@ -973,6 +1147,130 @@ const QuarterlyPage = () => {
                       {/* Manage / Fallback tab (inline) */}
                       <TabsContent value="manage" className={panelClass}>
                         <h3 className="mb-4 font-semibold">{t('quarterly.manageTitle')}</h3>
+
+                        {quarters.length > 0 && (
+                          <form
+                            onSubmit={handleSaveNfrs}
+                            className="mb-6 rounded-xl border border-border bg-muted/20 p-4"
+                          >
+                            <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                              <div>
+                                <h4 className="text-sm font-semibold text-foreground">
+                                  {t('quarterly.nfrsCardTitle')}
+                                </h4>
+                                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                                  {t('quarterly.nfrsCardDesc')}
+                                </p>
+                              </div>
+                              <div className="w-full sm:w-52">
+                                <Select value={nfrsQuarterKey} onValueChange={setNfrsQuarterKey}>
+                                  <SelectTrigger className="h-9 bg-background text-xs font-mono" aria-label={t('quarterly.nfrsQuarterLabel')}>
+                                    <SelectValue placeholder={t('quarterly.nfrsQuarterLabel')} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {[...quarters].reverse().map(q => {
+                                      const val = `${q.fy}__${q.quarter}`;
+                                      return (
+                                        <SelectItem key={val} value={val} className="font-mono text-xs">
+                                          {q.quarter_label}
+                                        </SelectItem>
+                                      );
+                                    })}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                              <div className="space-y-1.5">
+                                <Label htmlFor="nfrs-cfo" className="text-xs font-medium text-foreground">
+                                  {t('quarterly.nfrsFieldCfo')}
+                                </Label>
+                                <Input
+                                  id="nfrs-cfo"
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder="e.g. 42500000"
+                                  value={nfrsForm.cfo}
+                                  onChange={e => setNfrsForm(prev => ({ ...prev, cfo: e.target.value }))}
+                                  className="h-9 bg-background font-mono tabular-nums text-sm"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label htmlFor="nfrs-dep" className="text-xs font-medium text-foreground">
+                                  {t('quarterly.nfrsFieldDep')}
+                                </Label>
+                                <Input
+                                  id="nfrs-dep"
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder="e.g. 18200000"
+                                  value={nfrsForm.depreciation}
+                                  onChange={e => setNfrsForm(prev => ({ ...prev, depreciation: e.target.value }))}
+                                  className="h-9 bg-background font-mono tabular-nums text-sm"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label htmlFor="nfrs-fin" className="text-xs font-medium text-foreground">
+                                  {t('quarterly.nfrsFieldFin')}
+                                </Label>
+                                <Input
+                                  id="nfrs-fin"
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder="e.g. 24000000"
+                                  value={nfrsForm.financeCost}
+                                  onChange={e => setNfrsForm(prev => ({ ...prev, financeCost: e.target.value }))}
+                                  className="h-9 bg-background font-mono tabular-nums text-sm"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label htmlFor="nfrs-ebitda" className="text-xs font-medium text-foreground">
+                                  {t('quarterly.nfrsFieldEbitda')}
+                                </Label>
+                                <Input
+                                  id="nfrs-ebitda"
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder="e.g. 78000000"
+                                  value={nfrsForm.ebitda}
+                                  onChange={e => setNfrsForm(prev => ({ ...prev, ebitda: e.target.value }))}
+                                  className="h-9 bg-background font-mono tabular-nums text-sm"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label htmlFor="nfrs-rec" className="text-xs font-medium text-foreground">
+                                  {t('quarterly.nfrsFieldRec')}
+                                </Label>
+                                <Input
+                                  id="nfrs-rec"
+                                  type="text"
+                                  inputMode="decimal"
+                                  placeholder="e.g. 15400000"
+                                  value={nfrsForm.tradeReceivables}
+                                  onChange={e => setNfrsForm(prev => ({ ...prev, tradeReceivables: e.target.value }))}
+                                  className="h-9 bg-background font-mono tabular-nums text-sm"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="mt-4 flex justify-end">
+                              <Button
+                                type="submit"
+                                size="sm"
+                                disabled={isSavingNfrs}
+                                className="h-9 gap-1.5 px-4 text-xs"
+                              >
+                                {isSavingNfrs ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                {isSavingNfrs ? t('quarterly.nfrsSavingBtn') : t('quarterly.nfrsSaveBtn')}
+                              </Button>
+                            </div>
+                          </form>
+                        )}
 
                         <details className="group mb-6">
                           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border bg-muted/50 p-3 text-sm font-medium transition-colors hover:bg-muted/80">

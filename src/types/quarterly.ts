@@ -39,6 +39,34 @@ export interface QuarterlyComputed {
   investment_yield?: number | null;
   combined_ratio?: number | null;
   gross_margin?: number | null;
+  current_ratio?: number | null;
+  working_capital?: number | null;
+  working_capital_turnover?: number | null;
+  equity_to_assets?: number | null;
+  asset_coverage?: number | null;
+  solvency_ratio?: number | null;
+  operating_expense_ratio?: number | null;
+  ebitda_ttm?: number | null;
+  dso?: number | null;
+  cash_flow_ratio?: number | null;
+  cfo_to_ebitda?: number | null;
+  cfo_to_net_profit?: number | null;
+  cfo_to_revenue?: number | null;
+}
+
+export interface MetricBenchmark {
+  median: number | null;
+  p25: number | null;
+  p75: number | null;
+  best: { symbol: string; value: number } | null;
+  direction: 'higher_better' | 'lower_better' | 'band';
+  count: number;
+}
+
+export interface SectorBenchmarksResponse {
+  sector: string;
+  peer_count: number;
+  metrics: Record<string, MetricBenchmark>;
 }
 
 export interface QuarterlyYoY {
