@@ -98,8 +98,12 @@ def test_hydropower_leverage_metrics(mock_portfolio, mock_fundamentals, mock_qua
     warnings = health["warnings"]
     assert any("Debt-to-Equity is 5.0" in w or "UPPER" in w and "leverage" in w.lower() for w in warnings)
 
-def test_portfolio_diversification_hhi(mock_portfolio, mock_fundamentals):
+def test_portfolio_diversification_hhi(mock_portfolio, mock_fundamentals, monkeypatch):
     """Test Herfindahl-Hirschman Index (HHI) for diversification scores."""
+    # Holdings are valued at the last traded price on file. Hide the price files so every
+    # holding is valued at its cost (100) and the intended weights below hold.
+    import portfolio_common
+    monkeypatch.setattr(portfolio_common, "latest_close", lambda symbol: (None, None))
     # Case A: Well-diversified across 5 stocks in 5 different sectors (weight = 20% each)
     mock_portfolio([
         {"symbol": "NABIL", "quantity": 100, "avgCost": 100.0}, # Commercial Bank
@@ -187,7 +191,7 @@ def test_derived_metrics_calculation(mock_quarterly):
     }])
     
     from tools.compute_derived_metrics import calculate_derived_metrics
-    calculate_derived_metrics()
+    calculate_derived_metrics(["NABIL"])
     
     # Read computed data
     quarterly_path = os.path.join(project_root, "db", "quarterly", "NABIL.json")
@@ -297,7 +301,7 @@ def test_derived_metrics_calculation(mock_quarterly):
         }
     ])
     
-    calculate_derived_metrics()
+    calculate_derived_metrics(["NABIL"])
     
     with open(quarterly_path, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -347,7 +351,7 @@ def test_derived_metrics_calculation(mock_quarterly):
         "yoy": {}
     }])
     
-    calculate_derived_metrics()
+    calculate_derived_metrics(["UPPER"])
     
     upper_path = os.path.join(project_root, "db", "quarterly", "UPPER.json")
     with open(upper_path, "r", encoding="utf-8") as f:
@@ -376,7 +380,7 @@ def test_derived_metrics_calculation(mock_quarterly):
         "yoy": {}
     }])
     
-    calculate_derived_metrics()
+    calculate_derived_metrics(["CLI"])
     
     cli_path = os.path.join(project_root, "db", "quarterly", "CLI.json")
     with open(cli_path, "r", encoding="utf-8") as f:

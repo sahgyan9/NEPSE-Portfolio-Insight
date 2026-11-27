@@ -223,6 +223,23 @@ class HamroShareMarketFetcher:
             print(f"[nepse_server] HamroShare all securities fetch failed: {e}")
         return []
 
+    @staticmethod
+    def _label_issue_tranche(iss):
+        """HamroShare reports every IPO tranche as 'Others'. Recover the
+        tranche (local, foreign employee, general public) from the
+        announcement link slug so separate tranches are not conflated."""
+        base = iss.get("displayable_share_type") or "IPO"
+        if base.strip().lower() != "others":
+            return base
+        slug = (iss.get("announcement_link") or "").lower()
+        if "foreign" in slug and "employ" in slug:
+            return "IPO - Foreign Employees"
+        if "local" in slug or "project-affected" in slug:
+            return "IPO - Local"
+        if "general-public" in slug:
+            return "IPO - General Public"
+        return base
+
     async def get_ipos(self):
         """Fetch upcoming and active corporate issues (IPOs, Right Shares, Mutual Funds)."""
         cache_key = 'hamro_ipos'
@@ -249,7 +266,8 @@ class HamroShareMarketFetcher:
                         cname_clean = re.sub(r'<[^>]+>', '', str(cname)).strip()
                         sym_clean = re.sub(r'<[^>]+>', '', str(sym)).strip().upper()
                         
-                        unique_id = f"{sym_clean}_{iss.get('opening_date')}_{iss.get('displayable_share_type')}"
+                        share_type = self._label_issue_tranche(iss)
+                        unique_id = f"{sym_clean}_{iss.get('opening_date')}_{share_type}_{iss.get('total_units')}"
                         if unique_id in seen_keys:
                             continue
                         seen_keys.add(unique_id)
@@ -257,7 +275,7 @@ class HamroShareMarketFetcher:
                         all_issues.append({
                             "symbol": sym_clean or None,
                             "company_name": cname_clean or sym_clean,
-                            "share_type": iss.get("displayable_share_type") or "IPO",
+                            "share_type": share_type,
                             "issue_price": float(iss.get("issue_price") or 100),
                             "total_units": float(iss.get("total_units") or 0),
                             "opening_date": iss.get("opening_date"),
@@ -1019,14 +1037,52 @@ def get_market_status():
 def get_market_summary():
     """Get full market summary"""
     data = run_async(nepse_fetcher.get_market_summary())
+    if not data or data.get('source') == 'error':
+        return jsonify(data or {'error': 'Failed to fetch market summary', 'source': 'error'}), 503
     return jsonify(data)
+
+
+def _enrich_with_live_price(fund: dict | None, symbol: str, live_stocks: dict) -> dict | None:
+    """Overlay live market price fields and recompute P/B and P/E ratios from LTP."""
+    if not fund or not isinstance(fund, dict):
+        return fund
+
+    enriched = dict(fund)
+    sym = symbol.strip().upper()
+    ls = live_stocks.get(sym) if isinstance(live_stocks, dict) else None
+    if isinstance(ls, dict):
+        ls_ltp = ls.get('ltp')
+        if isinstance(ls_ltp, (int, float)) and ls_ltp > 0:
+            enriched['last_traded_price'] = ls_ltp
+        enriched['point_change'] = ls.get('change', 0)
+        enriched['percentage_change'] = ls.get('change_pct', 0)
+        enriched['volume'] = ls.get('volume', 0)
+        enriched['52_week_high'] = enriched.get('52_week_high') or ls.get('high')
+        enriched['52_week_low'] = enriched.get('52_week_low') or ls.get('low')
+
+    ltp = enriched.get('last_traded_price')
+    bv = enriched.get('book_value')
+    eps = enriched.get('eps')
+    if isinstance(ltp, (int, float)) and ltp > 0:
+        if isinstance(bv, (int, float)) and bv > 0:
+            enriched['pb_ratio'] = round(ltp / bv, 2)
+        if isinstance(eps, (int, float)) and eps > 0:
+            enriched['pe_ratio'] = round(ltp / eps, 2)
+
+    return enriched
 
 
 @app.route('/api/stock/<symbol>')
 def get_stock(symbol: str):
     """Get stock fundamentals from Merolagani / HamroShare / OpenEnded"""
-    data = run_async(merolagani_fetcher.get_stock_fundamentals(symbol))
-    return jsonify(data)
+    sym = symbol.strip().upper()
+    data = run_async(merolagani_fetcher.get_stock_fundamentals(sym))
+    try:
+        live_stocks = run_async(nepse_fetcher.get_live_market()) or {}
+    except Exception as e:
+        print(f"[nepse_server] Live market lookup failed for {sym}: {e}")
+        live_stocks = {}
+    return jsonify(_enrich_with_live_price(data, sym, live_stocks))
 
 
 @app.route('/api/nav/<symbol>')
@@ -1076,20 +1132,19 @@ def get_stocks():
     if not symbols:
         return jsonify({'error': 'No symbols provided'}), 400
     
-    live_stocks = run_async(nepse_fetcher.get_live_market()) or {}
+    try:
+        live_stocks = run_async(nepse_fetcher.get_live_market()) or {}
+    except Exception as e:
+        print(f"[nepse_server] Live market lookup failed for /api/stocks: {e}")
+        live_stocks = {}
 
     async def fetch_one(s):
-        fund = await merolagani_fetcher.get_stock_fundamentals(s)
-        if s in live_stocks:
-            ls = live_stocks[s]
-            if fund and isinstance(fund, dict):
-                fund['last_traded_price'] = ls.get('ltp', fund.get('last_traded_price'))
-                fund['point_change'] = ls.get('change', 0)
-                fund['percentage_change'] = ls.get('change_pct', 0)
-                fund['volume'] = ls.get('volume', 0)
-                fund['52_week_high'] = fund.get('52_week_high') or ls.get('high')
-                fund['52_week_low'] = fund.get('52_week_low') or ls.get('low')
-        return fund
+        try:
+            fund = await merolagani_fetcher.get_stock_fundamentals(s)
+        except Exception as e:
+            print(f"[nepse_server] Error fetching fundamentals for {s}: {e}")
+            return {'symbol': s, 'error': str(e), 'source': 'error'}
+        return _enrich_with_live_price(fund, s, live_stocks)
     
     async def fetch_all():
         tasks = [fetch_one(s) for s in symbols]
@@ -1117,10 +1172,28 @@ def load_dividends_db():
         print(f"Error loading dividends DB: {e}")
         return {"entries": []}
 
+def _atomic_write_json(file_path: str, data: dict, indent: int = 2, ensure_ascii: bool = True):
+    """Write data to a temporary file in the same directory and atomically replace destination."""
+    dir_name = os.path.dirname(file_path)
+    os.makedirs(dir_name, exist_ok=True)
+    tmp_name = None
+    try:
+        with tempfile.NamedTemporaryFile("w", dir=dir_name, delete=False, encoding="utf-8") as tf:
+            json.dump(data, tf, indent=indent, ensure_ascii=ensure_ascii)
+            tf.flush()
+            os.fsync(tf.fileno())
+            tmp_name = tf.name
+        os.replace(tmp_name, file_path)
+        tmp_name = None
+    finally:
+        if tmp_name and os.path.exists(tmp_name):
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+
 def save_dividends_db(data):
-    os.makedirs(os.path.dirname(DIVIDENDS_DB_PATH), exist_ok=True)
-    with open(DIVIDENDS_DB_PATH, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    _atomic_write_json(DIVIDENDS_DB_PATH, data, indent=2, ensure_ascii=False)
 
 @app.route('/api/manual-dividends', methods=['GET', 'POST', 'OPTIONS'])
 def handle_manual_dividends():
@@ -1205,6 +1278,13 @@ def _load_json_file(path, default):
 
 def _paid_up_value(symbol):
     return 10 if symbol.upper() in MUTUAL_FUND_SYMBOLS else 100
+
+
+def _is_free_share_txn(txn):
+    """Rows recording shares received without paying cash (bonus shares, fund units paid
+    as a dividend). tools/import_meroshare_history.py writes these with such a source."""
+    source = str(txn.get("source") or "").lower()
+    return "bonus" in source or "dividend-reinvestment" in source or "dividend-units" in source
 
 
 def _shares_held_at(transactions, symbol, as_of_date, fallback_qty):
@@ -1303,7 +1383,11 @@ def _bonus_share_growth_timeline(symbol, transactions, dividend_db, manual_db, c
         if override is not None:
             granted = int(override)
         else:
-            held_from_txns = _shares_held_at(transactions, symbol, date, current_qty)
+            # Bonus shares that are logged as transaction rows (imported from MeroShare
+            # history) are left out here: this timeline adds its own running bonus total,
+            # so counting those rows too would double them.
+            held_from_txns = _shares_held_at(
+                [t for t in transactions if not _is_free_share_txn(t)], symbol, date, current_qty)
             base = held_from_txns + cumulative_bonus
             granted = int(base * bpct / 100.0)
         cumulative_bonus += granted
@@ -1803,9 +1887,99 @@ def upload_quarterly_pdf():
         except Exception:
             pass
 
+_quarterly_sync_lock = threading.Lock()
+
+
+def _trigger_quarterly_sync(symbols: list | None = None, force: bool = False):
+    """Run full or targeted harvest in background thread with single-instance lock."""
+    if not _quarterly_sync_lock.acquire(blocking=False):
+        print("[nepse_server] Quarterly sync already running in another thread.")
+        return False, "Quarterly sync is already in progress."
+    try:
+        python = sys.executable
+        project_root = os.path.dirname(os.path.abspath(__file__))
+        script = os.path.join(project_root, "tools", "harvest_all_quarterly.py")
+        cmd = [python, script]
+        if symbols:
+            cmd.extend(["--symbols"] + [s.upper() for s in symbols])
+        else:
+            cmd.append("--all")
+        if force:
+            cmd.append("--force")
+        print(f"[nepse_server] Launching quarterly harvest: {' '.join(cmd)}")
+        subprocess.run(cmd, cwd=project_root, timeout=60)
+        return True, "Sync completed successfully."
+    except Exception as e:
+        print(f"[nepse_server] Quarterly sync error: {e}")
+        return False, str(e)
+    finally:
+        _quarterly_sync_lock.release()
+
+
+def _quarterly_sync_loop():
+    """Background daemon: checks every 6 hours if quarterly sync is needed (>7 days old)."""
+    time.sleep(60)  # wait for initial startup
+    while True:
+        try:
+            status_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db", "quarterly_sync_status.json")
+            needs_sync = True
+            if os.path.exists(status_file):
+                try:
+                    with open(status_file, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    last_sync = data.get("last_sync")
+                    if last_sync:
+                        last_dt = datetime.fromisoformat(last_sync)
+                        # Fresh within 7 days and has indexed the bulk universe
+                        if (datetime.now() - last_dt).days < 7 and data.get("synced", 0) >= 200:
+                            needs_sync = False
+                except Exception:
+                    pass
+            if needs_sync:
+                print("[QuarterlySync] Sync is due or incomplete -- starting background harvest...")
+                # 1. Prioritize active portfolio holdings first
+                try:
+                    portfolio = _load_json_file(PORTFOLIO_PATH, {"holdings": []})
+                    port_symbols = sorted({h["symbol"].upper() for h in portfolio.get("holdings", []) if h.get("symbol")})
+                    if port_symbols:
+                        print(f"[QuarterlySync] Syncing {len(port_symbols)} portfolio holdings first: {', '.join(port_symbols[:8])}...")
+                        _trigger_quarterly_sync(symbols=port_symbols, force=True)
+                except Exception as e:
+                    print(f"[QuarterlySync] Portfolio priority sync error: {e}")
+                # 2. Sync general market universe in background
+                _trigger_quarterly_sync(force=False)
+        except Exception:
+            print(f"[QuarterlySync] error: {traceback.format_exc()}")
+        time.sleep(6 * 3600)  # check every 6 hours
+
+
+@app.route('/api/quarterly/sync-status', methods=['GET'])
+def get_quarterly_sync_status():
+    """Return live sync status and progress of the quarterly harvester."""
+    status_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "db", "quarterly_sync_status.json")
+    if os.path.exists(status_file):
+        try:
+            with open(status_file, "r", encoding="utf-8") as f:
+                return jsonify(json.load(f))
+        except Exception as e:
+            return jsonify({"status": "error", "error": str(e)}), 500
+    return jsonify({"status": "idle", "last_sync": None, "total": 0, "synced": 0})
+
+
+@app.route('/api/quarterly/sync-all', methods=['POST', 'OPTIONS'])
+def trigger_quarterly_sync_all():
+    """Trigger an asynchronous background harvest for the entire NEPSE universe."""
+    if request.method == 'OPTIONS':
+        return '', 204
+    force = request.args.get('force', 'false').lower() == 'true'
+    t = threading.Thread(target=_trigger_quarterly_sync, kwargs={"force": force}, daemon=True)
+    t.start()
+    return jsonify({"message": "Quarterly harvest started in background", "status": "running"}), 202
+
+
 @app.route('/api/quarterly/fetch/<symbol>', methods=['POST', 'OPTIONS'])
 def fetch_quarterly_data(symbol: str):
-    """Scrape NepseAlpha, parse the markdown, and upsert quarterly data."""
+    """Harvest quarterly data and balance sheets for a specific symbol using HamroShare + fallback."""
     if request.method == 'OPTIONS':
         return '', 204
     
@@ -1814,50 +1988,19 @@ def fetch_quarterly_data(symbol: str):
 
     symbol = symbol.upper()
     try:
-        python = sys.executable  # use the same venv Python running this server
+        python = sys.executable
         project_root = os.path.dirname(os.path.abspath(__file__))
-
-        # Step 1: Scrape NepseAlpha.
-        # The direct scraper talks to NepseAlpha over plain HTTP and needs no
-        # API key; the Firecrawl one burns credits and dies without
-        # FIRECRAWL_API_KEY. Both write the same two markdown files into .tmp/,
-        # so step 2 is unchanged either way. Try keyless first, keep Firecrawl
-        # only as a fallback for the rare page the direct parser can't read.
-        scrapers = [
-            ("direct", "tools/scrape_nepsealpha_direct.py"),
-            ("firecrawl", "tools/scrape_nepsealpha.py"),
-        ]
-        scrape_res = None
-        attempts = []
-        for label, script in scrapers:
-            print(f"[nepse_server] Scraping NepseAlpha for {symbol} via {label}...")
-            scrape_res = subprocess.run(
-                [python, script, symbol],
-                capture_output=True, text=True, cwd=project_root
-            )
-            if scrape_res.returncode == 0:
-                break
-            detail = scrape_res.stderr or scrape_res.stdout or "No output"
-            attempts.append(f"[{label}] {detail.strip()}")
-            print(f"[nepse_server] {label} scrape failed for {symbol}: {detail}")
-        else:
-            return jsonify({
-                'error': f'Scrape failed for {symbol}',
-                'details': "\n\n".join(attempts) or "No output",
-            }), 500
-
-        # Step 2: Parse and upsert
-        print(f"[nepse_server] Parsing markdown for {symbol}...")
-        parse_res = subprocess.run(
-            [python, "tools/parse_nepsealpha_md.py", symbol],
-            capture_output=True, text=True, cwd=project_root
+        script = os.path.join(project_root, "tools", "harvest_all_quarterly.py")
+        print(f"[nepse_server] Fetching quarterly data for {symbol}...")
+        res = subprocess.run(
+            [python, script, "--symbols", symbol, "--force"],
+            capture_output=True, text=True, cwd=project_root, timeout=60
         )
-        if parse_res.returncode != 0:
-            detail = parse_res.stderr or parse_res.stdout or "No output"
-            print(f"[nepse_server] Parse failed for {symbol}: {detail}")
-            return jsonify({'error': f'Parse failed for {symbol}', 'details': detail}), 500
+        if res.returncode != 0:
+            detail = res.stderr or res.stdout or "Harvest process failed"
+            return jsonify({'error': f'Failed to fetch data for {symbol}', 'details': detail}), 500
 
-        return jsonify({'message': f'Successfully fetched data for {symbol}', 'details': parse_res.stdout}), 200
+        return jsonify({'message': f'Successfully fetched data for {symbol}', 'details': res.stdout}), 200
 
     except Exception as e:
         print(f"[nepse_server] Unexpected error for {symbol}: {traceback.format_exc()}")
@@ -1882,8 +2025,8 @@ def get_quarterly_top_performers():
         try:
             print("[nepse_server] Regenerating quarterly top performers...")
             python = sys.executable
-            script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "score_sector_leaders.py")
-            subprocess.run([python, script_path, "--export"], check=True)
+            script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "live_sector_leaders.py")
+            subprocess.run([python, script_path], check=True, timeout=60)
         except Exception as e:
             print(f"[nepse_server] Failed to regenerate top performers: {e}")
             
@@ -1980,7 +2123,7 @@ def fetch_news(symbol: str):
         print(f"[nepse_server] Fetching news for {symbol}...")
         res = subprocess.run(
             [python, "tools/scrape_sharesansar_news.py", symbol],
-            capture_output=True, text=True, cwd=project_root
+            capture_output=True, text=True, cwd=project_root, timeout=60
         )
         
         if res.returncode != 0:
@@ -1988,6 +2131,9 @@ def fetch_news(symbol: str):
             print(f"[nepse_server] News fetch failed for {symbol}: {detail}")
             return jsonify({'error': f'Fetch failed for {symbol}', 'details': detail}), 500
             
+        # Re-run event extraction in the background so the response is not delayed
+        start_news_event_extraction()
+
         # Return updated news for this symbol
         db = load_news_db()
         return jsonify({'symbol': symbol, 'news': db.get(symbol, []), 'message': 'Successfully fetched news'})
@@ -1997,14 +2143,101 @@ def fetch_news(symbol: str):
         return jsonify({'error': f'Failed to fetch news for {symbol}', 'details': str(e)}), 500
 
 
+# --- News events (tools/extract_news_events.py -> db/news_events.json) ------
+
+NEWS_EVENTS_PATH = os.path.join(os.path.dirname(__file__), "db", "news_events.json")
+_news_extract_lock = threading.Lock()
+_news_extract_pending = threading.Event()
+
+
+def run_news_event_extraction(timeout: int = 300) -> bool:
+    """Run the rule-based news event extractor. Logs failures, never raises."""
+    project_root = os.path.dirname(os.path.abspath(__file__))
+    try:
+        res = subprocess.run(
+            [sys.executable, "tools/extract_news_events.py"],
+            capture_output=True, text=True, cwd=project_root, timeout=timeout
+        )
+        if res.returncode != 0:
+            print(f"[nepse_server] News event extraction failed: {res.stderr or res.stdout}")
+            return False
+        print(f"[nepse_server] News events updated: {(res.stdout or '').strip().splitlines()[-1:]}")
+        return True
+    except Exception as e:
+        print(f"[nepse_server] News event extraction error: {e}")
+        return False
+
+
+def _news_extract_worker():
+    # Several fetches in a row (one per symbol) collapse into one or two runs.
+    try:
+        while True:
+            _news_extract_pending.clear()
+            run_news_event_extraction()
+            if not _news_extract_pending.is_set():
+                break
+    finally:
+        _news_extract_lock.release()
+
+
+def start_news_event_extraction():
+    """Start the extractor in a background thread; if one is running, queue one more run."""
+    _news_extract_pending.set()
+    if _news_extract_lock.acquire(blocking=False):
+        threading.Thread(target=_news_extract_worker, daemon=True).start()
+
+
+@app.route('/api/news/events', methods=['GET'])
+def get_news_events():
+    """Structured news events, newest first. ?symbols=A,B limits to those symbols.
+    'upcoming' lists events whose action_date is today or later, soonest first."""
+    try:
+        with open(NEWS_EVENTS_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        data = {}
+    except Exception as e:
+        print(f"[nepse_server] Error loading news events: {e}")
+        return jsonify({'error': 'Could not read news events', 'details': str(e)}), 500
+
+    events = data.get("events", []) if isinstance(data, dict) else []
+    raw = request.args.get("symbols", "")
+    wanted = {s.strip().upper() for s in raw.split(",") if s.strip()}
+    if wanted:
+        events = [e for e in events if str(e.get("symbol", "")).upper() in wanted]
+    events = sorted(events, key=lambda e: e.get("date") or "", reverse=True)
+
+    today = datetime.now().strftime("%Y-%m-%d")
+    upcoming = sorted(
+        (e for e in events if e.get("action_date") and e["action_date"] >= today),
+        key=lambda e: e["action_date"]
+    )
+    return jsonify({
+        'generated_at': data.get("generated_at") if isinstance(data, dict) else None,
+        'today': today,
+        'events': events,
+        'upcoming': upcoming,
+    })
+
+
 # ============================================================================
 # Main
 # ============================================================================
 
 def _warmup_nepse():
-    """Pre-fetch NEPSE data at startup so the token handshake is done
-    before the first browser request arrives."""
-    time.sleep(3)  # Give Flask a moment to bind its port first
+    """Pre-fetch data at startup so the first browser request finds it cached.
+
+    Live prices go first and without delay: they are what the dashboard waits
+    on, take ~3-7 s cold (two HamroShare pages over the internet), and do not
+    need Flask to be listening. The cache (30 s) is still fresh when the page
+    asks for it. The slower NEPSE index/token work follows.
+    """
+    print("[Warmup] Pre-fetching live market...")
+    try:
+        run_async(nepse_fetcher.get_live_market())
+        print("[Warmup] Live market cached OK")
+    except Exception as e:
+        print(f"[Warmup] Live market failed (will retry on first request): {e}")
     print("[Warmup] Pre-fetching NEPSE index...")
     try:
         run_async(nepse_fetcher.get_nepse_index())
@@ -2064,13 +2297,14 @@ def _daily_refresh_loop():
                 except Exception as e:
                     print(f"[DailyRefresh] dividends failed: {e}")
 
+                # Turn the fresh headlines into structured events (logs and continues on failure)
+                meta["newsEventsOk"] = run_news_event_extraction()
+
                 meta["lastDailyRefresh"] = today
                 meta["lastDailyRefreshAt"] = datetime.now().isoformat(timespec="seconds")
                 meta["newsSymbolsOk"] = ok
                 meta["newsSymbolsFailed"] = failed
-                os.makedirs(os.path.dirname(REFRESH_META_PATH), exist_ok=True)
-                with open(REFRESH_META_PATH, "w", encoding="utf-8") as f:
-                    json.dump(meta, f, indent=2)
+                _atomic_write_json(REFRESH_META_PATH, meta, indent=2)
                 print(f"[DailyRefresh] Done — news for {ok} symbols ({failed} failed)")
         except Exception:
             print(f"[DailyRefresh] error: {traceback.format_exc()}")
@@ -2092,7 +2326,7 @@ if __name__ == '__main__':
     print("  GET/POST /api/manual-dividends - Get/Set manual dividends")
     print("  POST /api/manual-dividends/add - Add manual dividend entry")
     print("\n" + "=" * 60)
-    print("Starting server on http://localhost:8000")
+    print("Starting server on http://localhost:8002")
     print("=" * 60 + "\n")
 
     # Kick off warmup in background so first browser request finds cached data
@@ -2103,4 +2337,8 @@ if __name__ == '__main__':
     daily_refresh_thread = threading.Thread(target=_daily_refresh_loop, daemon=True)
     daily_refresh_thread.start()
 
-    app.run(host='0.0.0.0', port=8000, debug=False, threaded=True)
+    # Periodic background harvest of quarterly fundamentals & balance sheets
+    quarterly_sync_thread = threading.Thread(target=_quarterly_sync_loop, daemon=True)
+    quarterly_sync_thread.start()
+
+    app.run(host='0.0.0.0', port=8002, debug=False, threaded=True)

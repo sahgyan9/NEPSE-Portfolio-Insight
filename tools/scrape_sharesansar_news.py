@@ -42,6 +42,23 @@ PAGE_SIZE = 10
 KEEP_DAYS = 90
 
 
+def normalize_date(value: str, link: str = "") -> str:
+    """Always store dates as ISO YYYY-MM-DD. Older items in db/news.json were
+    saved as 'Tuesday, April 28, 2026'; accept that and a few close variants.
+    Falls back to the date in the article URL slug, then to the input unchanged."""
+    s = (value or "").strip()
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
+    if m:
+        return m.group(1)
+    for fmt in ("%A, %B %d, %Y", "%B %d, %Y", "%b %d, %Y", "%d %B %Y", "%d %b %Y"):
+        try:
+            return datetime.strptime(s, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+    m = SLUG_DATE_RE.search((link or "").split("?")[0])
+    return m.group(1) if m else s
+
+
 def extract_company_context(html: str) -> tuple[str | None, str | None]:
     """Extract ShareSansar's numeric `#companyid` and CSRF `_token` from a company page."""
     soup = BeautifulSoup(html, "html.parser")
@@ -76,10 +93,7 @@ def parse_company_news_rows(rows: list[dict]) -> list[dict]:
         if not href:
             continue
 
-        date_str = (row.get("published_date") or "").strip()[:10]
-        if not date_str:
-            m = SLUG_DATE_RE.search(href)
-            date_str = m.group(1) if m else ""
+        date_str = normalize_date(row.get("published_date") or "", href)
 
         if href in seen:
             continue
@@ -144,6 +158,8 @@ def scrape_news(symbol: str, pages: int = 1, replace: bool = False):
 
     existing_items = [] if replace else db.get(symbol, [])
     combined = new_items if replace else (existing_items + new_items)
+    for item in combined:  # one date format for every stored item
+        item["date"] = normalize_date(item.get("date", ""), item.get("link", ""))
 
     # Deduplicate by link (fallback: headline)
     merged_dict = {}

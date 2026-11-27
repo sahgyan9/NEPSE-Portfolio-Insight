@@ -147,3 +147,86 @@ export const yearsToDouble = (annualReturn: number): number => {
     if (annualReturn <= 0) return Infinity;
     return 72 / annualReturn;
 };
+
+/**
+ * Compute live Price-to-Book (P/B) ratio from LTP and Book Value per Share.
+ * Returns null if either value is missing, non-finite, or <= 0.
+ */
+export const computeLivePbRatio = (
+    ltp: number | null | undefined,
+    bookValue: number | null | undefined
+): number | null => {
+    if (
+        ltp == null ||
+        bookValue == null ||
+        !Number.isFinite(ltp) ||
+        !Number.isFinite(bookValue) ||
+        ltp <= 0 ||
+        bookValue <= 0
+    ) {
+        return null;
+    }
+    return ltp / bookValue;
+};
+
+/**
+ * Compute live Price-to-Earnings (P/E) ratio from LTP and EPS.
+ * Returns null if either value is missing, non-finite, or <= 0.
+ */
+export const computeLivePeRatio = (
+    ltp: number | null | undefined,
+    eps: number | null | undefined
+): number | null => {
+    if (
+        ltp == null ||
+        eps == null ||
+        !Number.isFinite(ltp) ||
+        !Number.isFinite(eps) ||
+        ltp <= 0 ||
+        eps <= 0
+    ) {
+        return null;
+    }
+    return ltp / eps;
+};
+
+/**
+ * Compute live Earnings Yield (%) from LTP and EPS.
+ * Returns (eps / ltp) * 100 when ltp > 0 and eps is finite, else null.
+ */
+export const computeLiveEarningsYield = (
+    ltp: number | null | undefined,
+    eps: number | null | undefined
+): number | null => {
+    if (
+        ltp == null ||
+        eps == null ||
+        !Number.isFinite(ltp) ||
+        !Number.isFinite(eps) ||
+        ltp <= 0
+    ) {
+        return null;
+    }
+    return (eps / ltp) * 100;
+};
+
+/**
+ * Compute Benjamin Graham Number: sqrt(22.5 * EPS * Book Value).
+ * Returns null if either EPS or Book Value is missing, non-finite, or <= 0.
+ */
+export const computeGrahamNumber = (
+    eps: number | null | undefined,
+    bookValue: number | null | undefined
+): number | null => {
+    if (
+        eps == null ||
+        bookValue == null ||
+        !Number.isFinite(eps) ||
+        !Number.isFinite(bookValue) ||
+        eps <= 0 ||
+        bookValue <= 0
+    ) {
+        return null;
+    }
+    return Math.sqrt(22.5 * eps * bookValue);
+};

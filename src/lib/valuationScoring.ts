@@ -23,6 +23,7 @@ import {
     PortfolioDividendSummary,
 } from '@/types/fundamentals';
 import { StockHolding } from '@/data/portfolioData';
+import { translate } from '@/i18n';
 
 // ============================================================
 // THRESHOLD DEFINITIONS
@@ -227,12 +228,12 @@ export const healthToScore = (health: MetricHealth): number => {
  */
 export const getHealthColor = (health: MetricHealth): string => {
     const colors: Record<MetricHealth, string> = {
-        excellent: '#22c55e', // green-500
-        good: '#84cc16',      // lime-500
-        fair: '#eab308',      // yellow-500
-        poor: '#f97316',      // orange-500
-        critical: '#ef4444',  // red-500
-        unknown: '#6b7280',   // gray-500
+        excellent: 'hsl(var(--status-1))', // green-700
+        good: 'hsl(var(--status-2))',      // lime-700
+        fair: 'hsl(var(--status-3))',      // yellow-700
+        poor: 'hsl(var(--status-4))',      // orange-700
+        critical: 'hsl(var(--status-5))',  // red-700
+        unknown: 'hsl(var(--chart-axis))',   // slate-500
     };
     return colors[health];
 };
@@ -257,12 +258,12 @@ export const getHealthBgColor = (health: MetricHealth): string => {
  */
 export const getHealthIcon = (health: MetricHealth): string => {
     const icons: Record<MetricHealth, string> = {
-        excellent: '🟢',
-        good: '🟡',
-        fair: '🟠',
-        poor: '🔴',
-        critical: '⛔',
-        unknown: '⚪',
+        excellent: 'excellent',
+        good: 'good',
+        fair: 'fair',
+        poor: 'poor',
+        critical: 'critical',
+        unknown: 'unknown',
     };
     return icons[health];
 };
@@ -273,8 +274,8 @@ export const calculateValuationScore = (holding: StockHolding): ValuationScore =
             overallScore: 0,
             status: 'unknown',
             label: 'Mutual Fund (Not Rated)',
-            color: '#6b7280', // gray-500
-            icon: '⚪',
+            color: 'hsl(var(--status-0))', // gray-500
+            icon: 'unknown',
             breakdown: {
                 peScore: 0,
                 pbScore: 0,
@@ -282,26 +283,54 @@ export const calculateValuationScore = (holding: StockHolding): ValuationScore =
                 epsScore: 0,
             },
             recommendations: ['Valuation metrics are not applicable to Mutual Funds. Analyze fund Net Asset Value (NAV) instead.'],
+            labelKey: 'valuation.statusFund',
+            recommendationKeys: ['valuation.insightFund'],
         };
     }
 
-    const peHealth = getMetricHealth(holding.peRatio, PE_THRESHOLDS);
-    const pbHealth = getMetricHealth(holding.pbRatio, PB_THRESHOLDS);
+    // Scrapers store 0 when a ratio is unavailable; a real P/E or P/B is never exactly 0.
+    const known = (v: number | null | undefined): number | null =>
+        v === null || v === undefined || isNaN(v) || v === 0 ? null : v;
+
+    const peHealth = getMetricHealth(known(holding.peRatio), PE_THRESHOLDS);
+    const pbHealth = getMetricHealth(known(holding.pbRatio), PB_THRESHOLDS);
     const dividendHealth = getMetricHealth(holding.dividendYield, DIVIDEND_THRESHOLDS);
-    const epsHealth = holding.eps !== null && holding.eps > 0 ? 'good' : 'poor';
+    const epsValue = known(holding.eps);
+    const epsHealth: MetricHealth = epsValue === null ? 'unknown' : epsValue > 0 ? 'good' : 'poor';
 
     const peScore = healthToScore(peHealth);
     const pbScore = healthToScore(pbHealth);
     const dividendScore = healthToScore(dividendHealth);
-    const epsScore = healthToScore(epsHealth as MetricHealth);
+    const epsScore = healthToScore(epsHealth);
 
-    // Weighted average (P/E and P/B are more important for value investing)
-    const weights = { pe: 0.35, pb: 0.30, dividend: 0.20, eps: 0.15 };
+    // Weighted average over the metrics that are actually available. Missing data is
+    // left out and the remaining weights are rescaled; scoring it as 0 would label a
+    // stock "overvalued" only because a number was not scraped.
+    const parts: Array<[MetricHealth, number, number]> = [
+        [peHealth, peScore, 0.35],
+        [pbHealth, pbScore, 0.30],
+        [dividendHealth, dividendScore, 0.20],
+        [epsHealth, epsScore, 0.15],
+    ];
+    const available = parts.filter(([health]) => health !== 'unknown');
+    const availableWeight = available.reduce((sum, [, , w]) => sum + w, 0);
+
+    if (availableWeight < 0.3) {
+        return {
+            overallScore: 0,
+            status: 'unknown',
+            label: 'Not enough data',
+            color: 'hsl(var(--status-0))',
+            icon: 'unknown',
+            breakdown: { peScore, pbScore, dividendScore, epsScore },
+            recommendations: ['Not enough fundamental data to rate this stock yet.'],
+            labelKey: 'valuation.statusNoData',
+            recommendationKeys: ['valuation.insightNoData'],
+        };
+    }
+
     const overallScore = Math.round(
-        peScore * weights.pe +
-        pbScore * weights.pb +
-        dividendScore * weights.dividend +
-        epsScore * weights.eps
+        available.reduce((sum, [, score, w]) => sum + score * w, 0) / availableWeight
     );
 
     // Determine status
@@ -309,51 +338,63 @@ export const calculateValuationScore = (holding: StockHolding): ValuationScore =
     let label: string;
     let color: string;
     let icon: string;
+    let labelKey: string;
 
     if (overallScore >= 80) {
         status = 'excellent';
         label = 'Excellent Value';
-        color = '#22c55e';
-        icon = '🌟';
+        labelKey = 'valuation.statusExcellent';
+        color = 'hsl(var(--status-1))';
+        icon = 'excellent';
     } else if (overallScore >= 65) {
         status = 'good';
         label = 'Good Value';
-        color = '#84cc16';
-        icon = '✅';
+        labelKey = 'valuation.statusGood';
+        color = 'hsl(var(--status-2))';
+        icon = 'good';
     } else if (overallScore >= 50) {
         status = 'fair';
         label = 'Fair Value';
-        color = '#eab308';
-        icon = '⚖️';
+        labelKey = 'valuation.statusFair';
+        color = 'hsl(var(--status-3))';
+        icon = 'fair';
     } else if (overallScore >= 35) {
         status = 'overvalued';
         label = 'Overvalued';
-        color = '#f97316';
-        icon = '⚠️';
+        labelKey = 'valuation.statusOvervalued';
+        color = 'hsl(var(--status-4))';
+        icon = 'overvalued';
     } else {
         status = 'highly-overvalued';
         label = 'Highly Overvalued';
-        color = '#ef4444';
-        icon = '🚫';
+        labelKey = 'valuation.statusHighlyOvervalued';
+        color = 'hsl(var(--status-5))';
+        icon = 'highly-overvalued';
     }
 
     // Generate recommendations
     const recommendations: string[] = [];
+    const recommendationKeys: string[] = [];
 
     if (peHealth === 'poor' || peHealth === 'critical') {
         recommendations.push('High P/E ratio suggests stock may be overpriced relative to earnings');
+        recommendationKeys.push('valuation.insightHighPe');
     }
     if (pbHealth === 'poor' || pbHealth === 'critical') {
         recommendations.push('High P/B ratio indicates premium valuation - verify growth justifies price');
+        recommendationKeys.push('valuation.insightHighPb');
     }
     if (dividendHealth === 'poor' || dividendHealth === 'critical') {
         recommendations.push('Low dividend yield - consider if growth potential compensates');
+        recommendationKeys.push('valuation.insightLowDividend');
     }
     if (pbHealth === 'excellent') {
         recommendations.push('Trading below book value - potential value opportunity');
+        recommendationKeys.push('valuation.insightBelowBook');
     }
     if (dividendHealth === 'excellent') {
         recommendations.push('Strong dividend yield provides good income potential');
+        recommendationKeys.push('valuation.insightHighDividend');
     }
 
     return {
@@ -369,8 +410,32 @@ export const calculateValuationScore = (holding: StockHolding): ValuationScore =
             epsScore,
         },
         recommendations,
+        labelKey,
+        recommendationKeys,
     };
 };
+
+/** Plain description of the valuation status in the current language (no verdict wording). */
+export const valuationLabel = (score: ValuationScore): string =>
+    score.labelKey ? translate(score.labelKey) : score.label;
+
+/** Plain notes about the numbers in the current language. */
+export const valuationInsights = (score: ValuationScore): string[] =>
+    score.recommendationKeys ? score.recommendationKeys.map(k => translate(k)) : score.recommendations;
+
+/**
+ * Display text for a health band ("excellent" ... "unknown"). The codes stay internal;
+ * the words only describe where the number falls.
+ */
+export const healthWord = (health: MetricHealth): string =>
+    translate({
+        excellent: 'valuation.hExcellent',
+        good: 'valuation.hGood',
+        fair: 'valuation.hFair',
+        poor: 'valuation.hPoor',
+        critical: 'valuation.hCritical',
+        unknown: 'valuation.hUnknown',
+    }[health]);
 
 /**
  * Create financial metric object with educational content
@@ -410,10 +475,15 @@ export const calculatePortfolioHealth = (holdings: StockHolding[]): PortfolioHea
     const diversificationScore = Math.round((1 - hhi) * 100);
 
     // 2. Valuation Score (average of all holdings)
-    const valuationScores = holdings.map(h => calculateValuationScore(h).overallScore);
-    const avgValuationScore = Math.round(
-        valuationScores.reduce((a, b) => a + b, 0) / valuationScores.length
-    );
+    // Value-weighted over rated holdings only: mutual funds and stocks without data are
+    // not counted as zeros, and a large position matters more than a small one.
+    const rated = holdings
+        .map(h => ({ value: h.currentValue, score: calculateValuationScore(h) }))
+        .filter(r => r.score.status !== 'unknown' && r.value > 0);
+    const ratedValue = rated.reduce((sum, r) => sum + r.value, 0);
+    const avgValuationScore = ratedValue > 0
+        ? Math.round(rated.reduce((sum, r) => sum + r.score.overallScore * r.value, 0) / ratedValue)
+        : 60;
 
     // 3. Dividend Quality Score
     const dividendYields = holdings
@@ -480,34 +550,34 @@ export const calculatePortfolioHealth = (holdings: StockHolding[]): PortfolioHea
 
     const indicators = {
         diversification: createIndicator(
-            'Diversification',
+            translate('valuation.phDiversification'),
             diversificationScore,
-            'How well-spread your investments are across different stocks',
-            '📊'
+            translate('valuation.phDiversificationDesc'),
+            'diversification'
         ),
         valuation: createIndicator(
-            'Valuation Quality',
+            translate('valuation.phValuation'),
             avgValuationScore,
-            'Average fundamental value score of your holdings',
-            '💎'
+            translate('valuation.phValuationDesc'),
+            'valuation'
         ),
         dividendQuality: createIndicator(
-            'Dividend Quality',
+            translate('valuation.phDividend'),
             dividendScore,
-            'Income generation potential from dividends',
-            '💰'
+            translate('valuation.phDividendDesc'),
+            'dividend'
         ),
         concentration: createIndicator(
-            'Low Concentration',
+            translate('valuation.phConcentration'),
             concentrationScore,
-            'Risk from having too much in single stocks',
-            '⚖️'
+            translate('valuation.phConcentrationDesc'),
+            'concentration'
         ),
         sectorBalance: createIndicator(
-            'Sector Balance',
+            translate('valuation.phSector'),
             sectorBalanceScore,
-            'Distribution across different market sectors',
-            '🏢'
+            translate('valuation.phSectorDesc'),
+            'sector'
         ),
     };
 
@@ -517,33 +587,33 @@ export const calculatePortfolioHealth = (holdings: StockHolding[]): PortfolioHea
     const recommendations: string[] = [];
 
     if (diversificationScore >= 70) {
-        strengths.push('Well-diversified portfolio reduces risk');
+        strengths.push(translate('valuation.phStrengthSpread'));
     } else if (diversificationScore < 50) {
-        warnings.push('Portfolio concentration is high');
-        recommendations.push('Consider adding more stocks to improve diversification');
+        warnings.push(translate('valuation.phWarnConcentrated'));
+        recommendations.push(translate('valuation.phCheckSpread'));
     }
 
     if (avgValuationScore >= 65) {
-        strengths.push('Holdings are generally well-valued');
+        strengths.push(translate('valuation.phStrengthValuation'));
     } else if (avgValuationScore < 50) {
-        warnings.push('Several holdings appear overvalued');
-        recommendations.push('Review high P/E and P/B ratio stocks for potential rebalancing');
+        warnings.push(translate('valuation.phWarnValuation'));
+        recommendations.push(translate('valuation.phCheckValuation'));
     }
 
     if (avgDividendYield >= 4) {
-        strengths.push('Strong dividend income potential');
+        strengths.push(translate('valuation.phStrengthDividend'));
     }
 
     if (maxWeight > 0.25) {
-        warnings.push(`Single stock makes up ${(maxWeight * 100).toFixed(1)}% of portfolio`);
-        recommendations.push('Consider reducing position in largest holding');
+        warnings.push(translate('valuation.phWarnSingle', { pct: (maxWeight * 100).toFixed(1) }));
+        recommendations.push(translate('valuation.phCheckSingle'));
     }
 
     if (uniqueSectors >= 6) {
-        strengths.push('Good sector diversification');
+        strengths.push(translate('valuation.phStrengthSectors'));
     } else if (uniqueSectors < 4) {
-        warnings.push('Limited sector exposure');
-        recommendations.push('Consider adding stocks from different sectors');
+        warnings.push(translate('valuation.phWarnSectors'));
+        recommendations.push(translate('valuation.phCheckSectors'));
     }
 
     return {
@@ -655,11 +725,11 @@ export const calculateDividendProjections = (holdings: StockHolding[]): Portfoli
  * Get grade color
  */
 export const getGradeColor = (grade: string): string => {
-    if (grade.startsWith('A')) return '#22c55e';
-    if (grade.startsWith('B')) return '#84cc16';
-    if (grade === 'C') return '#eab308';
-    if (grade === 'D') return '#f97316';
-    return '#ef4444';
+    if (grade.startsWith('A')) return 'hsl(var(--status-1))';
+    if (grade.startsWith('B')) return 'hsl(var(--status-2))';
+    if (grade === 'C') return 'hsl(var(--status-3))';
+    if (grade === 'D') return 'hsl(var(--status-4))';
+    return 'hsl(var(--status-5))';
 };
 
 /**

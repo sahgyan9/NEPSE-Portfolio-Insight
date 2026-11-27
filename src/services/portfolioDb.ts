@@ -84,8 +84,9 @@ export async function isServerRunning(): Promise<boolean> {
 /**
  * Get all holdings from the database
  */
-export async function getHoldings(): Promise<DBHolding[]> {
-    const response = await fetch(`${API_BASE}/holdings`);
+export async function getHoldings(timeoutMs?: number): Promise<DBHolding[]> {
+    const response = await fetch(`${API_BASE}/holdings`,
+        timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : undefined);
     if (!response.ok) throw new Error("Failed to fetch holdings");
     const data = await response.json();
     return data.holdings;
@@ -196,12 +197,13 @@ export async function importHoldingsCsv(
 export async function sellStock(
     symbol: string,
     quantity: number,
-    sellPrice?: number
+    sellPrice?: number,
+    netReceived?: number
 ): Promise<{ success: boolean; action: string; holdings: DBHolding[] }> {
     const response = await fetch(`${API_BASE}/holdings/sell`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, quantity, sellPrice }),
+        body: JSON.stringify({ symbol, quantity, sellPrice, netReceived }),
     });
 
     if (!response.ok) {
@@ -371,6 +373,16 @@ export interface PortfolioHealthResponse {
     warnings: string[];
     recommendations: string[];
     textSummary?: string;
+    risk?: {
+        volatility: number;
+        marketVolatility: number;
+        volatilityVsMarket: number;
+        beta: number;
+        maxDrawdown: number;
+        weeklyVar95: number;
+        riskLevel: string;
+        measuredWeight: number;
+    };
     calculatedAt: string;
 }
 
