@@ -71,7 +71,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.25,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 30.29,
+        "current_ratio": 7.1,
+        "working_capital": 257090750.0,
+        "working_capital_turnover": 3.38,
+        "equity_to_assets": 33.43,
+        "asset_coverage": 1.5,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {},
       "sector": "Hydropower"

@@ -71,7 +71,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.03,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 140.79,
+        "current_ratio": 63.68,
+        "working_capital": 244344700.0,
+        "working_capital_turnover": 0.14,
+        "equity_to_assets": 58.46,
+        "asset_coverage": 2.41,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -158,7 +171,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.03,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 170.87,
+        "current_ratio": 42.99,
+        "working_capital": 224600410.0,
+        "working_capital_turnover": 0.16,
+        "equity_to_assets": 57.72,
+        "asset_coverage": 2.37,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -195,7 +221,10 @@
         "Number of Shares": 9800000.0,
         "EPS Reported": 11.32,
         "Book Value Reported": 96.4,
-        "ROE Reported": 11.75
+        "ROE Reported": 11.75,
+        "Operating Expenses": 3262130.0,
+        "Depreciation": 11327910.0,
+        "Finance Cost": 9582780.0
       },
       "raw_keys_order": [
         "Paid Up Capital",
@@ -212,7 +241,10 @@
         "Number of Shares",
         "EPS Reported",
         "Book Value Reported",
-        "ROE Reported"
+        "ROE Reported",
+        "Operating Expenses",
+        "Depreciation",
+        "Finance Cost"
       ],
       "computed": {
         "pe_ratio": 43.8,
@@ -242,10 +274,23 @@
         "qoq_profit_momentum": null,
         "loan_to_asset": null,
         "efficiency_ratio": null,
-        "interest_coverage": null,
+        "interest_coverage": 3.5,
         "fixed_asset_turnover": 0.15,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 35.4,
+        "current_ratio": 12.49,
+        "working_capital": 241260100.0,
+        "working_capital_turnover": 0.86,
+        "equity_to_assets": 57.87,
+        "asset_coverage": 2.37,
+        "ebitda_ttm": 179455560.0,
+        "solvency_ratio": 22.72,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -262,5 +307,5 @@
       "sector": "Hydropower"
     }
   ],
-  "last_updated": "2026-11-25T20:30:15.990268"
+  "last_updated": "2026-11-27T18:03:44.635624"
 }

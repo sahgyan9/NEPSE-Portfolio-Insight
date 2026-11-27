@@ -24,7 +24,10 @@
         "Number of Shares": 7000000.0,
         "EPS Reported": 10.92,
         "Book Value Reported": 95.08,
-        "ROE Reported": 11.49
+        "ROE Reported": 11.49,
+        "Operating Expenses": 8881070.0,
+        "Depreciation": 16967320.0,
+        "Finance Cost": 24622100.0
       },
       "raw_keys_order": [
         "Paid Up Capital",
@@ -41,7 +44,10 @@
         "Number of Shares",
         "EPS Reported",
         "Book Value Reported",
-        "ROE Reported"
+        "ROE Reported",
+        "Operating Expenses",
+        "Depreciation",
+        "Finance Cost"
       ],
       "computed": {
         "eps_ttm": 10.92,
@@ -68,14 +74,27 @@
         "qoq_profit_momentum": null,
         "loan_to_asset": null,
         "efficiency_ratio": null,
-        "interest_coverage": null,
+        "interest_coverage": 1.79,
         "fixed_asset_turnover": 0.15,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 36.94,
+        "current_ratio": 0.38,
+        "working_capital": -69346080.0,
+        "working_capital_turnover": null,
+        "equity_to_assets": 35.55,
+        "asset_coverage": 1.55,
+        "ebitda_ttm": 244379160.0,
+        "solvency_ratio": 11.96,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {},
       "sector": "Hydropower"
     }
   ],
-  "last_updated": "2026-11-25T20:31:51.362049"
+  "last_updated": "2026-11-27T18:03:57.269184"
 }

@@ -9,7 +9,7 @@
       "fy": "2082-83",
       "quarter": 4,
       "quarter_label": "Q4 82-83",
-      "parsed_at": "2026-11-25T21:16:16.391512",
+      "parsed_at": "2026-11-27T18:12:12.851293",
       "computed": {
         "roe_ttm": 4.5,
         "roa_ttm": 3.58,
@@ -38,7 +38,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 1.11,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 89.55,
+        "current_ratio": 7.32,
+        "working_capital": 249224040.0,
+        "working_capital_turnover": 0.84,
+        "equity_to_assets": 79.58,
+        "asset_coverage": 4.9,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {
         "Paid Up Capital": 340000000.0,
@@ -104,7 +117,7 @@
       "fy": "2083-84",
       "quarter": 1,
       "quarter_label": "Q1 83-84",
-      "parsed_at": "2026-11-25T21:16:16.391402",
+      "parsed_at": "2026-11-27T18:12:12.851221",
       "raw": {
         "Paid Up Capital": 374000000.0,
         "Reserve and Surplus": 16361260.0,
@@ -170,7 +183,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 2.23,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 85.59,
+        "current_ratio": 3.7,
+        "working_capital": 249605600.0,
+        "working_capital_turnover": 1.87,
+        "equity_to_assets": 70.89,
+        "asset_coverage": 3.44,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 10.0,
@@ -192,5 +218,5 @@
       "sector": "Manufacturing"
     }
   ],
-  "last_updated": "2026-11-25T21:16:16.393160"
+  "last_updated": "2026-11-27T18:12:12.852875"
 }

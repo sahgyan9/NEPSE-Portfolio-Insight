@@ -41,7 +41,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": null,
+        "asset_coverage": null,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {},
       "raw_keys_order": [
@@ -124,7 +137,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": null,
+        "asset_coverage": null,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {},
       "raw_keys_order": [
@@ -175,7 +201,7 @@
       "fy": "2081-82",
       "quarter": 2,
       "quarter_label": "Q2 81-82",
-      "parsed_at": "2026-11-25T21:14:57.617154",
+      "parsed_at": "2026-11-27T18:10:25.955340",
       "computed": {
         "pe_ratio": 97.5,
         "pb_ratio": 5.56,
@@ -207,7 +233,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": null,
+        "asset_coverage": null,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {},
       "raw_keys_order": [
@@ -267,7 +306,7 @@
       "fy": "2081-82",
       "quarter": 3,
       "quarter_label": "Q3 81-82",
-      "parsed_at": "2026-11-25T21:14:57.617122",
+      "parsed_at": "2026-11-27T18:10:25.955319",
       "computed": {
         "pe_ratio": 79.2,
         "pb_ratio": 6.15,
@@ -299,7 +338,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": 54.57
+        "combined_ratio": 54.57,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": 68.18,
+        "asset_coverage": 3.14,
+        "ebitda_ttm": null,
+        "solvency_ratio": 3.52,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {
         "Paid Up Capital": 10400000000.0,
@@ -379,7 +431,7 @@
       "fy": "2081-82",
       "quarter": 4,
       "quarter_label": "Q4 81-82",
-      "parsed_at": "2026-11-25T21:14:57.617090",
+      "parsed_at": "2026-11-27T18:10:25.955298",
       "computed": {
         "pe_ratio": 77.68,
         "pb_ratio": 6.43,
@@ -411,7 +463,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": 148.1
+        "combined_ratio": 148.1,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": 70.63,
+        "asset_coverage": 3.41,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {
         "Paid Up Capital": 10868000000.0,
@@ -491,7 +556,7 @@
       "fy": "2082-83",
       "quarter": 1,
       "quarter_label": "Q1 82-83",
-      "parsed_at": "2026-11-25T21:14:57.617056",
+      "parsed_at": "2026-11-27T18:10:25.955276",
       "computed": {
         "pe_ratio": 63.22,
         "pb_ratio": 5.32,
@@ -523,7 +588,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": 50.41
+        "combined_ratio": 50.41,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": 68.44,
+        "asset_coverage": 3.17,
+        "ebitda_ttm": null,
+        "solvency_ratio": 352.0,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {
         "Paid Up Capital": 10868000000.0,
@@ -603,7 +681,7 @@
       "fy": "2082-83",
       "quarter": 2,
       "quarter_label": "Q2 82-83",
-      "parsed_at": "2026-11-25T21:14:57.617022",
+      "parsed_at": "2026-11-27T18:10:25.955253",
       "computed": {
         "pe_ratio": 64.45,
         "pb_ratio": 5.42,
@@ -635,7 +713,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": 47.18
+        "combined_ratio": 47.18,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": 66.81,
+        "asset_coverage": 3.01,
+        "ebitda_ttm": null,
+        "solvency_ratio": 0.0,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {
         "Paid Up Capital": 10868000000.0,
@@ -715,7 +806,7 @@
       "fy": "2082-83",
       "quarter": 3,
       "quarter_label": "Q3 82-83",
-      "parsed_at": "2026-11-25T21:14:57.616988",
+      "parsed_at": "2026-11-27T18:10:25.955230",
       "computed": {
         "pe_ratio": 49.41,
         "pb_ratio": 4.11,
@@ -738,16 +829,29 @@
         "dupont_roe": 2.19,
         "debt_to_equity": null,
         "net_interest_margin": null,
-        "operating_profit_margin": null,
+        "operating_profit_margin": -3.8,
         "revenue_per_share": 66.76,
         "qoq_profit_momentum": -272.24,
         "loan_to_asset": null,
         "efficiency_ratio": null,
-        "interest_coverage": null,
+        "interest_coverage": -113.05,
         "fixed_asset_turnover": null,
         "investment_yield": null,
         "combined_ratio": 87.06,
-        "net_profit_till_qtr": -44352830.0
+        "net_profit_till_qtr": -44352830.0,
+        "operating_expense_ratio": 103.8,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": 63.34,
+        "asset_coverage": 2.73,
+        "ebitda_ttm": null,
+        "solvency_ratio": 352.0,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "raw": {
         "Paid Up Capital": 10868000000.0,
@@ -768,7 +872,10 @@
         "EPS Reported": -0.54,
         "Book Value Reported": 150.18,
         "ROE Reported": -0.36,
-        "Solvency Ratio": 352.0
+        "Solvency Ratio": 352.0,
+        "Cash & Cash Equivalents": 1532546060.0,
+        "Finance Cost": 1571690.0,
+        "Profit Before Tax": -179253470.0
       },
       "raw_keys_order": [
         "Paid Up Capital",
@@ -791,7 +898,10 @@
         "EPS Reported",
         "Book Value Reported",
         "ROE Reported",
-        "Solvency Ratio"
+        "Solvency Ratio",
+        "Cash & Cash Equivalents",
+        "Finance Cost",
+        "Profit Before Tax"
       ],
       "yoy": {
         "eps_ttm": -73.42,
@@ -825,7 +935,7 @@
       "fy": "2082-83",
       "quarter": 4,
       "quarter_label": "Q4 82-83",
-      "parsed_at": "2026-11-25T21:14:57.616949",
+      "parsed_at": "2026-11-27T18:10:25.955205",
       "raw": {
         "Paid Up Capital": 10868000000.0,
         "Reserves and Surplus": 1549231070.0,
@@ -901,7 +1011,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": 76.28
+        "combined_ratio": 76.28,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": 48.16,
+        "asset_coverage": 1.93,
+        "ebitda_ttm": null,
+        "solvency_ratio": 352.0,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -934,7 +1057,7 @@
       "fy": "2083-84",
       "quarter": 1,
       "quarter_label": "Q1 83-84",
-      "parsed_at": "2026-11-25T21:14:57.616885",
+      "parsed_at": "2026-11-27T18:10:25.955174",
       "raw": {
         "Paid Up Capital": 10868000000.0,
         "Reserves and Surplus": 1383008080.0,
@@ -1010,7 +1133,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": null,
         "investment_yield": null,
-        "combined_ratio": 77.53
+        "combined_ratio": 77.53,
+        "operating_expense_ratio": null,
+        "current_ratio": null,
+        "working_capital": null,
+        "working_capital_turnover": null,
+        "equity_to_assets": 47.88,
+        "asset_coverage": 1.92,
+        "ebitda_ttm": null,
+        "solvency_ratio": 352.0,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -1040,5 +1176,5 @@
       "sector": "Non-Life Insurance"
     }
   ],
-  "last_updated": "2026-11-25T21:14:57.618464"
+  "last_updated": "2026-11-27T18:10:29.784475"
 }

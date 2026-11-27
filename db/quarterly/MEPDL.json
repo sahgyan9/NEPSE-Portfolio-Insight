@@ -71,7 +71,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.15,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 39.07,
+        "current_ratio": 1.65,
+        "working_capital": 18734950.0,
+        "working_capital_turnover": 17.99,
+        "equity_to_assets": 42.05,
+        "asset_coverage": 1.73,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -111,7 +124,10 @@
         "Number of Shares": 8600000.0,
         "EPS Reported": 30.84,
         "Book Value Reported": 120.94,
-        "ROE Reported": 25.5
+        "ROE Reported": 25.5,
+        "Operating Expenses": 8455570.0,
+        "Depreciation": 20413280.0,
+        "Finance Cost": 20540380.0
       },
       "raw_keys_order": [
         "Paid Up Capital",
@@ -128,7 +144,10 @@
         "Number of Shares",
         "EPS Reported",
         "Book Value Reported",
-        "ROE Reported"
+        "ROE Reported",
+        "Operating Expenses",
+        "Depreciation",
+        "Finance Cost"
       ],
       "computed": {
         "eps_ttm": 30.84,
@@ -161,7 +180,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.21,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": null,
+        "current_ratio": 4.2,
+        "working_capital": 64997750.0,
+        "working_capital_turnover": 7.12,
+        "equity_to_assets": 44.61,
+        "asset_coverage": 1.81,
+        "ebitda_ttm": null,
+        "solvency_ratio": 26.86,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -182,5 +214,5 @@
       "sector": "Hydropower"
     }
   ],
-  "last_updated": "2026-11-25T21:47:33.944104"
+  "last_updated": "2026-11-27T18:03:26.505627"
 }

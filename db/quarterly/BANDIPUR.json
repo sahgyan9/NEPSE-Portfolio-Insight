@@ -70,7 +70,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.01,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": null,
+        "current_ratio": 2.22,
+        "working_capital": 379171270.0,
+        "working_capital_turnover": 0.05,
+        "equity_to_assets": 66.74,
+        "asset_coverage": 3.01,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -163,7 +176,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.0,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": null,
+        "current_ratio": 2.07,
+        "working_capital": 313310730.0,
+        "working_capital_turnover": 0.05,
+        "equity_to_assets": 66.92,
+        "asset_coverage": 3.02,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -256,7 +282,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.01,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": null,
+        "current_ratio": 1.33,
+        "working_capital": 118437630.0,
+        "working_capital_turnover": 0.15,
+        "equity_to_assets": 66.67,
+        "asset_coverage": 3.0,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -299,7 +338,10 @@
         "Number of Shares": 28299930.0,
         "EPS Reported": -2.18,
         "Book Value Reported": 90.9,
-        "ROE Reported": -2.39
+        "ROE Reported": -2.39,
+        "Operating Expenses": 14327310.0,
+        "Finance Cost": 8700360.0,
+        "Profit Before Tax": -15399250.0
       },
       "raw_keys_order": [
         "Paid Up Capital",
@@ -316,7 +358,10 @@
         "Number of Shares",
         "EPS Reported",
         "Book Value Reported",
-        "ROE Reported"
+        "ROE Reported",
+        "Operating Expenses",
+        "Finance Cost",
+        "Profit Before Tax"
       ],
       "computed": {
         "eps_ttm": -2.18,
@@ -341,15 +386,28 @@
         "dupont_roe": -2.41,
         "debt_to_equity": 0.4,
         "net_interest_margin": null,
-        "operating_profit_margin": null,
+        "operating_profit_margin": -51.4,
         "revenue_per_share": 1.84,
         "qoq_profit_momentum": -689.69,
         "loan_to_asset": null,
         "efficiency_ratio": null,
-        "interest_coverage": null,
+        "interest_coverage": -0.77,
         "fixed_asset_turnover": 0.02,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 151.4,
+        "current_ratio": 1.46,
+        "working_capital": 137279840.0,
+        "working_capital_turnover": 0.38,
+        "equity_to_assets": 66.38,
+        "asset_coverage": 2.97,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 0.0,
@@ -366,5 +424,5 @@
       "sector": "Hotels & Tourism"
     }
   ],
-  "last_updated": "2026-11-25T20:24:03.030717"
+  "last_updated": "2026-11-27T18:03:05.832513"
 }

@@ -73,7 +73,20 @@
         "interest_coverage": null,
         "fixed_asset_turnover": 0.14,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 34.02,
+        "current_ratio": 2.25,
+        "working_capital": 172766650.0,
+        "working_capital_turnover": 2.19,
+        "equity_to_assets": 34.85,
+        "asset_coverage": 1.53,
+        "ebitda_ttm": null,
+        "solvency_ratio": null,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 10.0,
@@ -115,7 +128,10 @@
         "Number of Shares": 10312500.0,
         "EPS Reported": 20.38,
         "Book Value Reported": 105.83,
-        "ROE Reported": 19.26
+        "ROE Reported": 19.26,
+        "Operating Expenses": 15067920.0,
+        "Depreciation": 23052680.0,
+        "Finance Cost": 33914140.0
       },
       "raw_keys_order": [
         "Paid Up Capital",
@@ -132,7 +148,10 @@
         "Number of Shares",
         "EPS Reported",
         "Book Value Reported",
-        "ROE Reported"
+        "ROE Reported",
+        "Operating Expenses",
+        "Depreciation",
+        "Finance Cost"
       ],
       "computed": {
         "eps_ttm": 20.38,
@@ -162,10 +181,23 @@
         "qoq_profit_momentum": null,
         "loan_to_asset": null,
         "efficiency_ratio": null,
-        "interest_coverage": null,
+        "interest_coverage": 2.61,
         "fixed_asset_turnover": 0.18,
         "investment_yield": null,
-        "combined_ratio": null
+        "combined_ratio": null,
+        "operating_expense_ratio": 29.48,
+        "current_ratio": 1.47,
+        "working_capital": 50096990.0,
+        "working_capital_turnover": 10.03,
+        "equity_to_assets": 36.37,
+        "asset_coverage": 1.57,
+        "ebitda_ttm": 446686760.0,
+        "solvency_ratio": 15.83,
+        "dso": null,
+        "cash_flow_ratio": null,
+        "cfo_to_ebitda": null,
+        "cfo_to_net_profit": null,
+        "cfo_to_revenue": null
       },
       "yoy": {
         "Paid Up Capital": 10.0,
@@ -187,5 +219,5 @@
       "sector": "Hydropower"
     }
   ],
-  "last_updated": "2026-11-25T20:30:45.360157"
+  "last_updated": "2026-11-27T18:03:47.372792"
 }
