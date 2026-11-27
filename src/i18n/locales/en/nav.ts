@@ -11,6 +11,7 @@ export default {
   dividends: "Dividends",
   sip: "SIP",
   quarterly: "Quarterly",
+  compare: "Compare",
   valuation: "Valuation",
   market: "Market",
   sectorScreen: "Sector screen",

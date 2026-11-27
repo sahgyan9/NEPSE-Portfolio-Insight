@@ -11,6 +11,7 @@ export default {
   dividends: "लाभांश",
   sip: "SIP",
   quarterly: "त्रैमासिक",
+  compare: "तुलना",
   valuation: "मूल्याङ्कन",
   market: "बजार",
   sectorScreen: "क्षेत्र तुलना",

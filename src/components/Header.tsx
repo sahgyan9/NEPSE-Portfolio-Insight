@@ -23,6 +23,7 @@ import {
   GraduationCap,
   Database,
   Power,
+  GitCompareArrows,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ const ITEMS: Record<string, NavItem> = {
   dividends: { key: "dividends", labelKey: "nav.dividends", icon: Gift, route: "/dividends" },
   sip: { key: "sip", labelKey: "nav.sip", icon: PiggyBank, route: "/sip" },
   quarterly: { key: "quarterly", labelKey: "nav.quarterly", icon: FileBarChart, route: "/quarterly" },
+  compare: { key: "compare", labelKey: "nav.compare", icon: GitCompareArrows, route: "/compare" },
   valuation: { key: "valuation", labelKey: "nav.valuation", icon: TrendingUp, route: "/fundamentals" },
   market: { key: "market", labelKey: "nav.market", icon: Activity, route: "/market" },
   screen: { key: "screen", labelKey: "nav.sectorScreen", icon: Brain, route: "/intelligence" },
@@ -83,11 +85,11 @@ const ITEMS: Record<string, NavItem> = {
 
 // Simple view: the five places a new investor needs; everything else sits under "More".
 const SIMPLE_PRIMARY = [ITEMS.overview, ITEMS.myShares, ITEMS.recommendations, ITEMS.dividends, ITEMS.risk];
-const SIMPLE_MORE = [ITEMS.learn, ITEMS.sip, ITEMS.research, ITEMS.quarterly, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
+const SIMPLE_MORE = [ITEMS.learn, ITEMS.sip, ITEMS.research, ITEMS.quarterly, ITEMS.compare, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
 // Advanced view: the full list. Holdings is not in the bar (it crowded "More"); it is
 // reached from Overview's "Jump to" links and the g h shortcut.
 const ADVANCED_PRIMARY = [ITEMS.overview, ITEMS.risk, ITEMS.recommendations, ITEMS.dividends, ITEMS.quarterly];
-const ADVANCED_MORE = [ITEMS.learn, ITEMS.sip, ITEMS.research, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
+const ADVANCED_MORE = [ITEMS.learn, ITEMS.sip, ITEMS.research, ITEMS.compare, ITEMS.valuation, ITEMS.market, ITEMS.screen, ITEMS.tools];
 // Items that sit in the bar only from xl (1280 px) up; between lg and xl they move into
 // "More" so the bar never runs into the buttons on the right (measured in English, the
 // widest labels: without this, More overlapped at 1024 px).

@@ -9,6 +9,7 @@ import MarketPage from "./pages/MarketPage";
 import MiscPage from "./pages/MiscPage";
 import DividendsPage from "./pages/DividendsPage";
 import QuarterlyPage from "./pages/QuarterlyPage";
+import ComparePage from "./pages/ComparePage";
 import IntelligencePage from "./pages/Intelligence";
 import RiskPage from "./pages/RiskPage";
 import ResearchPage from "./pages/ResearchPage";
@@ -35,6 +36,7 @@ const App = () => (
           <Route path="/market" element={<MarketPage />} />
           <Route path="/dividends" element={<DividendsPage />} />
           <Route path="/quarterly" element={<QuarterlyPage />} />
+          <Route path="/compare" element={<ComparePage />} />
           <Route path="/intelligence" element={<IntelligencePage />} />
           <Route path="/risk" element={<RiskPage />} />
           <Route path="/research" element={<ResearchPage />} />
