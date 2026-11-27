@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight, Loader2, TriangleAlert } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PortfolioSummaryCards } from "@/components/PortfolioSummaryCards";
@@ -13,247 +14,214 @@ import { MarketContextDisplay } from "@/components/MarketContext";
 import { AIChatbot } from "@/components/AIChatbot";
 import { WatchlistTable } from "@/components/WatchlistTable";
 import { PortfolioNewsFeed } from "@/components/PortfolioNewsFeed";
-import { PortfolioImportZone } from "@/components/PortfolioImportZone";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { PortfolioHealthScore } from "@/components/PortfolioHealthScore";
+import { SectorAllocationChart } from "@/components/SectorAllocationChart";
+import { TopHoldingsBars } from "@/components/dashboard/TopHoldingsBars";
+import { ReturnVsMarket } from "@/components/dashboard/ReturnVsMarket";
+import { FindingsList } from "@/components/dashboard/FindingsList";
+import { SimpleHome } from "@/components/simple/SimpleHome";
+import { DatabaseDownState, NoPortfolioState } from "@/components/simple/HomeStates";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePortfolioAnalytics } from "@/hooks/usePortfolio";
 import { useApiKey } from "@/hooks/useApiKey";
+import { useViewMode } from "@/hooks/useViewMode";
+import { useRiskData } from "@/services/riskApi";
+import { SectionHeading } from "@/components/SectionHeading";
+import { RealizedStrip } from "@/components/realized/RealizedStrip";
+import { SoldSharesTable } from "@/components/realized/SoldSharesTable";
+import { SoldTodayLine } from "@/components/realized/SoldTodayLine";
+import { JumpLinks } from "@/components/JumpLinks";
 import { toast } from "@/hooks/use-toast";
-import { TrendingUp, Activity, Coins, ArrowRight, BookOpen, CheckCircle2, Loader2, Brain, Newspaper, Award } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useT } from "@/i18n";
+
+const timeOf = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+const Section = ({ id, question, hint, children }: { id: string; question: string; hint?: string; children: ReactNode }) => (
+  <section id={id} className="space-y-3">
+    <SectionHeading title={question} hint={hint} route="/" section={id} />
+    {children}
+  </section>
+);
 
 const Index = () => {
+  const { t } = useT();
+  const { isSimple } = useViewMode();
   const { apiKey, setApiKey: handleApiKeyChange } = useApiKey();
 
-  // Use live portfolio data from ShareBazaar API
-  const {
-    holdings,
-    summary,
-    sectorData,
-    topPerformers,
-    worstPerformers,
-    isLoading,
-    error,
-    lastUpdated,
-    refetch,
-    isDbConnected,
-    isEmpty,
-    dividendFiscalYear,
-    setDividendFiscalYear,
-  } = usePortfolioAnalytics();
+  const { holdings, summary, sectorData, topPerformers, worstPerformers, isLoading, error, lastUpdated, refetch, dbConnection, isEmpty, dividendFiscalYear, setDividendFiscalYear } =
+    usePortfolioAnalytics();
+
+  const risk = useRiskData();
+  const riskData = risk.data?.risk;
+  const initialLoad = isLoading && holdings.length === 0;
+  // Database could not be reached and there is nothing real to show yet
+  const dbDown = dbConnection === "unreachable" && holdings.length === 0;
 
   const handleRefresh = async () => {
     await refetch();
+    risk.refetch();
     toast({
-      title: "Data Refreshed",
-      description: lastUpdated
-        ? `Portfolio data updated at ${lastUpdated.toLocaleTimeString()}`
-        : "Portfolio data has been updated.",
+      title: t("home.refreshedTitle"),
+      description: lastUpdated ? t("home.refreshedAt", { time: timeOf(lastUpdated) }) : t("home.refreshedBody"),
     });
   };
 
   const handlePortfolioImported = async () => {
     await refetch();
-    toast({
-      title: "Portfolio imported",
-      description: "Your holdings are loaded. Welcome aboard!",
-    });
+    risk.refetch();
+    toast({ title: t("home.importedTitle"), description: t("home.importedBody") });
   };
 
-  // Show toast when there's an error fetching live data
   useEffect(() => {
+    // The hook's message is technical English; show a plain translated notice instead.
     if (error) {
-      toast({
-        title: "Live Data Notice",
-        description: error,
-        variant: "default",
-      });
+      toast({ title: t("home.priceNoticeTitle"), description: t("home.priceNoticeBody"), variant: "default" });
     }
-  }, [error]);
+  }, [error, t]);
+
+  const connectionLine = (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed text-muted-foreground">
+      {dbConnection === "connecting" ? (
+        <span className="flex items-center gap-1.5">
+          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+          {t("home.statusConnecting")}
+        </span>
+      ) : dbConnection === "unreachable" ? (
+        <span className="flex items-center gap-1.5 text-warning">
+          <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {t("home.statusUnreachable")}
+        </span>
+      ) : (
+        <span>{t("home.statusOk")}</span>
+      )}
+      {lastUpdated && (
+        <span className="flex items-center gap-1">
+          {isLoading && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+          {t("common.updated", { time: timeOf(lastUpdated) })}
+        </span>
+      )}
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background">
-      <Header
-        onRefresh={handleRefresh}
-        isRefreshing={isLoading}
-      />
+      <Header onRefresh={handleRefresh} isRefreshing={isLoading} />
 
-      {isEmpty ? (
-        <main className="container px-4 py-16 relative">
-          <div className="max-w-xl mx-auto text-center space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight">Welcome — let's load your portfolio</h2>
-              <p className="text-muted-foreground mt-2">
-                Import your holdings once and every chart, score and insight fills in automatically.
-                Nothing is entered by hand.
-              </p>
-            </div>
-            <PortfolioImportZone onImported={handlePortfolioImported} />
-          </div>
+      {dbDown ? (
+        <main className="container px-4 py-10 sm:py-16">
+          <DatabaseDownState onRetry={() => refetch()} retrying={isLoading} />
+        </main>
+      ) : isEmpty ? (
+        <main className="container px-4 py-10 sm:py-16">
+          <NoPortfolioState onImported={handlePortfolioImported} />
+        </main>
+      ) : isSimple ? (
+        <main className="container space-y-6 px-4 py-6">
+          <div className="mx-auto w-full max-w-[640px]">{connectionLine}</div>
+          <SimpleHome
+            holdings={holdings}
+            summary={summary}
+            loading={initialLoad}
+            risk={{ data: riskData, isLoading: risk.isLoading, isError: risk.isError }}
+          />
+          <Footer apiKey={apiKey} onApiKeyChange={handleApiKeyChange} />
         </main>
       ) : (
-      <main className="container px-4 py-6 space-y-6 relative">
-        {/* Quick Section Navigation */}
-        <div className="w-full sticky top-[64px] z-40 bg-background/80 backdrop-blur-md py-2 mb-6">
-          <div className="flex flex-wrap md:grid md:grid-cols-7 gap-1.5 justify-center w-full">
-            {[
-              { id: 'summary', label: 'Summary', icon: <Activity className="w-3 h-3" /> },
-              { id: 'holdings', label: 'Holdings', icon: <Coins className="w-3 h-3" /> },
-              { id: 'watchlist', label: 'Watchlist', icon: <BookOpen className="w-3 h-3" /> },
-              { id: 'charts', label: 'Charts', icon: <TrendingUp className="w-3 h-3" /> },
-              { id: 'performers', label: 'Performers', icon: <Award className="w-3 h-3" /> },
-              { id: 'news', label: 'News Feed', icon: <Newspaper className="w-3 h-3" /> },
-              { id: 'ai', label: 'AI Insights', icon: <Brain className="w-3 h-3" /> },
-            ].map(s => (
-              <Button 
-                key={s.id} 
-                variant="ghost" 
-                size="sm" 
-                className="flex-1 md:w-full min-w-[90px] text-[11px] h-7 bg-muted/20 hover:bg-primary/10 hover:text-primary transition-all font-medium border border-border/30 rounded-full flex items-center justify-center gap-1 text-foreground"
-                onClick={() => {
-                  const el = document.getElementById(s.id);
-                  if (el) {
-                    const y = el.getBoundingClientRect().top + window.scrollY - 128;
-                    window.scrollTo({ top: y, behavior: 'smooth' });
-                  }
-                }}
-              >
-                {s.icon}
-                <span>{s.label}</span>
-              </Button>
-            ))}
+        <main className="container space-y-8 px-4 py-6">
+          {connectionLine}
+
+          <JumpLinks />
+
+          <div className="space-y-2">
+            <MarketContextDisplay
+              compact
+              portfolioToday={{ amount: summary.todayChange, percent: summary.todayChangePercent }}
+            />
+            <SoldTodayLine showLink />
           </div>
-        </div>
 
-        {/* Live Data Status Banner */}
-        {isLoading && (
-          <Alert className="border-blue-500/50 bg-blue-500/10">
-            <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-            <AlertDescription className="text-blue-600 dark:text-blue-400">
-              Fetching live data from ShareBazaar API...
-            </AlertDescription>
-          </Alert>
-        )}
-        {!isLoading && lastUpdated && (
-          <Alert className="border-green-500/50 bg-green-500/10">
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
-            <AlertDescription className="text-green-600 dark:text-green-400">
-              {isDbConnected ? "📦 Portfolio from database • " : ""}Live data fetched from ShareBazaar API • Last updated: {lastUpdated.toLocaleTimeString()}
-            </AlertDescription>
-          </Alert>
-        )}
+          {/* 1. How am I doing? */}
+          <Section id="summary" question={t("home.qSummary")}>
+            <PortfolioSummaryCards summary={summary} loading={initialLoad} />
+            <RealizedStrip />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+              <div className="min-w-0 lg:col-span-3">
+                <PortfolioValueTrendChart summary={summary} ready={!isLoading} />
+              </div>
+              <div className="min-w-0 lg:col-span-2">
+                <ReturnVsMarket performance={riskData?.performance} loading={risk.isLoading} />
+              </div>
+            </div>
+          </Section>
 
-        {/* Market Context Widget */}
-        <section id="market-context">
-          <MarketContextDisplay compact />
-        </section>
+          {/* 2. What do I own? */}
+          <Section id="holdings-overview" question={t("home.qHoldings")}>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <SectorAllocationChart data={sectorData} loading={initialLoad} />
+              <TopHoldingsBars holdings={holdings} loading={initialLoad} />
+            </div>
+          </Section>
 
-        {/* Summary Cards */}
-        <section id="summary">
-          <PortfolioSummaryCards summary={summary} />
-        </section>
+          {/* 3. What should I look at? */}
+          <Section id="attention" question={t("home.qAttention")} hint={t("home.hintAttention")}>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="min-w-0 space-y-3">
+                {risk.isLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-20 w-full" />
+                  </div>
+                ) : risk.isError ? (
+                  <div className="surface flex items-start gap-2 p-4 text-sm leading-relaxed text-muted-foreground">
+                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                    <span>{t("home.riskUnavailable")}</span>
+                  </div>
+                ) : (
+                  <FindingsList findings={riskData?.findings ?? []} limit={5} />
+                )}
+                <Link to="/risk" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-primary hover:underline">
+                  {t("home.fullRisk")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <PortfolioHealthScore holdings={holdings} />
+            </div>
+          </Section>
 
-        {/* Holdings Table */}
-        <section id="holdings">
-          <HoldingsTable
-            holdings={holdings}
-            dividendFiscalYear={dividendFiscalYear}
-            onDividendFiscalYearChange={setDividendFiscalYear}
-          />
-        </section>
+          {/* Drill-down */}
+          <Section id="details" question={t("home.qDetails")} hint={t("home.hintDetails")}>
+            <div className="space-y-4">
+              <section id="holdings" className="space-y-2">
+                <SectionHeading title={t("home.holdingsTitle")} route="/" section="holdings" />
+                <HoldingsTable holdings={holdings} dividendFiscalYear={dividendFiscalYear} onDividendFiscalYearChange={setDividendFiscalYear} />
+              </section>
+              <section id="sold" className="space-y-2">
+                <SectionHeading title={t("realized.tableTitle")} hint={t("realized.tableHint")} route="/" section="sold" />
+                <SoldSharesTable />
+              </section>
+              <section id="watchlist" className="space-y-2">
+                <SectionHeading title={t("home.watchlistTitle")} route="/" section="watchlist" />
+                <WatchlistTable />
+              </section>
+              <PerformanceChart holdings={holdings} />
+              <TopPerformers topPerformers={topPerformers} worstPerformers={worstPerformers} />
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <section className="min-w-0 space-y-2 lg:col-span-2" id="news">
+                  <SectionHeading title={t("home.newsTitle")} route="/" section="news" />
+                  <PortfolioNewsFeed holdings={holdings} />
+                </section>
+                <DividendSummaryCard holdings={holdings} />
+              </div>
+              <section id="ai">
+                <AIRecommendations holdings={holdings} summary={summary} apiKey={apiKey} />
+              </section>
+            </div>
+          </Section>
 
-        {/* Watchlist Table */}
-        <section id="watchlist">
-          <WatchlistTable />
-        </section>
-
-        {/* Portfolio Value Trend Chart */}
-        <section id="charts" className="relative z-20">
-          <PortfolioValueTrendChart summary={summary} />
-        </section>
-
-        {/* Performance Chart */}
-        <section className="relative z-10">
-          <PerformanceChart holdings={holdings} />
-        </section>
-
-        {/* Top/Worst Performers */}
-        <section id="performers" className="relative z-10">
-          <TopPerformers topPerformers={topPerformers} worstPerformers={worstPerformers} />
-        </section>
-
-        {/* News Feed */}
-        <section id="news" className="relative z-10">
-          <PortfolioNewsFeed holdings={holdings} />
-        </section>
-
-        {/* AI Recommendations */}
-        <section id="ai">
-          <AIRecommendations holdings={holdings} summary={summary} apiKey={apiKey} />
-        </section>
-
-        {/* Quick Navigation Cards */}
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link to="/fundamentals">
-            <Card className="h-full hover:shadow-lg transition-all hover:border-primary/50 cursor-pointer group">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-primary" />
-                  Fundamental Analysis
-                </CardTitle>
-                <CardDescription>P/E, P/B, dividends & valuation scores</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="ghost" size="sm" className="gap-2 group-hover:text-primary">
-                  View Analysis <ArrowRight className="w-4 h-4" />
-                </Button>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link to="/market">
-            <Card className="h-full hover:shadow-lg transition-all hover:border-primary/50 cursor-pointer group">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Activity className="w-5 h-5 text-blue-500" />
-                  Market Overview
-                </CardTitle>
-                <CardDescription>NEPSE index, top gainers & losers</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="ghost" size="sm" className="gap-2 group-hover:text-primary">
-                  View Market <ArrowRight className="w-4 h-4" />
-                </Button>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link to="/intelligence">
-            <Card className="h-full hover:shadow-lg transition-all hover:border-primary/50 cursor-pointer group">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Brain className="w-5 h-5 text-purple-500" />
-                  Macro Intelligence
-                </CardTitle>
-                <CardDescription>Policy research & portfolio optimization</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="ghost" size="sm" className="gap-2 group-hover:text-primary">
-                  View Intelligence <ArrowRight className="w-4 h-4" />
-                </Button>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <DividendSummaryCard holdings={holdings} />
-        </section>
-
-        {/* Footer */}
-        <Footer apiKey={apiKey} onApiKeyChange={handleApiKeyChange} />
-      </main>
+          <Footer apiKey={apiKey} onApiKeyChange={handleApiKeyChange} />
+        </main>
       )}
 
-      {/* AI Chatbot - Floating */}
       <AIChatbot holdings={holdings} summary={summary} />
     </div>
   );

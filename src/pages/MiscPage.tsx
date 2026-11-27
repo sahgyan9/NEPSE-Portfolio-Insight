@@ -7,10 +7,21 @@ import { SectorAllocationChart } from "@/components/SectorAllocationChart";
 import { AIChatbot } from "@/components/AIChatbot";
 import { usePortfolioAnalytics } from "@/hooks/usePortfolio";
 import { useApiKey } from "@/hooks/useApiKey";
-import { useEffect } from "react";
+import { useT } from "@/i18n";
+import { useEffect, type ReactNode } from "react";
 import { toast } from "@/hooks/use-toast";
 
+/** A tool with a one-sentence plain description above it. */
+const Tool = ({ title, description, children }: { title: string; description: string; children: ReactNode }) => (
+    <section>
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="mb-3 mt-0.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+        {children}
+    </section>
+);
+
 const MiscPage = () => {
+    const { t } = useT();
     const { apiKey, setApiKey: handleApiKeyChange } = useApiKey();
 
     const {
@@ -26,21 +37,22 @@ const MiscPage = () => {
     const handleRefresh = async () => {
         await refetch();
         toast({
-            title: "Data Refreshed",
+            title: t("tools.refreshedTitle"),
             description: lastUpdated
-                ? `Portfolio data updated at ${lastUpdated.toLocaleTimeString()}`
-                : "Portfolio data has been updated.",
+                ? t("tools.refreshedAt", { time: lastUpdated.toLocaleTimeString() })
+                : t("tools.refreshedBody"),
         });
     };
 
     useEffect(() => {
         if (error) {
             toast({
-                title: "Live Data Notice",
+                title: t("tools.noticeTitle"),
                 description: error,
                 variant: "default",
             });
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [error]);
 
     return (
@@ -50,41 +62,36 @@ const MiscPage = () => {
                 isRefreshing={isLoading}
             />
 
-            <main className="container px-4 py-6 space-y-6">
-                {/* Live Data Status */}
-                {lastUpdated && (
-                    <div className="text-xs text-muted-foreground text-right">
-                        Last updated: {lastUpdated.toLocaleTimeString()} • Data from ShareBazaar API
-                    </div>
-                )}
+            <main className="container space-y-6 px-4 py-6">
+                <div>
+                    <h1 className="text-2xl font-bold">{t("tools.pageTitle")}</h1>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("tools.pageIntro")}</p>
+                    {lastUpdated && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t("tools.lastUpdated", { time: lastUpdated.toLocaleTimeString() })}
+                        </p>
+                    )}
+                </div>
 
-                <h1 className="text-2xl font-bold">Miscellaneous Tools</h1>
-
-                {/* Portfolio Health Score */}
-                <section>
+                <Tool title={t("tools.healthTitle")} description={t("tools.healthDesc")}>
                     <PortfolioHealthScore holdings={holdings} />
-                </section>
+                </Tool>
 
-                {/* Portfolio Value Trend Chart */}
-                <section>
-                    <PortfolioValueTrendChart summary={summary} />
-                </section>
+                <Tool title={t("tools.trendTitle")} description={t("tools.trendDesc")}>
+                    <PortfolioValueTrendChart summary={summary} ready={!isLoading} />
+                </Tool>
 
-                {/* Compounding Growth Projector */}
-                <section>
+                <Tool title={t("tools.projectorTitle")} description={t("tools.projectorDesc")}>
                     <CompoundingProjector />
-                </section>
+                </Tool>
 
-                {/* Sector Allocation Chart */}
-                <section>
+                <Tool title={t("tools.allocationTitle")} description={t("tools.allocationDesc")}>
                     <SectorAllocationChart data={sectorData} />
-                </section>
+                </Tool>
 
-                {/* Footer */}
                 <Footer apiKey={apiKey} onApiKeyChange={handleApiKeyChange} />
             </main>
 
-            {/* AI Chatbot - Floating */}
             <AIChatbot holdings={holdings} summary={summary} />
         </div>
     );

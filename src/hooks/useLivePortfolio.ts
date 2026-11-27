@@ -3,8 +3,9 @@
  * Updates company names and current prices in real-time
  * 
  * Architecture Decision:
- * - First tries to fetch holdings from local database (portfolio_db.py)
- * - Falls back to hardcoded data if database is unavailable
+ * - Holdings come only from the local database (portfolio_db.py). There is no
+ *   demo/sample fallback: if the database cannot be reached the UI says so and
+ *   keeps retrying, rather than showing numbers that are not the user's.
  * - API provides authoritative company names and LTP (Last Traded Price)
  * - Fallback names used only when API doesn't return company_name (some mutual funds)
  * - Sector classification maintained locally as API doesn't provide sector data
@@ -14,7 +15,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { StockHolding, PortfolioSummary } from '@/data/portfolioData';
+import type { LiveStockHolding as StockHolding, LivePortfolioSummary as PortfolioSummary } from '@/types';
 import { getCachedStockData, clearStockDataCache, ShareBazaarResponse } from '@/services/sharebazaarApi';
 import { getPaidUpValue } from '@/services/dividendApi';
 import { fetchPortfolioDividends, CompanyDividend, PortfolioDividendsResponse, DEFAULT_DIVIDEND_FY } from '@/services/receivedDividendsApi';
@@ -28,6 +29,7 @@ import {
     computeLiveEarningsYield,
     computeGrahamNumber,
 } from '@/lib/finance';
+import { signalLauncherReady, markStartup } from '@/lib/launcherHandshake';
 
 /**
  * Last-known-good price cache (localStorage).
@@ -141,37 +143,33 @@ interface RawPortfolioItem {
 }
 
 /**
- * Fallback Portfolio Holdings Data
- * 
- * This is used when the database server is not running.
- * Structure follows the principle of separating "what you own" from "what it's worth now".
+ * Retry schedule for the first holdings request. On a cold start the browser is
+ * still downloading hundreds of dev-server modules (6 connections per host), so a
+ * single short request can time out even though the database is healthy.
  */
-const fallbackPortfolioData: RawPortfolioItem[] = [
-    { scrip: "BHL", quantity: 20, waccRate: 100.0, totalCost: 2000.0, lastModified: "2025-05-13" },
-    { scrip: "CBBL", quantity: 20, waccRate: 847.61, totalCost: 16952.15, lastModified: "2025-03-30" },
-    { scrip: "CHCL", quantity: 10, waccRate: 494.24, totalCost: 4942.37, lastModified: "2025-03-27" },
-    { scrip: "CLI", quantity: 13, waccRate: 210.77, totalCost: 2740.0, lastModified: "2025-06-01" },
-    { scrip: "CSY", quantity: 100, waccRate: 10.0, totalCost: 1000.0, lastModified: "2025-11-09" },
-    { scrip: "GCIL", quantity: 11, waccRate: 404.55, totalCost: 4450.0, lastModified: "2024-09-22" },
-    { scrip: "HBL", quantity: 110, waccRate: 191.53, totalCost: 21067.83, lastModified: "2025-11-29" },
-    { scrip: "HDL", quantity: 23, waccRate: 1183.93, totalCost: 27230.43, lastModified: "2025-03-04" },
-    { scrip: "HRL", quantity: 21, waccRate: 200.95, totalCost: 4220.0, lastModified: "2025-10-27" },
-    { scrip: "KDBY", quantity: 100, waccRate: 10.0, totalCost: 1000.0, lastModified: "2024-09-22" },
-    { scrip: "MMF1", quantity: 120, waccRate: 10.0, totalCost: 1200.0, lastModified: "2024-09-22" },
-    { scrip: "NABIL", quantity: 70, waccRate: 528.53, totalCost: 36996.75, lastModified: "2025-11-13" },
-    { scrip: "NBF3", quantity: 100, waccRate: 10.0, totalCost: 1000.0, lastModified: "2024-09-22" },
-    { scrip: "NIBLSF", quantity: 3671, waccRate: 10.0, totalCost: 36710.0, lastModified: "2025-05-13" },
-    { scrip: "NICA", quantity: 20, waccRate: 433.16, totalCost: 8663.18, lastModified: "2024-12-13" },
-    { scrip: "NIMB", quantity: 75, waccRate: 215.48, totalCost: 16161.36, lastModified: "2025-11-13" },
-    { scrip: "NMBSBFE", quantity: 100, waccRate: 10.0, totalCost: 1000.0, lastModified: "2024-09-22" },
-    { scrip: "NTC", quantity: 40, waccRate: 873.76, totalCost: 34950.2, lastModified: "2025-11-13" },
-    { scrip: "SAHAS", quantity: 50, waccRate: 611.46, totalCost: 30573.03, lastModified: "2025-11-29" },
-    { scrip: "SARBTM", quantity: 10, waccRate: 808.51, totalCost: 8085.11, lastModified: "2024-09-22" },
-    { scrip: "SGHC", quantity: 10, waccRate: 100.0, totalCost: 1000.0, lastModified: "2024-08-26" },
-    { scrip: "SNLI", quantity: 16, waccRate: 186.88, totalCost: 2990.0, lastModified: "2025-07-16" },
-    { scrip: "SONA", quantity: 10, waccRate: 237.58, totalCost: 2375.8, lastModified: "2024-09-22" },
-    { scrip: "UPPER", quantity: 20, waccRate: 215.05, totalCost: 4300.98, lastModified: "2024-09-22" },
-];
+const HOLDINGS_TIMEOUT_MS = 5000;
+const HOLDINGS_RETRY_DELAYS_MS = [500, 1000, 2000, 3000];
+/** While the database is unreachable, check for it again this often. */
+const RECONNECT_INTERVAL_MS = 5000;
+
+export type DbConnection = 'connecting' | 'connected' | 'unreachable';
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function loadDbHoldingsWithRetry(): Promise<DBHolding[]> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= HOLDINGS_RETRY_DELAYS_MS.length; attempt++) {
+        try {
+            return (await getDbHoldings(HOLDINGS_TIMEOUT_MS)) || [];
+        } catch (e) {
+            lastError = e;
+            if (attempt < HOLDINGS_RETRY_DELAYS_MS.length) {
+                await sleep(HOLDINGS_RETRY_DELAYS_MS[attempt]);
+            }
+        }
+    }
+    throw lastError;
+}
 
 /**
  * Convert database holdings to raw portfolio format
@@ -196,6 +194,8 @@ export interface LivePortfolioData {
     lastUpdated: Date | null;
     refetch: () => Promise<void>;
     isDbConnected: boolean;
+    /** connecting: first load in progress; unreachable: database did not answer (retrying in background). */
+    dbConnection: DbConnection;
     dividendDataLoaded: boolean;
     /** True when the database is connected but holds no positions yet (new user). */
     isEmpty: boolean;
@@ -208,11 +208,13 @@ export interface LivePortfolioData {
  */
 export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY): LivePortfolioData => {
     const [holdings, setHoldings] = useState<StockHolding[]>([]);
+    const hasLoadedRef = useRef(false);
     const [dividendFiscalYear, setDividendFiscalYear] = useState<string>(initialFiscalYear);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
     const [isDbConnected, setIsDbConnected] = useState(false);
+    const [dbConnection, setDbConnection] = useState<DbConnection>('connecting');
     const [dividendDataLoaded, setDividendDataLoaded] = useState(false);
     const [isEmpty, setIsEmpty] = useState(false);
     // All-time accumulated cash dividends across every FY — used only for the
@@ -339,6 +341,10 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 waccRate: item.waccRate,
                 totalCost: item.totalCost,
                 currentPrice,
+                // Only trusted when the live feed gave both prices (currentPrice is then apiData.ltp).
+                previousClose: (apiData?.ltp && apiData.ltp > 0 && apiData.previousClose && apiData.previousClose > 0)
+                    ? apiData.previousClose
+                    : undefined,
                 currentValue,
                 gainLoss,
                 gainLossPercent,
@@ -391,35 +397,32 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
     }, []);
 
     const fetchData = useCallback(async () => {
-        setIsLoading(true);
+        if (!hasLoadedRef.current) {
+            setIsLoading(true);
+        }
         setError(null);
-        setDividendDataLoaded(false);
+        let portfolioData: RawPortfolioItem[] = [];
 
         try {
-            // First, try to fetch holdings from the local database.
-            // When the DB is connected we trust it as the source of truth — even
-            // when it's empty — so a brand-new user sees a genuine "import your
-            // portfolio" empty state instead of someone else's demo holdings.
-            // The hardcoded demo data is only used when the DB is unreachable.
-            let portfolioData: RawPortfolioItem[] = fallbackPortfolioData;
-            let empty = false;
-
-            const dbConnected = await isServerRunning();
-            setIsDbConnected(dbConnected);
-
-            if (dbConnected) {
-                try {
-                    const dbHoldings = await getDbHoldings();
-                    portfolioData = dbHoldingsToRaw(dbHoldings || []);
-                    empty = portfolioData.length === 0;
-                    console.log('[useLivePortfolio] Loaded', portfolioData.length, 'holdings from database');
-                } catch (dbError) {
-                    console.log('[useLivePortfolio] Database fetch failed, using fallback data');
-                }
-            } else {
-                console.log('[useLivePortfolio] Database not connected, using fallback data');
+            // Holdings come only from the local database. If it cannot be reached
+            // (after retries), keep whatever real data is already on screen and
+            // report the problem; never substitute sample holdings.
+            try {
+                markStartup('holdings-start');
+                const dbHoldings = await loadDbHoldingsWithRetry();
+                markStartup('holdings');
+                portfolioData = dbHoldingsToRaw(dbHoldings);
+                setIsDbConnected(true);
+                setDbConnection('connected');
+                console.log('[useLivePortfolio] Loaded', portfolioData.length, 'holdings from database');
+            } catch (dbError) {
+                console.warn('[useLivePortfolio] Portfolio database not reachable', dbError);
+                setIsDbConnected(false);
+                setDbConnection('unreachable');
+                return;
             }
 
+            const empty = portfolioData.length === 0;
             setIsEmpty(empty);
 
             if (empty) {
@@ -434,6 +437,7 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
             const symbols = portfolioData.map(item => item.scrip);
             console.log('[useLivePortfolio] Fetching prices for', symbols.length, 'symbols');
             const stockData = await getCachedStockData(symbols);
+            markStartup('prices');
             console.log('[useLivePortfolio] Received data for', stockData.size, 'symbols');
 
             // Remember every live price we got, so future API hiccups fall
@@ -469,6 +473,7 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
             }
 
             // Fetch dynamic fundamentals from both portfolio_db and live NEPSE server
+            markStartup('dividends');
             const dynamicFundamentals: Record<string, any> = {};
             const [dbFundResult, liveFundResult] = await Promise.allSettled([
                 fetch(
@@ -524,6 +529,7 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 }
             }
 
+            markStartup('fundamentals');
             setDividendDataLoaded(portfolioDividends ? portfolioDividends.companies.length > 0 : false);
 
             const newHoldings = buildHoldings(portfolioData, stockData, portfolioDividends, dynamicFundamentals);
@@ -537,11 +543,14 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
             }
         } catch (err) {
             console.error('[useLivePortfolio] Error in fetchData:', err);
-            setError('Failed to fetch stock data. Using cached prices.');
-            // Use fallback data
-            const newHoldings = buildHoldings(fallbackPortfolioData, new Map(), null);
-            setHoldings(newHoldings);
+            setError('Failed to fetch live prices. Showing last known prices.');
+            // Real holdings with last-known prices; no live API data
+            if (portfolioData.length > 0) {
+                setHoldings(buildHoldings(portfolioData, new Map(), null));
+                setLastUpdated(new Date());
+            }
         } finally {
+            hasLoadedRef.current = true;
             setIsLoading(false);
         }
     }, [buildHoldings, dividendFiscalYear]);
@@ -563,6 +572,18 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
     // intentionally excluded to avoid double-counting.
     const netGrowth = totalGainLoss + allTimeDividendCashNet;
 
+    // Today's change: only holdings with a real current and previous price.
+    let todayChange = 0;
+    let previousValue = 0;
+    let todayCount = 0;
+    for (const h of holdings) {
+        if (h.previousClose && h.previousClose > 0 && h.currentPrice > 0) {
+            todayChange += h.quantity * (h.currentPrice - h.previousClose);
+            previousValue += h.quantity * h.previousClose;
+            todayCount++;
+        }
+    }
+
     const summary: PortfolioSummary = {
         totalInvested,
         currentValue,
@@ -580,6 +601,8 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
         netGrowthPercent: holdings.length > 0 && totalInvested > 0
             ? (netGrowth / totalInvested) * 100
             : 0,
+        todayChange: todayCount > 0 ? todayChange : undefined,
+        todayChangePercent: todayCount > 0 && previousValue > 0 ? (todayChange / previousValue) * 100 : undefined,
     };
 
 
@@ -587,6 +610,31 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
     useEffect(() => {
         fetchData();
     }, [fetchData]);
+
+    // Tell the launcher (if it opened this tab) that the first load has finished:
+    // real data is on screen, or the page is showing the empty / unreachable state.
+    useEffect(() => {
+        if (dbConnection === 'unreachable' || (!isLoading && lastUpdated)) {
+            signalLauncherReady();
+        }
+    }, [dbConnection, isLoading, lastUpdated]);
+
+    // While the database is unreachable, check for it in the background and
+    // load the real portfolio as soon as it answers.
+    useEffect(() => {
+        if (dbConnection !== 'unreachable') return;
+        let cancelled = false;
+        const timer = setInterval(async () => {
+            if (!cancelled && await isServerRunning()) {
+                clearInterval(timer);
+                if (!cancelled) fetchData();
+            }
+        }, RECONNECT_INTERVAL_MS);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, [dbConnection, fetchData]);
 
     // Auto-refresh when the user returns to the tab — but only if the data is
     // stale (older than 5 minutes). The staleness gate keeps prices feeling live
@@ -620,17 +668,10 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
         lastUpdated,
         refetch,
         isDbConnected,
+        dbConnection,
         dividendDataLoaded,
         isEmpty,
         dividendFiscalYear,
         setDividendFiscalYear,
     };
-};
-
-/**
- * Get symbols from current portfolio data
- * Note: This now returns fallback symbols, for dynamic symbols use the hook
- */
-export const getPortfolioSymbols = (): string[] => {
-    return fallbackPortfolioData.map(item => item.scrip);
 };

@@ -1,213 +1,108 @@
-import { TrendingUp, TrendingDown, Wallet, PieChart, Target, Award, Gift, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { PortfolioSummary } from "@/data/portfolioData";
-import { DynamicGradientBorder } from "./DynamicGradientBorder";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/i18n";
+import { fmtMoney, fmtMoneyCompact, fmtPercent } from "@/i18n/format";
+import { cn } from "@/lib/utils";
 
 interface PortfolioSummaryCardsProps {
   summary: PortfolioSummary;
+  loading?: boolean;
 }
 
-
-const StatCard = ({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  trend,
-  delay,
-  size = "normal",
-  variant = "default",
-}: {
-  title: string;
-  value: string;
-  subtitle?: string;
-  icon: React.ElementType;
-  trend?: "up" | "down" | "neutral";
-  delay: number;
-  size?: "large" | "normal";
-  variant?: "default" | "primary" | "accent" | "muted" | "dividend" | "netgrowth";
-}) => {
+/** Full amount from the sm breakpoint up; compact (lakh/crore) on narrow phones so nothing clips. */
+const Amount = ({ value, signed }: { value: number; signed?: boolean }) => {
+  const sign = signed ? (value > 0 ? "+" : value < 0 ? "-" : "") : "";
+  const v = signed ? Math.abs(value) : value;
   return (
-    <div
-      className={cn(
-        "stat-card opacity-0 animate-fade-in relative overflow-hidden",
-        trend === "up" && "hover:glow-profit",
-        trend === "down" && "hover:glow-loss",
-        size === "large" && "py-6",
-        variant === "primary" && "border-blue-500/30 bg-blue-950/20",
-        variant === "accent" && "border-emerald-500/30 bg-emerald-950/20",
-        variant === "dividend" && "border-amber-500/30 bg-amber-950/20",
-        variant === "netgrowth" && "border-purple-500/30 bg-purple-950/20"
-      )}
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <DynamicGradientBorder />
-      <div className="flex items-start justify-between relative z-10">
-        <div className="space-y-1">
-          <p className={cn(
-            "font-medium text-muted-foreground",
-            size === "large" ? "text-base" : "text-sm"
-          )}>{title}</p>
-          <p
-            className={cn(
-              "font-bold tracking-tight font-mono",
-              size === "large" ? "text-3xl" : "text-2xl",
-              variant === "primary" && "text-blue-400",
-              variant === "accent" && "text-emerald-400",
-              variant === "muted" && "text-muted-foreground",
-              variant === "dividend" && "text-amber-400",
-              variant === "netgrowth" && "text-purple-400",
-              variant === "default" && trend === "up" && "text-success",
-              variant === "default" && trend === "down" && "text-destructive",
-              variant === "default" && trend === "neutral" && "text-foreground"
-            )}
-          >
-            {value}
-          </p>
-          {subtitle && (
-            <p
-              className={cn(
-                size === "large" ? "text-base" : "text-sm",
-                variant === "primary" && "text-blue-400/70",
-                variant === "accent" && "text-emerald-400/70",
-                variant === "muted" && "text-muted-foreground/70",
-                variant === "dividend" && "text-amber-400/70",
-                variant === "netgrowth" && "text-purple-400/70",
-                variant === "default" && trend === "up" && "text-success/80",
-                variant === "default" && trend === "down" && "text-destructive/80",
-                variant === "default" && trend === "neutral" && "text-muted-foreground"
-              )}
-            >
-              {subtitle}
-            </p>
-          )}
-        </div>
-        <div
-          className={cn(
-            "rounded-xl",
-            size === "large" ? "p-4" : "p-3",
-            variant === "primary" && "bg-blue-500/10 text-blue-400",
-            variant === "accent" && "bg-emerald-500/10 text-emerald-400",
-            variant === "muted" && "bg-muted/30 text-muted-foreground",
-            variant === "dividend" && "bg-amber-500/10 text-amber-400",
-            variant === "netgrowth" && "bg-purple-500/10 text-purple-400",
-            variant === "default" && trend === "up" && "bg-success/10 text-success",
-            variant === "default" && trend === "down" && "bg-destructive/10 text-destructive",
-            variant === "default" && trend === "neutral" && "bg-primary/10 text-primary"
-          )}
-        >
-          <Icon className={size === "large" ? "h-6 w-6" : "h-5 w-5"} />
-        </div>
-      </div>
-    </div>
+    <>
+      <span className="sm:hidden">{sign}{fmtMoneyCompact(v)}</span>
+      <span className="hidden sm:inline">{sign}{fmtMoney(v)}</span>
+    </>
   );
 };
 
-export const PortfolioSummaryCards = ({ summary }: PortfolioSummaryCardsProps) => {
-  const formatCurrency = (value: number) => {
-    return `Rs. ${value.toLocaleString("en-NP", { maximumFractionDigits: 0 })}`;
-  };
+const Tile = ({
+  label,
+  value,
+  sub,
+  tone = "neutral",
+  loading,
+}: {
+  label: string;
+  value: React.ReactNode;
+  sub?: string;
+  tone?: "neutral" | "gain" | "loss";
+  loading?: boolean;
+}) => (
+  <div className="surface min-w-0 p-3 sm:p-4">
+    <p className="text-xs font-medium leading-snug text-muted-foreground">{label}</p>
+    {loading ? (
+      <>
+        <Skeleton className="mt-2 h-7 w-24 sm:w-32" />
+        <Skeleton className="mt-2 h-4 w-16 sm:w-20" />
+      </>
+    ) : (
+      <>
+        <p
+          className={cn(
+            "mt-1 break-words font-mono text-lg font-semibold tracking-tight sm:text-2xl",
+            tone === "gain" && "text-success",
+            tone === "loss" && "text-destructive"
+          )}
+        >
+          {value}
+        </p>
+        <p className="mt-0.5 flex min-h-[1.25rem] items-center gap-1 text-xs leading-snug text-muted-foreground">
+          {tone === "gain" && <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />}
+          {tone === "loss" && <ArrowDownRight className="h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />}
+          <span className="min-w-0">{sub}</span>
+        </p>
+      </>
+    )}
+  </div>
+);
 
-  const formatPercent = (value: number) => {
-    const sign = value >= 0 ? "+" : "";
-    return `${sign}${value.toFixed(2)}%`;
-  };
-
-  const hasDividendData = (summary.totalDividendIncome && summary.totalDividendIncome > 0) ||
-    (summary.totalBonusValue && summary.totalBonusValue > 0);
-  // Total Dividend Value shows only cash dividends (bonus shares already in portfolio value)
-  const totalDividendValue = (summary.totalDividendIncome || 0);
+export const PortfolioSummaryCards = ({ summary, loading }: PortfolioSummaryCardsProps) => {
+  const { t } = useT();
+  const gain = summary.totalGainLoss;
+  const tone = gain >= 0 ? "gain" : "loss";
+  const dividends = summary.totalDividendIncome || 0;
+  const netSign = (v: number) => (v > 0 ? "+" : v < 0 ? "-" : "");
 
   return (
-    <div className="space-y-4">
-      {/* Top row - 3 main cards (larger) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard
-          title="Total Invested"
-          value={formatCurrency(summary.totalInvested)}
-          icon={Wallet}
-          trend="neutral"
-          delay={0}
-          size="large"
-          variant="primary"
-        />
-        <StatCard
-          title="Current Value"
-          value={formatCurrency(summary.currentValue)}
-          subtitle={formatPercent(summary.totalGainLossPercent)}
-          icon={PieChart}
-          trend={summary.totalGainLossPercent >= 0 ? "up" : "down"}
-          delay={100}
-          size="large"
-        />
-        <StatCard
-          title="Capital Gain/Loss"
-          value={formatCurrency(Math.abs(summary.totalGainLoss))}
-          subtitle={summary.totalGainLoss >= 0 ? "Profit" : "Loss"}
-          icon={summary.totalGainLoss >= 0 ? TrendingUp : TrendingDown}
-          trend={summary.totalGainLoss >= 0 ? "up" : "down"}
-          delay={200}
-          size="large"
-          variant="accent"
-        />
-      </div>
-
-      {/* Dividend & Net Growth row */}
-      {hasDividendData && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <StatCard
-            title="Total Cash Dividends"
-            value={formatCurrency(totalDividendValue)}
-            subtitle="All-time accumulated cash received (after 5% tax)"
-            icon={Gift}
-            trend="up"
-            delay={250}
-            size="large"
-            variant="dividend"
-          />
-
-          <StatCard
-            title="Net Growth (with Dividends)"
-            value={formatCurrency(summary.netGrowth || 0)}
-            subtitle={summary.netGrowthPercent ? formatPercent(summary.netGrowthPercent) : undefined}
-            icon={Sparkles}
-            trend={(summary.netGrowth || 0) >= 0 ? "up" : "down"}
-            delay={275}
-            size="large"
-            variant="netgrowth"
-          />
-        </div>
-      )}
-
-      {/* Bottom row - 3 secondary cards (smaller) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatCard
-          title="Total Holdings"
-          value={summary.totalHoldings.toString()}
-          subtitle="Unique stocks"
-          icon={Target}
-          trend="neutral"
-          delay={300}
-          variant="muted"
-        />
-        <StatCard
-          title="Profitable"
-          value={summary.profitableHoldings.toString()}
-          subtitle={`${((summary.profitableHoldings / summary.totalHoldings) * 100).toFixed(0)}% of portfolio`}
-          icon={TrendingUp}
-          trend="up"
-          delay={400}
-          variant="muted"
-        />
-        <StatCard
-          title="Underperforming"
-          value={summary.unprofitableHoldings.toString()}
-          subtitle={`${((summary.unprofitableHoldings / summary.totalHoldings) * 100).toFixed(0)}% of portfolio`}
-          icon={TrendingDown}
-          trend="down"
-          delay={500}
-        />
-      </div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Tile
+        label={t("home.cardValue")}
+        value={<Amount value={summary.currentValue} />}
+        sub={t("home.cardValueSub", { count: summary.totalHoldings })}
+        loading={loading}
+      />
+      <Tile
+        label={t("home.cardInvested")}
+        value={<Amount value={summary.totalInvested} />}
+        sub={t("home.cardInvestedSub")}
+        loading={loading}
+      />
+      <Tile
+        label={t("home.cardGain")}
+        value={<Amount value={gain} signed />}
+        sub={t(gain >= 0 ? "home.cardGainSubUp" : "home.cardGainSubDown", {
+          percent: fmtPercent(Math.abs(summary.totalGainLossPercent), 1, false),
+        })}
+        tone={tone}
+        loading={loading}
+      />
+      <Tile
+        label={t("home.cardDividends")}
+        value={<Amount value={dividends} />}
+        sub={
+          summary.netGrowth !== undefined && dividends > 0
+            ? t("home.cardDividendsWith", { amount: `${netSign(summary.netGrowth)}${fmtMoneyCompact(Math.abs(summary.netGrowth))}` })
+            : t("home.cardDividendsSub")
+        }
+        loading={loading}
+      />
     </div>
   );
 };
