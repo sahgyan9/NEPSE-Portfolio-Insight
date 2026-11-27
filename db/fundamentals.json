@@ -2933,7 +2933,7 @@
   "APHL": {
     "companyName": "Appolo Hydropower Limited ",
     "sector": "Hydropower",
-    "ltp": 562.0,
+    "ltp": 577.0,
     "peRatio": 42.97,
     "pbRatio": 5.34,
     "eps": 13.15,
@@ -2943,14 +2943,14 @@
     "sharesOutstanding": 4700000.0,
     "high52": 964.2,
     "low52": 344.6,
-    "capturedAt": "2026-11-25",
+    "capturedAt": "2026-11-27",
     "ratioPrice": 565.1,
     "ratioPriceDate": "2026-11-27"
   },
   "BENH": {
     "companyName": "Beni Hydropower Project Limited",
     "sector": "Hydropower",
-    "ltp": 828.8,
+    "ltp": 785.0,
     "peRatio": 18.99,
     "pbRatio": 6.72,
     "eps": 42.55,
@@ -2960,7 +2960,7 @@
     "sharesOutstanding": 10400000.0,
     "high52": 873.0,
     "low52": 313.9,
-    "capturedAt": "2026-11-25",
+    "capturedAt": "2026-11-27",
     "ratioPrice": 808.0,
     "ratioPriceDate": "2026-11-27"
   },
