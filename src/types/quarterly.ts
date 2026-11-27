@@ -131,3 +131,24 @@ export type UploadResponse =
   | UploadDuplicateResponse
   | UploadNeedsConfirmationResponse
   | UploadErrorResponse;
+
+export interface QuarterlyValuationSnapshot {
+  pe_ratio: number | null;
+  pb_ratio: number | null;
+  eps: number | null;
+  book_value: number | null;
+  ltp: number | null;
+  last_trade_date: string | null;
+  captured_at: string | null;
+  source: string | null;
+}
+
+export interface QuarterlyValuationContext {
+  symbol: string;
+  sector: string | null;
+  sector_median_pe: number | null;
+  sector_median_pb: number | null;
+  sector_peer_count: number;
+  snapshot: QuarterlyValuationSnapshot | null;
+}
+

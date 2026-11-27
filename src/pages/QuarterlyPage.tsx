@@ -2,7 +2,7 @@
 // Main quarterly financial reports page
 // Features: stock selector, PDF upload zone, trend charts, data table, delete quarters
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, FileText, RefreshCw, Trash2,
@@ -36,18 +36,22 @@ import { Footer } from '@/components/Footer';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { QuarterlyUploadZone } from '@/components/QuarterlyUploadZone';
 import { QuarterlyTrendChart } from '@/components/QuarterlyTrendChart';
+import { QuarterlyPeValuationCard } from '@/components/QuarterlyPeValuationCard';
 import { QuarterlyDataTable } from '@/components/QuarterlyDataTable';
 import { StockSymbolLink } from '@/components/StockSymbolLink';
 import { DynamicGradientBorder } from '@/components/DynamicGradientBorder';
 import {
   listQuarterlyStocks,
   getQuarterlyData,
+  getQuarterlyValuation,
   deleteQuarter,
   fetchQuarterlyData,
 } from '@/services/quarterlyApi';
+import { fetchMerolaganiFundamentals } from '@/services/merolaganiApi';
 import type {
   SymbolListItem,
   SymbolQuarterlyData,
+  QuarterlyValuationContext,
   UploadSuccessResponse,
   QuarterRecord,
 } from '@/types/quarterly';
@@ -88,7 +92,12 @@ const QuarterlyPage = () => {
   const symbolParam = searchParams.get('symbol');
   const [selectedSymbol, setSelectedSymbol] = useState<string>(symbolParam?.toUpperCase() || '');
   const [symbolData, setSymbolData] = useState<SymbolQuarterlyData | null>(null);
+  const [valuationContext, setValuationContext] = useState<QuarterlyValuationContext | null>(null);
+  const [livePrice, setLivePrice] = useState<number | null>(null);
+  const [livePe, setLivePe] = useState<number | null>(null);
+  const [isLoadingValuation, setIsLoadingValuation] = useState(false);
   const [dividendHistory, setDividendHistory] = useState<any[]>([]);
+  const activeSymbolRequestRef = useRef<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
   const tabParam = searchParams.get('tab');
@@ -185,14 +194,44 @@ const QuarterlyPage = () => {
   // Load data for selected symbol
   const loadSymbolData = useCallback(async (symbol: string) => {
     if (!symbol) return;
+    const requested = symbol.toUpperCase();
+    activeSymbolRequestRef.current = requested;
     setIsLoading(true);
+    setValuationContext(null);
+    setLivePrice(null);
+    setLivePe(null);
+    setIsLoadingValuation(true);
+
+    // Fetch valuation context & live price concurrently without blocking main table/chart load
+    Promise.allSettled([
+      getQuarterlyValuation(requested),
+      fetchMerolaganiFundamentals(requested),
+    ])
+      .then(([valRes, liveRes]) => {
+        if (activeSymbolRequestRef.current !== requested) return;
+        if (valRes.status === 'fulfilled') {
+          setValuationContext(valRes.value);
+        }
+        if (liveRes.status === 'fulfilled' && liveRes.value) {
+          setLivePrice(liveRes.value.lastTradedPrice ?? null);
+          setLivePe(liveRes.value.peRatio ?? null);
+        }
+      })
+      .finally(() => {
+        if (activeSymbolRequestRef.current === requested) {
+          setIsLoadingValuation(false);
+        }
+      });
+
     try {
-      const data = await getQuarterlyData(symbol);
+      const data = await getQuarterlyData(requested);
+      if (activeSymbolRequestRef.current !== requested) return;
       setSymbolData(data);
       
       try {
-        const divUrl = import.meta.env.DEV ? `/api/nepse-server/api/dividends/history/${symbol}` : `http://localhost:8000/api/dividends/history/${symbol}`;
+        const divUrl = import.meta.env.DEV ? `/api/nepse-server/api/dividends/history/${requested}` : `http://localhost:8000/api/dividends/history/${requested}`;
         const res = await fetch(divUrl);
+        if (activeSymbolRequestRef.current !== requested) return;
         if (res.ok) {
             const divData = await res.json();
             setDividendHistory(divData.history || []);
@@ -201,10 +240,14 @@ const QuarterlyPage = () => {
         }
       } catch (err) {
         console.error("Failed to fetch dividend history", err);
-        setDividendHistory([]);
+        if (activeSymbolRequestRef.current === requested) {
+          setDividendHistory([]);
+        }
       }
     } finally {
-      setIsLoading(false);
+      if (activeSymbolRequestRef.current === requested) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
@@ -542,17 +585,33 @@ const QuarterlyPage = () => {
                   </TabsList>
 
                   {/* Trends tab */}
-                  <TabsContent value="trends" className="rounded-xl border border-border bg-card p-5 relative overflow-hidden">
-                    <DynamicGradientBorder />
-                    <div className="relative z-10">
-                      <h3 className="font-semibold mb-4">Quarterly Trends — All Years</h3>
-                      {isLoading ? (
-                        <div className="h-64 flex items-center justify-center text-muted-foreground">Loading…</div>
-                      ) : (
-                        <ErrorBoundary label="Quarterly Chart">
-                          <QuarterlyTrendChart quarters={quarters} companyName={symbolData?.company_name} />
-                        </ErrorBoundary>
-                      )}
+                  <TabsContent value="trends" className="space-y-6">
+                    {!isLoading && quarters.length > 0 && (
+                      <ErrorBoundary label="P/E Valuation Card">
+                        <QuarterlyPeValuationCard
+                          symbol={selectedSymbol}
+                          quarters={quarters}
+                          sector={symbolData?.sector}
+                          valuationContext={valuationContext}
+                          livePrice={livePrice}
+                          livePe={livePe}
+                          isLoadingValuation={isLoadingValuation}
+                        />
+                      </ErrorBoundary>
+                    )}
+
+                    <div className="rounded-xl border border-border bg-card p-5 relative overflow-hidden">
+                      <DynamicGradientBorder />
+                      <div className="relative z-10">
+                        <h3 className="font-semibold mb-4">Quarterly Trends — All Years</h3>
+                        {isLoading ? (
+                          <div className="h-64 flex items-center justify-center text-muted-foreground">Loading…</div>
+                        ) : (
+                          <ErrorBoundary label="Quarterly Chart">
+                            <QuarterlyTrendChart quarters={quarters} companyName={symbolData?.company_name} />
+                          </ErrorBoundary>
+                        )}
+                      </div>
                     </div>
                   </TabsContent>
 

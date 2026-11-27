@@ -25,7 +25,7 @@ interface QuarterlyTrendChartProps {
 }
 
 // ── Metric definitions ────────────────────────────────────────────────────────
-type MetricGroup = 'profitability' | 'scale' | 'ratios';
+type MetricGroup = 'profitability' | 'scale' | 'ratios' | 'valuation';
 
 interface MetricDef {
   key: string;
@@ -51,6 +51,8 @@ const getRawMetric = (q: QuarterRecord, keys: string[]): number | null => {
 };
 
 const toCr = (v: number | null) => v !== null ? +(v / 10_000_000).toFixed(2) : null;
+const posOnly = (v: number | null | undefined): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 
 const METRICS: MetricDef[] = [
   // Scale metrics (Cr)
@@ -64,6 +66,11 @@ const METRICS: MetricDef[] = [
   // Ratio / per-share metrics
   { key: 'eps_ttm',   label: 'EPS TTM',              group: 'ratios',  getValue: q => q.computed.eps_ttm,           unit: 'Rs', color: '#14b8a6', defaultOn: true },
   { key: 'bvps',      label: 'BVPS',                 group: 'ratios',  getValue: q => q.computed.bvps,              unit: 'Rs', color: '#ec4899', defaultOn: false },
+  // Valuation multiples
+  { key: 'pe_ratio',  label: 'PE Ratio (x)',         group: 'valuation', getValue: q => posOnly(q.computed.pe_ratio), unit: 'x',  color: '#10b981', defaultOn: false },
+  { key: 'pb_ratio',  label: 'PB Ratio (x)',         group: 'valuation', getValue: q => posOnly(q.computed.pb_ratio), unit: 'x',  color: '#38bdf8', defaultOn: false },
+  { key: 'ps_ratio',  label: 'PS Ratio (x)',         group: 'valuation', getValue: q => posOnly(q.computed.ps_ratio), unit: 'x',  color: '#fb923c', defaultOn: false },
+  { key: 'peg_ratio', label: 'PEG Ratio',            group: 'valuation', getValue: q => posOnly(q.computed.peg_ratio),unit: 'x',  color: '#c084fc', defaultOn: false },
   // Profitability %
   { key: 'roe_ttm',   label: 'ROE TTM %',            group: 'profitability', getValue: q => q.computed.roe_ttm,    unit: '%',  color: '#f59e0b', defaultOn: true },
   { key: 'roa_ttm',   label: 'ROA TTM %',            group: 'profitability', getValue: q => q.computed.roa_ttm,    unit: '%',  color: '#a855f7', defaultOn: false },
@@ -72,9 +79,10 @@ const METRICS: MetricDef[] = [
 ];
 
 const GROUP_LABELS: Record<MetricGroup, string> = {
-  scale: '📊 Scale (Cr)',
-  ratios: '💰 Per Share (Rs)',
-  profitability: '📈 Profitability (%)',
+  scale: 'Scale (Cr)',
+  ratios: 'Per Share (Rs)',
+  valuation: 'Valuation (x)',
+  profitability: 'Profitability (%)',
 };
 
 // ── Custom Tooltip ────────────────────────────────────────────────────────────
@@ -148,7 +156,7 @@ export const QuarterlyTrendChart = ({ quarters, companyName }: QuarterlyTrendCha
 
   // Group metrics by group for the legend/toggle UI
   const metricsByGroup = useMemo(() => {
-    const groups: Record<MetricGroup, MetricDef[]> = { scale: [], ratios: [], profitability: [] };
+    const groups: Record<MetricGroup, MetricDef[]> = { scale: [], ratios: [], valuation: [], profitability: [] };
     METRICS.forEach(m => groups[m.group].push(m));
     return groups;
   }, []);

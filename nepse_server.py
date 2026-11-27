@@ -21,6 +21,9 @@ import httpx
 import os
 import sys
 import json
+import glob
+import math
+import statistics
 from bs4 import BeautifulSoup
 import re
 from datetime import datetime
@@ -1914,6 +1917,277 @@ def list_quarterly_stocks():
             'last_updated': data.get('last_updated'),
         })
     return jsonify({'symbols': result})
+
+
+_VALUATION_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_FUNDAMENTALS_DB_PATH = os.path.join(_VALUATION_BASE_DIR, "db", "fundamentals.json")
+_FUNDAMENTALS_ARCHIVE_DIR = os.path.join(_VALUATION_BASE_DIR, "db", "fundamentals_archive")
+_COMPANY_SYMBOL_MAP_PATH = os.path.join(_VALUATION_BASE_DIR, "db", "company_symbol_map.json")
+_QUARTERLY_DB_DIR = os.path.join(_VALUATION_BASE_DIR, "db", "quarterly")
+
+_VALUATION_CACHE_TTL = 60.0
+_valuation_cache_lock = threading.Lock()
+_valuation_cache = {"timestamp": 0.0, "mtime": None, "data": None}
+
+
+def _safe_float(value):
+    """Convert value to a finite float, or return None if invalid."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        parsed = float(value)
+        return parsed if math.isfinite(parsed) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalize_valuation_sector(raw_sector, default="Others"):
+    """Normalize raw NEPSE sector or company name into a canonical sector label."""
+    if not raw_sector:
+        return None
+    text = str(raw_sector).strip().lower()
+    if not text or text in ("unknown", "none", "null", "n/a"):
+        return None
+    if "development" in text:
+        return "Development Bank"
+    if "bank" in text:
+        return "Commercial Bank"
+    if "microfinance" in text or "laghubitta" in text:
+        return "Microfinance"
+    if ("non" in text and "insurance" in text) or "reinsurance" in text:
+        return "Non-Life Insurance"
+    if "insurance" in text:
+        return "Life Insurance"
+    if "hydro" in text:
+        return "Hydropower"
+    if "manufactur" in text or "distiller" in text or "cement" in text:
+        return "Manufacturing"
+    if "hotel" in text or "tourism" in text:
+        return "Hotels & Tourism"
+    if "invest" in text:
+        return "Investment"
+    if "trad" in text:
+        return "Trading"
+    if "finance" in text:
+        return "Finance"
+    if "fund" in text or "mutual" in text:
+        return "Mutual Fund"
+    if "debenture" in text or "bond" in text or "preference" in text:
+        return "Debt"
+    if text in ("others", "other"):
+        return "Others"
+    return default
+
+
+def _get_valuation_mtime():
+    """Return a tuple of mtimes for cached valuation source paths."""
+    paths = (_FUNDAMENTALS_DB_PATH, _FUNDAMENTALS_ARCHIVE_DIR, _COMPANY_SYMBOL_MAP_PATH)
+    mtimes = []
+    for path in paths:
+        try:
+            mtimes.append(os.path.getmtime(path))
+        except OSError:
+            mtimes.append(None)
+    return tuple(mtimes)
+
+
+def _extract_archive_snapshot(arch_doc):
+    """Extract normalized snapshot and sector from an archive document."""
+    if not isinstance(arch_doc, dict):
+        return None, None
+    snapshots = arch_doc.get("snapshots")
+    if not isinstance(snapshots, list) or not snapshots:
+        return None, _normalize_valuation_sector(arch_doc.get("sector"))
+    last = snapshots[-1] if isinstance(snapshots[-1], dict) else {}
+    sector = _normalize_valuation_sector(last.get("sector") or arch_doc.get("sector"))
+    eps_val = last.get("eps_ttm") if last.get("eps_ttm") is not None else last.get("eps_reported")
+    snapshot = {
+        "pe_ratio": _safe_float(last.get("pe_ratio")),
+        "pb_ratio": _safe_float(last.get("pb_ratio")),
+        "eps": _safe_float(eps_val),
+        "book_value": _safe_float(last.get("book_value")),
+        "ltp": _safe_float(last.get("ltp_at_capture")),
+        "last_trade_date": last.get("last_trade_date"),
+        "captured_at": last.get("captured_at"),
+        "source": "fundamentals_archive",
+    }
+    return snapshot, sector
+
+
+def _build_symbol_sector_map():
+    """Build fallback symbol -> canonical sector map from company_symbol_map.json."""
+    raw_map = _load_json_file(_COMPANY_SYMBOL_MAP_PATH, {})
+    if not isinstance(raw_map, dict):
+        return {}
+    sector_map = {}
+    for company_name, sym in (raw_map.get("auto_mapped") or {}).items():
+        if not isinstance(sym, str) or not sym.strip():
+            continue
+        code = sym.upper().strip()
+        if code in sector_map:
+            continue
+        inferred = _normalize_valuation_sector(company_name, default=None)
+        if inferred:
+            sector_map[code] = inferred
+    for company_name, sym in (raw_map.get("hydro") or {}).items():
+        if not isinstance(sym, str) or not sym.strip():
+            continue
+        code = sym.upper().strip()
+        if code not in sector_map:
+            inferred = _normalize_valuation_sector(company_name, default=None)
+            sector_map[code] = inferred or "Hydropower"
+    return sector_map
+
+
+def _build_valuation_index():
+    """Load fundamentals DB, archive fallback, and compute sector peer medians."""
+    fundamentals_raw = _load_json_file(_FUNDAMENTALS_DB_PATH, {})
+    symbol_sector_map = _build_symbol_sector_map()
+    records = {}
+
+    if isinstance(fundamentals_raw, dict):
+        for raw_sym, entry in fundamentals_raw.items():
+            if not isinstance(raw_sym, str) or raw_sym.startswith("_") or not isinstance(entry, dict):
+                continue
+            sym = raw_sym.upper().strip()
+            if not sym:
+                continue
+            sector = _normalize_valuation_sector(entry.get("sector"))
+            ltp = _safe_float(
+                entry.get("last_traded_price")
+                if entry.get("last_traded_price") is not None
+                else entry.get("ltp")
+            )
+            snapshot = {
+                "pe_ratio": _safe_float(entry.get("peRatio")),
+                "pb_ratio": _safe_float(entry.get("pbRatio")),
+                "eps": _safe_float(entry.get("eps")),
+                "book_value": _safe_float(entry.get("bookValue")),
+                "ltp": ltp,
+                "last_trade_date": entry.get("lastTradeDate"),
+                "captured_at": entry.get("capturedAt"),
+                "source": "fundamentals_db",
+            }
+            records[sym] = {"sector": sector, "snapshot": snapshot}
+
+    if os.path.isdir(_FUNDAMENTALS_ARCHIVE_DIR):
+        for arch_path in glob.glob(os.path.join(_FUNDAMENTALS_ARCHIVE_DIR, "*.json")):
+            sym = os.path.splitext(os.path.basename(arch_path))[0].upper().strip()
+            if not sym or sym.startswith("_") or sym in records:
+                continue
+            arch_doc = _load_json_file(arch_path, None)
+            snapshot, sector = _extract_archive_snapshot(arch_doc)
+            if snapshot or sector:
+                records[sym] = {"sector": sector, "snapshot": snapshot}
+
+    pe_by_sector = {}
+    pb_by_sector = {}
+    for sym, rec in records.items():
+        sector = rec.get("sector") or symbol_sector_map.get(sym)
+        snap = rec.get("snapshot") or {}
+        if not sector:
+            continue
+        pe = snap.get("pe_ratio")
+        pb = snap.get("pb_ratio")
+        if pe is not None and 0 < pe < 200:
+            pe_by_sector.setdefault(sector, []).append(pe)
+        if pb is not None and 0 < pb < 50:
+            pb_by_sector.setdefault(sector, []).append(pb)
+
+    sector_stats = {}
+    for sector in set(pe_by_sector) | set(pb_by_sector):
+        pe_vals = pe_by_sector.get(sector, [])
+        pb_vals = pb_by_sector.get(sector, [])
+        sector_stats[sector] = {
+            "sector_median_pe": round(statistics.median(pe_vals), 2) if pe_vals else None,
+            "sector_median_pb": round(statistics.median(pb_vals), 2) if pb_vals else None,
+            "sector_peer_count": len(pe_vals),
+        }
+
+    return {
+        "records": records,
+        "sector_stats": sector_stats,
+        "symbol_sector_map": symbol_sector_map,
+    }
+
+
+def _get_valuation_index():
+    """Return cached valuation index, refreshing when TTL expires or source mtime changes."""
+    now = time.time()
+    current_mtime = _get_valuation_mtime()
+    with _valuation_cache_lock:
+        cached_data = _valuation_cache["data"]
+        if (
+            cached_data is not None
+            and (now - _valuation_cache["timestamp"]) < _VALUATION_CACHE_TTL
+            and _valuation_cache["mtime"] == current_mtime
+        ):
+            return cached_data
+
+    data = _build_valuation_index()
+    with _valuation_cache_lock:
+        _valuation_cache["data"] = data
+        _valuation_cache["mtime"] = current_mtime
+        _valuation_cache["timestamp"] = now
+    return data
+
+
+def _build_quarterly_valuation_payload(symbol: str):
+    """Assemble valuation context and snapshot for a symbol without external network calls."""
+    sym = (symbol or "").upper().strip()
+    empty_payload = {
+        "symbol": sym,
+        "sector": None,
+        "sector_median_pe": None,
+        "sector_median_pb": None,
+        "sector_peer_count": 0,
+        "snapshot": None,
+    }
+    if not sym or ".." in sym or not re.fullmatch(r"[A-Z0-9._-]+", sym):
+        return empty_payload
+
+    index = _get_valuation_index()
+    rec = index["records"].get(sym)
+    sector = rec.get("sector") if rec else None
+    snapshot = dict(rec["snapshot"]) if (rec and rec.get("snapshot")) else None
+
+    if snapshot is None or snapshot.get("ltp") is None or sector is None:
+        arch_path = os.path.join(_FUNDAMENTALS_ARCHIVE_DIR, f"{sym}.json")
+        if os.path.isfile(arch_path):
+            arch_doc = _load_json_file(arch_path, None)
+            arch_snap, arch_sector = _extract_archive_snapshot(arch_doc)
+            if snapshot is None and arch_snap is not None:
+                snapshot = arch_snap
+            elif snapshot is not None and snapshot.get("ltp") is None and arch_snap is not None:
+                snapshot["ltp"] = arch_snap.get("ltp")
+            if sector is None and arch_sector is not None:
+                sector = arch_sector
+
+    if sector is None:
+        q_path = os.path.join(_QUARTERLY_DB_DIR, f"{sym}.json")
+        if os.path.isfile(q_path):
+            q_doc = _load_json_file(q_path, None)
+            if isinstance(q_doc, dict):
+                sector = _normalize_valuation_sector(q_doc.get("sector"))
+
+    if sector is None:
+        sector = index["symbol_sector_map"].get(sym)
+
+    stats = index["sector_stats"].get(sector, {}) if sector else {}
+    return {
+        "symbol": sym,
+        "sector": sector,
+        "sector_median_pe": stats.get("sector_median_pe"),
+        "sector_median_pb": stats.get("sector_median_pb"),
+        "sector_peer_count": stats.get("sector_peer_count", 0),
+        "snapshot": snapshot,
+    }
+
+
+@app.route('/api/quarterly/valuation/<symbol>', methods=['GET'])
+def get_quarterly_valuation(symbol: str):
+    """Return cached fundamentals snapshot and sector median valuation multiples."""
+    return jsonify(_build_quarterly_valuation_payload(symbol))
 
 
 @app.route('/api/quarterly/<symbol>', methods=['GET'])
