@@ -1022,11 +1022,47 @@ def get_market_summary():
     return jsonify(data)
 
 
+def _enrich_with_live_price(fund: dict | None, symbol: str, live_stocks: dict) -> dict | None:
+    """Overlay live market price fields and recompute P/B and P/E ratios from LTP."""
+    if not fund or not isinstance(fund, dict):
+        return fund
+
+    enriched = dict(fund)
+    sym = symbol.strip().upper()
+    ls = live_stocks.get(sym) if isinstance(live_stocks, dict) else None
+    if isinstance(ls, dict):
+        ls_ltp = ls.get('ltp')
+        if isinstance(ls_ltp, (int, float)) and ls_ltp > 0:
+            enriched['last_traded_price'] = ls_ltp
+        enriched['point_change'] = ls.get('change', 0)
+        enriched['percentage_change'] = ls.get('change_pct', 0)
+        enriched['volume'] = ls.get('volume', 0)
+        enriched['52_week_high'] = enriched.get('52_week_high') or ls.get('high')
+        enriched['52_week_low'] = enriched.get('52_week_low') or ls.get('low')
+
+    ltp = enriched.get('last_traded_price')
+    bv = enriched.get('book_value')
+    eps = enriched.get('eps')
+    if isinstance(ltp, (int, float)) and ltp > 0:
+        if isinstance(bv, (int, float)) and bv > 0:
+            enriched['pb_ratio'] = round(ltp / bv, 2)
+        if isinstance(eps, (int, float)) and eps > 0:
+            enriched['pe_ratio'] = round(ltp / eps, 2)
+
+    return enriched
+
+
 @app.route('/api/stock/<symbol>')
 def get_stock(symbol: str):
     """Get stock fundamentals from Merolagani / HamroShare / OpenEnded"""
-    data = run_async(merolagani_fetcher.get_stock_fundamentals(symbol))
-    return jsonify(data)
+    sym = symbol.strip().upper()
+    data = run_async(merolagani_fetcher.get_stock_fundamentals(sym))
+    try:
+        live_stocks = run_async(nepse_fetcher.get_live_market()) or {}
+    except Exception as e:
+        print(f"[nepse_server] Live market lookup failed for {sym}: {e}")
+        live_stocks = {}
+    return jsonify(_enrich_with_live_price(data, sym, live_stocks))
 
 
 @app.route('/api/nav/<symbol>')
@@ -1076,20 +1112,19 @@ def get_stocks():
     if not symbols:
         return jsonify({'error': 'No symbols provided'}), 400
     
-    live_stocks = run_async(nepse_fetcher.get_live_market()) or {}
+    try:
+        live_stocks = run_async(nepse_fetcher.get_live_market()) or {}
+    except Exception as e:
+        print(f"[nepse_server] Live market lookup failed for /api/stocks: {e}")
+        live_stocks = {}
 
     async def fetch_one(s):
-        fund = await merolagani_fetcher.get_stock_fundamentals(s)
-        if s in live_stocks:
-            ls = live_stocks[s]
-            if fund and isinstance(fund, dict):
-                fund['last_traded_price'] = ls.get('ltp', fund.get('last_traded_price'))
-                fund['point_change'] = ls.get('change', 0)
-                fund['percentage_change'] = ls.get('change_pct', 0)
-                fund['volume'] = ls.get('volume', 0)
-                fund['52_week_high'] = fund.get('52_week_high') or ls.get('high')
-                fund['52_week_low'] = fund.get('52_week_low') or ls.get('low')
-        return fund
+        try:
+            fund = await merolagani_fetcher.get_stock_fundamentals(s)
+        except Exception as e:
+            print(f"[nepse_server] Error fetching fundamentals for {s}: {e}")
+            return {'symbol': s, 'error': str(e), 'source': 'error'}
+        return _enrich_with_live_price(fund, s, live_stocks)
     
     async def fetch_all():
         tasks = [fetch_one(s) for s in symbols]

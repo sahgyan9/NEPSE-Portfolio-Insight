@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
-import { ArrowUpDown, TrendingUp, TrendingDown, Info, Loader2, Search, X, Gift } from "lucide-react";
+import { useState, useMemo } from "react";
+import { ArrowUpDown, TrendingUp, TrendingDown, Info, Search, X, Gift } from "lucide-react";
 import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { StockHolding } from "@/data/portfolioData";
-import { fetchMultipleFundamentals, MerolaganiFundamentals } from "@/services/merolaganiApi";
+import { computeLivePbRatio } from "@/lib/finance";
 import { StockSymbolLink } from "@/components/StockSymbolLink";
+import { BackfilledRatioBadge } from "@/components/BackfilledRatioBadge";
 
 import { Link } from "react-router-dom";
 
@@ -19,9 +20,9 @@ interface HoldingsTableProps {
 }
 
 interface EnhancedHolding extends StockHolding {
-  liveBookValue?: number | null;
-  livePbRatio?: number | null;
-  isLoading?: boolean;
+  liveBookValue: number | null;
+  livePbRatio: number | null;
+  livePbIsBackfilled: boolean;
 }
 
 type SortKey = keyof StockHolding | "liveBookValue" | "livePbRatio" | "totalDividendValue";
@@ -34,51 +35,21 @@ export const HoldingsTable = ({
 }: HoldingsTableProps) => {
   const [sortKey, setSortKey] = useState<SortKey>("currentValue");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
-  const [enhancedHoldings, setEnhancedHoldings] = useState<EnhancedHolding[]>([]);
-  const [isLoadingFundamentals, setIsLoadingFundamentals] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch real-time fundamentals for all holdings
-  useEffect(() => {
-    const fetchFundamentals = async () => {
-      if (holdings.length === 0) return;
-
-      setIsLoadingFundamentals(true);
-
-      // Initialize enhanced holdings with loading state
-      setEnhancedHoldings(holdings.map(h => ({ ...h, isLoading: true })));
-
-      try {
-        const symbols = holdings.map(h => h.scrip);
-        const fundamentalsMap = await fetchMultipleFundamentals(symbols);
-
-        setEnhancedHoldings(holdings.map(holding => {
-          const fundamentals = fundamentalsMap.get(holding.scrip);
-          if (fundamentals) {
-            // Calculate live P/B ratio using current price and live book value
-            const liveBookValue = fundamentals.bookValue;
-            const livePbRatio = liveBookValue && liveBookValue > 0
-              ? holding.currentPrice / liveBookValue
-              : null;
-
-            return {
-              ...holding,
-              liveBookValue,
-              livePbRatio,
-              isLoading: false,
-            };
-          }
-          return { ...holding, isLoading: false };
-        }));
-      } catch (error) {
-        console.error("Failed to fetch fundamentals:", error);
-        setEnhancedHoldings(holdings.map(h => ({ ...h, isLoading: false })));
-      } finally {
-        setIsLoadingFundamentals(false);
-      }
-    };
-
-    fetchFundamentals();
+  const enhancedHoldings = useMemo<EnhancedHolding[]>(() => {
+    return holdings.map(holding => {
+      const liveBookValue = holding.bookValue ?? null;
+      const computedPb = computeLivePbRatio(holding.currentPrice, holding.bookValue);
+      const livePbRatio = computedPb ?? holding.pbRatio ?? null;
+      const livePbIsBackfilled = computedPb === null && livePbRatio !== null && Boolean(holding.pbRatioIsBackfilled);
+      return {
+        ...holding,
+        liveBookValue,
+        livePbRatio,
+        livePbIsBackfilled,
+      };
+    });
   }, [holdings]);
 
   const handleSort = (key: SortKey) => {
@@ -230,12 +201,6 @@ export const HoldingsTable = ({
             <Badge variant="secondary" className="font-mono">
               {holdings.length} stocks
             </Badge>
-            {isLoadingFundamentals && (
-              <Badge variant="outline" className="gap-1">
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Loading fundamentals...
-              </Badge>
-            )}
           </h3>
 
           {onDividendFiscalYearChange && (
@@ -499,48 +464,38 @@ export const HoldingsTable = ({
                   )}
                 </TableCell>
                 <TableCell>
-                  {holding.isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                  ) : (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className={cn(
-                          "font-mono font-medium",
-                          columnColors.bookVal
-                        )}>
-                          {holding.liveBookValue !== null && holding.liveBookValue !== undefined
-                            ? `Rs. ${holding.liveBookValue.toFixed(2)}`
-                            : holding.bookValue
-                              ? `Rs. ${holding.bookValue.toFixed(2)}`
-                              : "N/A"
-                          }
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        <p className="text-xs">
-                          {holding.liveBookValue !== null && holding.liveBookValue !== undefined
-                            ? "Live book value from Merolagani"
-                            : "Fallback data"
-                          }
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-                  )}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className={cn(
+                        "font-mono font-medium",
+                        columnColors.bookVal
+                      )}>
+                        {holding.liveBookValue !== null
+                          ? `Rs. ${holding.liveBookValue.toFixed(2)}`
+                          : "N/A"
+                        }
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                      <p className="text-xs">
+                        Book Value per Share (BVPS)
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
                 </TableCell>
                 <TableCell>
-                  {holding.isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                  ) : (
-                    <span className={cn(
-                      "font-mono font-medium",
-                      columnColors.pb
-                    )}>
-                      {holding.livePbRatio !== null && holding.livePbRatio !== undefined
-                        ? holding.livePbRatio.toFixed(2)
-                        : holding.pbRatio?.toFixed(2) || "N/A"
-                      }
-                    </span>
-                  )}
+                  <span className={cn(
+                    "font-mono font-medium inline-flex items-center gap-1.5",
+                    columnColors.pb
+                  )}>
+                    {holding.livePbRatio !== null
+                      ? holding.livePbRatio.toFixed(2)
+                      : "N/A"
+                    }
+                    {holding.livePbIsBackfilled && (
+                      <BackfilledRatioBadge note={holding.pbRatioSourceNote} />
+                    )}
+                  </span>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   <Badge variant="outline" className={cn("text-xs", columnColors.sector)}>

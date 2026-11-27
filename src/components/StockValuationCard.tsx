@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/tooltip';
 import { Progress } from '@/components/ui/progress';
 import { StockHolding } from '@/data/portfolioData';
+import { BackfilledRatioBadge } from '@/components/BackfilledRatioBadge';
 import {
     calculateValuationScore,
     getMetricHealth,
@@ -173,6 +174,8 @@ export const StockValuationCard = ({ holding, showDetails = true, allHoldings }:
                                 health={peHealth}
                                 subValue={sectorAverages.pe !== null ? `Sector Avg: ${sectorAverages.pe.toFixed(1)}` : undefined}
                                 education={METRIC_EDUCATION.peRatio}
+                                isBackfilled={holding.peRatioIsBackfilled}
+                                backfillNote={holding.peRatioSourceNote}
                             />
 
                             {/* P/B Ratio */}
@@ -182,6 +185,8 @@ export const StockValuationCard = ({ holding, showDetails = true, allHoldings }:
                                 health={pbHealth}
                                 subValue={sectorAverages.pb !== null ? `Sector Avg: ${sectorAverages.pb.toFixed(1)}` : undefined}
                                 education={METRIC_EDUCATION.pbRatio}
+                                isBackfilled={holding.pbRatioIsBackfilled}
+                                backfillNote={holding.pbRatioSourceNote}
                             />
 
                             {/* EPS */}
@@ -339,9 +344,11 @@ interface MetricItemProps {
         goodRange: string;
         warningThreshold: string;
     };
+    isBackfilled?: boolean;
+    backfillNote?: string;
 }
 
-const MetricItem = ({ label, value, health, subValue, education }: MetricItemProps) => {
+const MetricItem = ({ label, value, health, subValue, education, isBackfilled, backfillNote }: MetricItemProps) => {
     const healthColor = getHealthColor(health as 'excellent' | 'good' | 'fair' | 'poor' | 'critical' | 'unknown');
     const healthIcon = getHealthIcon(health as 'excellent' | 'good' | 'fair' | 'poor' | 'critical' | 'unknown');
 
@@ -365,8 +372,9 @@ const MetricItem = ({ label, value, health, subValue, education }: MetricItemPro
                     </TooltipProvider>
                     <span className="text-xs">{healthIcon}</span>
                 </div>
-                <p className="text-lg font-bold" style={{ color: healthColor }}>
-                    {value}
+                <p className="text-lg font-bold inline-flex items-center gap-1.5" style={{ color: healthColor }}>
+                    <span>{value}</span>
+                    {isBackfilled && <BackfilledRatioBadge note={backfillNote} />}
                 </p>
             </div>
             {subValue && (

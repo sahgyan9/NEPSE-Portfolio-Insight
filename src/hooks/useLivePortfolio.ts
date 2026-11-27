@@ -21,6 +21,13 @@ import { fetchPortfolioDividends, CompanyDividend, PortfolioDividendsResponse, D
 import { companyRegistry, fundamentalData, fallbackPrices } from '@/data/companyRegistry';
 import { getHoldings as getDbHoldings, isServerRunning, DBHolding } from '@/services/portfolioDb';
 import { getManualDividends, isManualDividendServerAvailable } from '@/services/manualDividendDb';
+import { fetchMultipleFundamentals, MerolaganiFundamentals } from '@/services/merolaganiApi';
+import {
+    computeLivePbRatio,
+    computeLivePeRatio,
+    computeLiveEarningsYield,
+    computeGrahamNumber,
+} from '@/lib/finance';
 
 /**
  * Last-known-good price cache (localStorage).
@@ -267,13 +274,33 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
             const gainLoss = currentValue - item.totalCost;
             const gainLossPercent = ((currentValue - item.totalCost) / item.totalCost) * 100;
 
-            const fundamentals = funds[item.scrip] || fundamentalData[item.scrip];
+            const fundamentals = funds[item.scrip] || funds[item.scrip.toUpperCase()] || fundamentalData[item.scrip];
 
-            // Calculate P/B ratio dynamically: LTP / Book Value
-            const bookValue = fundamentals?.bookValue || null;
-            const pbRatio = (bookValue && bookValue > 0 && currentPrice > 0)
-                ? currentPrice / bookValue
-                : null;
+            // Compute live valuation ratios dynamically using current LTP
+            const bookValue = fundamentals?.bookValue ?? null;
+            const eps = fundamentals?.eps ?? null;
+            const livePb = computeLivePbRatio(currentPrice, bookValue);
+            const livePe = computeLivePeRatio(currentPrice, eps);
+            const pbRatio = livePb ?? fundamentals?.pbRatio ?? null;
+            const peRatio = livePe ?? fundamentals?.peRatio ?? null;
+            const pbRatioIsBackfilled = livePb === null && pbRatio !== null && !fundamentals?.pbRatioIsLive;
+            const peRatioIsBackfilled = livePe === null && peRatio !== null && !fundamentals?.peRatioIsLive;
+            const pbRatioSourceNote = pbRatioIsBackfilled
+                ? (fundamentals?.pbRatioSourceNote || (
+                    fundamentals?.pbRatioIsBackfilled
+                        ? `Backfilled from ${fundamentals?.pbRatioBackfillSource || 'quarterly'} snapshot — live LTP or Book Value unavailable.`
+                        : `From stored snapshot${fundamentals?.capturedAt ? ` (${String(fundamentals.capturedAt).slice(0, 10)})` : ''} — live LTP or Book Value unavailable.`
+                ))
+                : undefined;
+            const peRatioSourceNote = peRatioIsBackfilled
+                ? (fundamentals?.peRatioSourceNote || (
+                    fundamentals?.peRatioIsBackfilled
+                        ? `Backfilled from ${fundamentals?.peRatioBackfillSource || 'quarterly'} snapshot — live LTP or EPS unavailable.`
+                        : `From stored snapshot${fundamentals?.capturedAt ? ` (${String(fundamentals.capturedAt).slice(0, 10)})` : ''} — live LTP or EPS unavailable.`
+                ))
+                : undefined;
+            const earningsYield = computeLiveEarningsYield(currentPrice, eps) ?? fundamentals?.earnings_yield ?? null;
+            const grahamNumber = computeGrahamNumber(eps, bookValue) ?? fundamentals?.graham_number ?? null;
 
             // Extract unified dividend info from single source of truth
             const latestDividendPercent = dividendInfo && dividendInfo.cashPercent > 0
@@ -316,8 +343,12 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 gainLoss,
                 gainLossPercent,
                 pbRatio,
-                peRatio: fundamentals?.peRatio || null,
-                eps: fundamentals?.eps || null,
+                peRatio,
+                pbRatioIsBackfilled,
+                pbRatioSourceNote,
+                peRatioIsBackfilled,
+                peRatioSourceNote,
+                eps,
                 bookValue,
                 dividendYield,
                 lastModified: item.lastModified,
@@ -332,8 +363,8 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 totalDividendValue,
                 latestDividendFiscalYear,
                 latestDividendSource,
-                grahamNumber: fundamentals?.graham_number || null,
-                earningsYield: fundamentals?.earnings_yield || null,
+                grahamNumber,
+                earningsYield,
                 pegRatio: fundamentals?.peg_ratio || null,
                 debtToEquity: fundamentals?.debt_to_equity || null,
                 netInterestMargin: fundamentals?.net_interest_margin || null,
@@ -437,20 +468,60 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 console.error('[useLivePortfolio] Failed to fetch portfolio dividends', e);
             }
 
-            // Fetch dynamic fundamentals
-            let dynamicFundamentals = {};
-            try {
-                const fundRes = await fetch(
+            // Fetch dynamic fundamentals from both portfolio_db and live NEPSE server
+            const dynamicFundamentals: Record<string, any> = {};
+            const [dbFundResult, liveFundResult] = await Promise.allSettled([
+                fetch(
                     import.meta.env.DEV
                         ? '/api/portfolio-db/api/fundamentals'
                         : 'http://localhost:5001/api/fundamentals'
-                );
-                if (fundRes.ok) {
-                    const fundData = await fundRes.json();
-                    dynamicFundamentals = fundData.fundamentals || {};
+                ).then(res => (res.ok ? res.json() : null)),
+                fetchMultipleFundamentals(symbols),
+            ]);
+
+            const dbFundamentals: Record<string, any> =
+                dbFundResult.status === 'fulfilled' && dbFundResult.value?.fundamentals
+                    ? dbFundResult.value.fundamentals
+                    : {};
+            if (dbFundResult.status === 'rejected') {
+                console.error('[useLivePortfolio] Failed to fetch dynamic fundamentals', dbFundResult.reason);
+            }
+
+            const liveFundMap: Map<string, MerolaganiFundamentals> =
+                liveFundResult.status === 'fulfilled'
+                    ? liveFundResult.value
+                    : new Map();
+            if (liveFundResult.status === 'rejected') {
+                console.error('[useLivePortfolio] Failed to fetch live fundamentals', liveFundResult.reason);
+            }
+
+            const allSymKeys = new Set<string>([
+                ...Object.keys(dbFundamentals),
+                ...symbols.map(s => s.toUpperCase()),
+            ]);
+
+            for (const sym of allSymKeys) {
+                const dbSym = dbFundamentals[sym];
+                const liveSym = liveFundMap.get(sym.toUpperCase());
+
+                if (dbSym && (!liveSym || !liveSym.isLiveData)) {
+                    dynamicFundamentals[sym] = dbSym;
+                } else if (liveSym) {
+                    dynamicFundamentals[sym] = {
+                        ...(dbSym || {}),
+                        bookValue: liveSym.bookValue ?? dbSym?.bookValue ?? null,
+                        eps: liveSym.eps ?? dbSym?.eps ?? null,
+                        peRatio: liveSym.peRatio ?? dbSym?.peRatio ?? null,
+                        pbRatio: liveSym.pbRatio ?? dbSym?.pbRatio ?? null,
+                        pbRatioIsLive: liveSym.isLiveData && liveSym.pbRatio != null,
+                        peRatioIsLive: liveSym.isLiveData && liveSym.peRatio != null,
+                        pbRatioSourceNote: liveSym.pbRatioSourceNote,
+                        peRatioSourceNote: liveSym.peRatioSourceNote,
+                        dividendYield: liveSym.dividendYield ?? dbSym?.dividendYield ?? null,
+                        high52: dbSym?.high52 ?? liveSym.week52High ?? null,
+                        low52: dbSym?.low52 ?? liveSym.week52Low ?? null,
+                    };
                 }
-            } catch (e) {
-                console.error('[useLivePortfolio] Failed to fetch dynamic fundamentals', e);
             }
 
             setDividendDataLoaded(portfolioDividends ? portfolioDividends.companies.length > 0 : false);

@@ -504,20 +504,36 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                                     
                                     if sym not in fundamentals:
                                         fundamentals[sym] = {}
-                                        
-                                    if "eps_ttm" in computed and computed["eps_ttm"] is not None:
-                                        fundamentals[sym]["eps"] = computed["eps_ttm"]
-                                    if "bvps" in computed and computed["bvps"] is not None:
-                                        fundamentals[sym]["bookValue"] = computed["bvps"]
-                                    if "pe_ratio" in computed and computed["pe_ratio"] is not None:
-                                        fundamentals[sym]["peRatio"] = computed["pe_ratio"]
-                                    if "pb_ratio" in computed and computed["pb_ratio"] is not None:
-                                        fundamentals[sym]["pbRatio"] = computed["pb_ratio"]
+
+                                    entry = fundamentals[sym]
+                                    q_date = (latest_q.get("parsed_at") or "")[:10]
+                                    cap_date = (entry.get("capturedAt") or "")[:10]
+                                    q_is_newer = bool(q_date) and q_date > cap_date
+
+                                    if computed.get("eps_ttm") is not None and (entry.get("eps") is None or q_is_newer):
+                                        entry["eps"] = computed["eps_ttm"]
+                                    if computed.get("bvps") is not None and (entry.get("bookValue") is None or q_is_newer):
+                                        entry["bookValue"] = computed["bvps"]
+                                    if computed.get("pe_ratio") is not None and entry.get("peRatio") is None:
+                                        entry["peRatio"] = computed["pe_ratio"]
+                                        entry["peRatioIsBackfilled"] = True
+                                        entry["peRatioBackfillSource"] = latest_q.get("quarter_label") or q_date or "quarterly"
+                                    if computed.get("pb_ratio") is not None and entry.get("pbRatio") is None:
+                                        entry["pbRatio"] = computed["pb_ratio"]
+                                        entry["pbRatioIsBackfilled"] = True
+                                        entry["pbRatioBackfillSource"] = latest_q.get("quarter_label") or q_date or "quarterly"
+                                    if latest_q.get("quarter_label"):
+                                        entry["quarterlyLabel"] = latest_q.get("quarter_label")
                                         
                                     # Add derived metrics
                                     for key in ["graham_number", "earnings_yield", "peg_ratio", "debt_to_equity", "net_interest_margin", "dupont_net_margin", "dupont_asset_turnover", "dupont_equity_multiplier", "dupont_roe", "operating_profit_margin", "revenue_per_share", "qoq_profit_momentum", "loan_to_asset", "efficiency_ratio", "interest_coverage", "fixed_asset_turnover", "investment_yield", "combined_ratio"]:
                                         if key in computed and computed[key] is not None:
-                                            fundamentals[sym][key] = computed[key]
+                                            entry[key] = computed[key]
+
+                                    eps_val = entry.get("eps")
+                                    bv_val = entry.get("bookValue")
+                                    if isinstance(eps_val, (int, float)) and isinstance(bv_val, (int, float)) and eps_val > 0 and bv_val > 0:
+                                        entry["graham_number"] = round((22.5 * eps_val * bv_val) ** 0.5, 2)
                         except Exception as e:
                             print(f"Error reading quarterly data for {sym}: {e}")
                             

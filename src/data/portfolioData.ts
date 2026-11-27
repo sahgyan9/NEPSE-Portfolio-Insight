@@ -12,6 +12,10 @@ export interface StockHolding {
   gainLossPercent: number;
   pbRatio: number | null;
   peRatio: number | null;
+  pbRatioIsBackfilled?: boolean;
+  pbRatioSourceNote?: string;
+  peRatioIsBackfilled?: boolean;
+  peRatioSourceNote?: string;
   eps: number | null;
   bookValue: number | null;
   dividendYield: number | null;

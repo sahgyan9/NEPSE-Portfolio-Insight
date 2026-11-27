@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fetchMultipleFundamentals, MerolaganiFundamentals } from "@/services/merolaganiApi";
 import { StockSymbolLink } from "@/components/StockSymbolLink";
+import { BackfilledRatioBadge } from "@/components/BackfilledRatioBadge";
 import { toast } from "@/hooks/use-toast";
 import { getCachedStockData } from "@/services/sharebazaarApi";
+import { computeLivePbRatio, computeLivePeRatio } from "@/lib/finance";
 import { Link } from "react-router-dom";
 
 interface WatchlistEntry {
@@ -307,7 +309,16 @@ export const WatchlistTable = () => {
                 </TableCell>
               </TableRow>
             ) : (
-              enhancedWatchlist.map((item, index) => (
+              enhancedWatchlist.map((item, index) => {
+                const ltp = item.ltp ?? item.fundamentals?.lastTradedPrice ?? null;
+                const livePb = computeLivePbRatio(ltp, item.fundamentals?.bookValue);
+                const livePe = computeLivePeRatio(ltp, item.fundamentals?.eps);
+                const pbRatio = livePb ?? item.fundamentals?.pbRatio ?? null;
+                const peRatio = livePe ?? item.fundamentals?.peRatio ?? null;
+                const pbIsBackfilled = livePb === null && pbRatio !== null && (item.fundamentals?.pbRatioIsBackfilled ?? !item.fundamentals?.isLiveData);
+                const peIsBackfilled = livePe === null && peRatio !== null && (item.fundamentals?.peRatioIsBackfilled ?? !item.fundamentals?.isLiveData);
+
+                return (
                 <TableRow key={item.symbol} className="table-row-hover">
                   <TableCell className="font-mono text-slate-400">{index + 1}</TableCell>
                   <TableCell>
@@ -329,7 +340,7 @@ export const WatchlistTable = () => {
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <span className="inline-flex items-center gap-1.5">
-                        {formatCurrency(item.ltp ?? item.fundamentals?.lastTradedPrice)}
+                        {formatCurrency(ltp)}
                         <StalePriceBadge fundamentals={item.fundamentals} />
                       </span>
                     )}
@@ -341,10 +352,28 @@ export const WatchlistTable = () => {
                     {item.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : formatCurrency(item.fundamentals?.bookValue)}
                   </TableCell>
                   <TableCell className="font-mono text-orange-500">
-                    {item.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (item.fundamentals?.pbRatio?.toFixed(2) ?? "N/A")}
+                    {item.isLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5">
+                        {pbRatio !== null ? pbRatio.toFixed(2) : "N/A"}
+                        {pbIsBackfilled && (
+                          <BackfilledRatioBadge note={item.fundamentals?.pbRatioSourceNote} />
+                        )}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="font-mono text-blue-500 hidden md:table-cell">
-                    {item.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (item.fundamentals?.peRatio?.toFixed(2) ?? "N/A")}
+                    {item.isLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5">
+                        {peRatio !== null ? peRatio.toFixed(2) : "N/A"}
+                        {peIsBackfilled && (
+                          <BackfilledRatioBadge note={item.fundamentals?.peRatioSourceNote} />
+                        )}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => handleRemoveSymbol(item.symbol)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
@@ -352,7 +381,8 @@ export const WatchlistTable = () => {
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

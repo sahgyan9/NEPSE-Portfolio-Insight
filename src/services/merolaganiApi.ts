@@ -45,10 +45,28 @@ export interface MerolaganiFundamentals {
     lastTradeDate: string | null;   // "YYYY-MM-DD" of the last actual trade
     tradeVolume: number | null;     // shares changing hands on that day
     tradeTurnover: number | null;   // Rs value of that day's trades
+    pbRatioIsBackfilled?: boolean;
+    pbRatioSourceNote?: string;
+    peRatioIsBackfilled?: boolean;
+    peRatioSourceNote?: string;
     source: 'live' | 'cache' | 'fallback';
     sourceDetails: string;  // Human-readable description of data source
     isLiveData: boolean;    // Quick check if data is live
     fetchedAt: string;
+}
+
+function buildSnapshotRatioNote(
+    isQuarterlyBackfill: boolean,
+    backfillSource?: string | null,
+    capturedAt?: string | null
+): string {
+    if (isQuarterlyBackfill) {
+        return `Backfilled from ${backfillSource || 'quarterly'} snapshot (not computed from live LTP).`;
+    }
+    if (capturedAt) {
+        return `From stored snapshot (${String(capturedAt).slice(0, 10)}) — not computed from live LTP.`;
+    }
+    return 'From stored snapshot — not computed from live LTP.';
 }
 
 /**
@@ -176,7 +194,7 @@ const fetchFromPythonApi = async (symbol: string): Promise<MerolaganiFundamental
         };
 
         return {
-            symbol: data.symbol,
+            symbol: data.symbol || symbol,
             bookValue: data.book_value,
             eps: data.eps,
             epsInfo: data.eps_info,
@@ -195,7 +213,7 @@ const fetchFromPythonApi = async (symbol: string): Promise<MerolaganiFundamental
             tradeVolume: null,
             tradeTurnover: null,
             source: 'live',
-            sourceDetails: 'Live data scraped from Merolagani.com via local Python API server',
+            sourceDetails: 'Live data via local NEPSE server',
             isLiveData: true,
             fetchedAt: new Date().toISOString(),
         };
@@ -254,6 +272,8 @@ export const fetchMerolaganiFundamentals = async (
             const data = await response.json();
             const fundData = data.fundamentals?.[normalizedSymbol];
             if (fundData) {
+                const pbBackfilled = fundData.pbRatio != null;
+                const peBackfilled = fundData.peRatio != null;
                 const result: MerolaganiFundamentals = {
                     symbol: normalizedSymbol,
                     bookValue: fundData.bookValue ?? null,
@@ -272,9 +292,17 @@ export const fetchMerolaganiFundamentals = async (
                     lastTradeDate: fundData.lastTradeDate ?? null,
                     tradeVolume: fundData.tradeVolume ?? null,
                     tradeTurnover: fundData.tradeTurnover ?? null,
-                    source: 'live',
-                    sourceDetails: 'Scraped via Firecrawl',
-                    isLiveData: true,
+                    pbRatioIsBackfilled: pbBackfilled,
+                    pbRatioSourceNote: pbBackfilled
+                        ? buildSnapshotRatioNote(Boolean(fundData.pbRatioIsBackfilled), fundData.pbRatioBackfillSource, fundData.capturedAt)
+                        : undefined,
+                    peRatioIsBackfilled: peBackfilled,
+                    peRatioSourceNote: peBackfilled
+                        ? buildSnapshotRatioNote(Boolean(fundData.peRatioIsBackfilled), fundData.peRatioBackfillSource, fundData.capturedAt)
+                        : undefined,
+                    source: 'fallback',
+                    sourceDetails: 'Local fundamentals DB (snapshot)',
+                    isLiveData: false,
                     fetchedAt: new Date().toISOString(),
                 };
                 setCachedData(normalizedSymbol, result);
@@ -309,6 +337,9 @@ export const fetchMerolaganiFundamentals = async (
             lastTradeDate: null,
             tradeVolume: null,
             tradeTurnover: null,
+            pbRatioIsBackfilled: false,
+            peRatioIsBackfilled: staticData.peRatio !== null,
+            peRatioSourceNote: staticData.peRatio !== null ? 'Static fallback data (not computed from live LTP).' : undefined,
             source: 'fallback',
             sourceDetails: 'Hard-coded book values (fallback)',
             isLiveData: false,
@@ -333,53 +364,127 @@ export const fetchMultipleFundamentals = async (
     forceRefresh: boolean = false
 ): Promise<Map<string, MerolaganiFundamentals>> => {
     const results = new Map<string, MerolaganiFundamentals>();
+    const normalizedSymbols = Array.from(
+        new Set(symbols.map(s => s.toUpperCase().trim()).filter(Boolean))
+    );
+    if (normalizedSymbols.length === 0) return results;
 
-    let allFundamentals = {};
-    try {
-        const url = import.meta.env.DEV
-            ? '/api/portfolio-db/api/fundamentals'
-            : 'http://localhost:5001/api/fundamentals';
-        const response = await fetch(url);
-        if (response.ok) {
-            const data = await response.json();
-            allFundamentals = data.fundamentals || {};
+    const symbolsToFetch: string[] = [];
+    for (const sym of normalizedSymbols) {
+        if (!forceRefresh) {
+            const cached = getCachedData(sym);
+            if (cached) {
+                results.set(sym, cached);
+                continue;
+            }
         }
-    } catch (e) {
-        console.error(`[Merolagani] Failed to fetch live fundamentals from backend in batch:`, e);
+        symbolsToFetch.push(sym);
     }
 
-    for (const symbol of symbols) {
-        const normalizedSymbol = symbol.toUpperCase().trim();
+    if (symbolsToFetch.length === 0) return results;
+
+    const nepseMap = new Map<string, Record<string, any>>();
+    let allFundamentals: Record<string, Record<string, any>> = {};
+
+    const fetchNepseStocks = async () => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        try {
+            const response = await fetch(
+                `${PYTHON_API_URL}/api/stocks?symbols=${encodeURIComponent(symbolsToFetch.join(','))}`,
+                { signal: controller.signal }
+            );
+            if (!response.ok) return;
+            const data = await response.json();
+            const stockList = Array.isArray(data?.stocks) ? data.stocks : [];
+            for (const item of stockList) {
+                if (item && typeof item === 'object' && item.symbol) {
+                    nepseMap.set(String(item.symbol).toUpperCase().trim(), item);
+                }
+            }
+            if (nepseMap.size > 0) {
+                pythonApiStatus = {
+                    pythonApiAvailable: true,
+                    lastChecked: new Date().toISOString(),
+                    activeSource: 'live',
+                    message: 'Live data from local NEPSE server',
+                };
+            }
+        } catch (e) {
+            console.log('[Merolagani] Local NEPSE batch API unavailable, falling back');
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    };
+
+    const fetchPortfolioDbFundamentals = async () => {
+        try {
+            const url = import.meta.env.DEV
+                ? '/api/portfolio-db/api/fundamentals'
+                : 'http://localhost:5001/api/fundamentals';
+            const response = await fetch(url);
+            if (response.ok) {
+                const data = await response.json();
+                allFundamentals = data.fundamentals || {};
+            }
+        } catch (e) {
+            console.error('[Merolagani] Failed to fetch live fundamentals from backend in batch:', e);
+        }
+    };
+
+    await Promise.allSettled([fetchNepseStocks(), fetchPortfolioDbFundamentals()]);
+
+    for (const normalizedSymbol of symbolsToFetch) {
+        const rawLive = nepseMap.get(normalizedSymbol);
+        const liveData = rawLive && !rawLive.error && (
+            rawLive.book_value != null || rawLive.eps != null || rawLive.last_traded_price != null
+        ) ? rawLive : null;
         const fundData = allFundamentals[normalizedSymbol];
-        
-        if (fundData) {
+
+        if (liveData || fundData) {
+            const pbRatio = liveData?.pb_ratio ?? fundData?.pbRatio ?? null;
+            const peRatio = liveData?.pe_ratio ?? fundData?.peRatio ?? null;
+            const pbFromLive = liveData?.pb_ratio != null;
+            const peFromLive = liveData?.pe_ratio != null;
+            const pbRatioIsBackfilled = !pbFromLive && pbRatio != null;
+            const peRatioIsBackfilled = !peFromLive && peRatio != null;
+
             const result: MerolaganiFundamentals = {
                 symbol: normalizedSymbol,
-                bookValue: fundData.bookValue ?? null,
-                eps: fundData.eps ?? null,
-                epsInfo: null,
-                peRatio: fundData.peRatio ?? null,
-                pbRatio: fundData.pbRatio ?? null,
-                lastTradedPrice: null,
-                marketCap: null,
-                week52High: null,
-                week52Low: null,
-                sector: null,
-                roe: null,
-                dividendYield: null,
-                sharesOutstanding: null,
-                lastTradeDate: fundData.lastTradeDate ?? null,
-                tradeVolume: fundData.tradeVolume ?? null,
-                tradeTurnover: fundData.tradeTurnover ?? null,
-                source: 'live',
-                sourceDetails: 'Scraped via Firecrawl',
-                isLiveData: true,
+                bookValue: liveData?.book_value ?? fundData?.bookValue ?? null,
+                eps: liveData?.eps ?? fundData?.eps ?? null,
+                epsInfo: liveData?.eps_info ?? null,
+                peRatio,
+                pbRatio,
+                lastTradedPrice: liveData?.last_traded_price ?? null,
+                marketCap: liveData?.market_cap ?? null,
+                week52High: liveData?.['52_week_high'] ?? null,
+                week52Low: liveData?.['52_week_low'] ?? null,
+                sector: liveData?.sector ?? null,
+                roe: liveData?.roe ?? fundData?.roe ?? null,
+                dividendYield: liveData?.dividend_yield ?? null,
+                sharesOutstanding: liveData?.shares_outstanding ?? null,
+                lastTradeDate: fundData?.lastTradeDate ?? null,
+                tradeVolume: fundData?.tradeVolume ?? null,
+                tradeTurnover: fundData?.tradeTurnover ?? null,
+                pbRatioIsBackfilled,
+                pbRatioSourceNote: pbRatioIsBackfilled
+                    ? buildSnapshotRatioNote(Boolean(fundData?.pbRatioIsBackfilled), fundData?.pbRatioBackfillSource, fundData?.capturedAt)
+                    : undefined,
+                peRatioIsBackfilled,
+                peRatioSourceNote: peRatioIsBackfilled
+                    ? buildSnapshotRatioNote(Boolean(fundData?.peRatioIsBackfilled), fundData?.peRatioBackfillSource, fundData?.capturedAt)
+                    : undefined,
+                source: liveData ? 'live' : 'fallback',
+                sourceDetails: liveData
+                    ? 'Live data via local NEPSE server'
+                    : 'Local fundamentals DB (snapshot)',
+                isLiveData: Boolean(liveData),
                 fetchedAt: new Date().toISOString(),
             };
             setCachedData(normalizedSymbol, result);
             results.set(normalizedSymbol, result);
         } else {
-            // Fallback to static
             const staticData = getStaticFundamentals(normalizedSymbol);
             if (staticData && staticData.bookValue !== null) {
                 const data: MerolaganiFundamentals = {
@@ -400,6 +505,9 @@ export const fetchMultipleFundamentals = async (
                     lastTradeDate: null,
                     tradeVolume: null,
                     tradeTurnover: null,
+                    pbRatioIsBackfilled: false,
+                    peRatioIsBackfilled: staticData.peRatio !== null,
+                    peRatioSourceNote: staticData.peRatio !== null ? 'Static fallback data (not computed from live LTP).' : undefined,
                     source: 'fallback',
                     sourceDetails: 'Hard-coded book values (fallback)',
                     isLiveData: false,

@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { fetchMerolaganiFundamentals, MerolaganiFundamentals } from "@/services/merolaganiApi";
+import { BackfilledRatioBadge } from "@/components/BackfilledRatioBadge";
 import { toast } from "@/hooks/use-toast";
 
 export const StockSearch = () => {
@@ -193,7 +194,12 @@ export const StockSearch = () => {
                                         {stockData.pbRatio !== null && (
                                             <div className="text-right">
                                                 <p className="text-xs text-muted-foreground">P/B Ratio</p>
-                                                <p className="text-lg font-semibold">{formatNumber(stockData.pbRatio)}</p>
+                                                <p className="text-lg font-semibold inline-flex items-center justify-end gap-1.5">
+                                                    {formatNumber(stockData.pbRatio)}
+                                                    {stockData.pbRatioIsBackfilled && (
+                                                        <BackfilledRatioBadge note={stockData.pbRatioSourceNote} />
+                                                    )}
+                                                </p>
                                             </div>
                                         )}
                                     </div>
@@ -225,8 +231,11 @@ export const StockSearch = () => {
                                             <BarChart3 className="h-4 w-4 text-muted-foreground" />
                                             <span className="text-xs text-muted-foreground">P/E Ratio</span>
                                         </div>
-                                        <p className="text-lg font-semibold mt-1">
+                                        <p className="text-lg font-semibold mt-1 inline-flex items-center gap-1.5">
                                             {formatNumber(stockData.peRatio)}
+                                            {stockData.peRatioIsBackfilled && (
+                                                <BackfilledRatioBadge note={stockData.peRatioSourceNote} />
+                                            )}
                                         </p>
                                     </CardContent>
                                 </Card>
