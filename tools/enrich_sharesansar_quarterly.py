@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 import re
 import sys
@@ -256,20 +257,69 @@ def enrich_symbol(
     return {"symbol": sym, "updated": True, "matched": matched_quarters}
 
 
+def _list_non_bfi_symbols() -> list[str]:
+    """Return sorted quarterly symbols outside BFI, insurance, and mutual fund sectors."""
+    out = []
+    for sym in quarterly_db.list_symbols():
+        data = quarterly_db.load_symbol_data(sym)
+        sec = (data.get("sector") or "").lower()
+        if any(k in sec for k in ("bank", "microfinance", "finance", "insurance", "mutual", "debt")):
+            continue
+        out.append(sym.upper())
+    return sorted(out)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Enrich db/quarterly JSONs with ShareSansar NFRS line items.")
-    parser.add_argument("--symbols", nargs="+", required=True, help="Stock symbols to enrich (e.g. SAHAS MSHL SHIVM)")
+    parser.add_argument("--symbols", nargs="+", help="Stock symbols to enrich (e.g. SAHAS MSHL SHIVM)")
+    parser.add_argument("--all-non-bfi", action="store_true", help="Enrich all non-BFI/non-insurance quarterly symbols")
+    parser.add_argument("--workers", type=int, default=6, help="Concurrent worker count for batch mode")
     parser.add_argument("--no-compute", action="store_true", help="Skip recomputing derived metrics")
     args = parser.parse_args()
 
-    with cffi_requests.Session(impersonate="chrome") as sess:
-        for sym in args.symbols:
+    if args.all_non_bfi:
+        targets = _list_non_bfi_symbols()
+    elif args.symbols:
+        targets = [s.upper().strip() for s in args.symbols if s.strip()]
+    else:
+        parser.error("Provide --symbols ... or --all-non-bfi")
+        return
+
+    updated_syms: list[str] = []
+    if args.workers > 1 and len(targets) > 1:
+        def _worker(sym: str) -> tuple[str, dict | None, str | None]:
             try:
-                res = enrich_symbol(sym, session=sess, compute=not args.no_compute)
-                if not res.get("updated"):
-                    print(f"[sharesansar] {sym.upper()}: skipped ({res.get('reason')})")
+                res = enrich_symbol(sym, compute=False)
+                return sym, res, None
             except Exception as exc:
-                print(f"[sharesansar] {sym.upper()}: error - {exc}")
+                return sym, None, str(exc)
+
+        with ThreadPoolExecutor(max_workers=max(1, min(args.workers, 8))) as pool:
+            futs = [pool.submit(_worker, s) for s in targets]
+            for fut in as_completed(futs):
+                sym, res, err = fut.result()
+                if err:
+                    print(f"[sharesansar] {sym}: error - {err}")
+                elif res and res.get("updated"):
+                    updated_syms.append(sym)
+                else:
+                    reason = res.get("reason") if res else "unknown"
+                    print(f"[sharesansar] {sym}: skipped ({reason})")
+        if updated_syms and not args.no_compute:
+            compute_derived_metrics.calculate_derived_metrics(sorted(updated_syms))
+    else:
+        with cffi_requests.Session(impersonate="chrome") as sess:
+            for sym in targets:
+                try:
+                    res = enrich_symbol(sym, session=sess, compute=not args.no_compute)
+                    if res.get("updated"):
+                        updated_syms.append(sym)
+                    else:
+                        print(f"[sharesansar] {sym}: skipped ({res.get('reason')})")
+                except Exception as exc:
+                    print(f"[sharesansar] {sym}: error - {exc}")
+
+    print(f"[sharesansar] Done. Updated {len(updated_syms)}/{len(targets)} symbols.")
 
 
 if __name__ == "__main__":

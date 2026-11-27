@@ -289,8 +289,28 @@ def extract_hydro_fields(text: str) -> dict:
 
     raw["gross_profit"]         = [get("Gross Profit", c) for c in range(3)]
     raw["operating_profit"]     = [get("Operating Profit", c) for c in range(3)]
-    raw["finance_costs"]        = [get("Finance costs", c) or get("Finance Costs", c) for c in range(3)]
+    raw["finance_costs"]        = [
+        get("Finance costs", c) or get("Finance Costs", c) or get("Finance Cost", c)
+        or get("Financial Expenses", c) or get("Financial Charges", c)
+        for c in range(3)
+    ]
     raw["profit_before_tax"]    = [get("Profit Before Tax", c) for c in range(3)]
+    raw["depreciation"]         = [
+        get("Depreciation & Amortization", c) or get("Depreciation and Amortization", c)
+        or get("Depreciation & Amortisation", c) or get("Depreciation", c)
+        for c in range(3)
+    ]
+    raw["trade_receivables"]    = [
+        get("Trade Receivables", c) or get("Trade Recievables", c) or get("Account Receivables", c)
+        for c in range(3)
+    ]
+    raw["cfo"]                  = [
+        get("Net Cash Flow from Operating Activities", c)
+        or get("Cash generated from operations", c)
+        or get("Net cash from operating activities", c)
+        or get("Cash Flow from Operating Activities", c)
+        for c in range(3)
+    ]
     raw["net_profit"]           = [get("Total Comprehensive Income", c) for c in range(3)]
 
     # Fallback: if Total Comprehensive Income not found, use Profit Before Tax
@@ -453,8 +473,13 @@ def parse_pdf(pdf_path: str, override_symbol: str = None, override_sector: str =
             "revenue":          col0("revenue"),
             "gross_profit":     col0("gross_profit"),
             "operating_profit": col0("operating_profit"),
+            "Finance Cost":     col0("finance_costs"),
+            "Profit Before Tax": col0("profit_before_tax"),
             "net_profit":       col0("net_profit"),
             "shares":           col0("shares"),
+            **({"Depreciation": col0("depreciation")} if col0("depreciation") is not None else {}),
+            **({"Trade Receivables": col0("trade_receivables")} if col0("trade_receivables") is not None else {}),
+            **({"CFO": col0("cfo")} if col0("cfo") is not None else {}),
         },
         # Computed metrics
         "computed": computed,

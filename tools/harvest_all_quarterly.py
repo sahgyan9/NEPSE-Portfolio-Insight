@@ -61,6 +61,13 @@ try:
 except ImportError:
     HAVE_NEPSEALPHA = False
 
+# Optional ShareSansar NFRS quarterly enrichment
+try:
+    import enrich_sharesansar_quarterly
+    HAVE_SHARESANSAR = True
+except ImportError:
+    HAVE_SHARESANSAR = False
+
 DB_DIR = os.path.join(ROOT_DIR, "db")
 ARCHIVE_DIR = os.path.join(DB_DIR, "fundamentals_archive")
 FUNDAMENTALS_PATH = os.path.join(DB_DIR, "fundamentals.json")
@@ -744,7 +751,8 @@ def merge_fundamentals_json(symbol: str, meta: dict, snapshot: dict):
 
 
 def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False,
-                   max_age_days: int = 7, na_client=None, enrich_nepsealpha: bool = True) -> bool:
+                   max_age_days: int = 7, na_client=None, enrich_nepsealpha: bool = True,
+                   enrich_sharesansar: bool = True) -> bool:
     """Harvest one symbol using HamroShare primary + NepseAlpha TTM enrichment/fallback."""
     symbol = symbol_meta["symbol"].upper()
     comp_name = symbol_meta.get("name") or symbol
@@ -805,6 +813,12 @@ def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False,
     pct_changes = fix_quarterly_percents.fix_file(quarterly_db._db_path(symbol))
     if pct_changes:
         print(f"  [{symbol}] Divided {sum(len(c['raw']) for c in pct_changes)} ratio value(s) stored x100 by 100.")
+    # Best-effort ShareSansar NFRS enrichment (Depreciation, Finance Cost, Trade Receivables, etc.)
+    if enrich_sharesansar and HAVE_SHARESANSAR:
+        try:
+            enrich_sharesansar_quarterly.enrich_symbol(symbol, compute=False)
+        except Exception as ss_err:
+            print(f"  [{symbol}] ShareSansar enrichment skipped: {ss_err}")
     # Populate derived ratios (DuPont, earnings yield, PEG, interest coverage, fixed asset turnover, etc.)
     compute_derived_metrics.calculate_derived_metrics([symbol])
     upsert_archive_snapshot(symbol, comp_name, sec, snapshot)
@@ -821,7 +835,7 @@ def harvest_symbol(client: httpx.Client, symbol_meta: dict, force: bool = False,
 
 def run_harvest(symbols: list | None = None, limit: int | None = None,
                 resume: bool = False, force: bool = False, max_age_days: int = 7,
-                enrich_nepsealpha: bool = True) -> dict:
+                enrich_nepsealpha: bool = True, enrich_sharesansar: bool = True) -> dict:
     """Run full or targeted harvest with checkpointing."""
     status = load_sync_status()
     status["status"] = "running"
@@ -885,6 +899,7 @@ def run_harvest(symbols: list | None = None, limit: int | None = None,
                         max_age_days=max_age_days,
                         na_client=na_client,
                         enrich_nepsealpha=enrich_nepsealpha,
+                        enrich_sharesansar=enrich_sharesansar,
                     )
                     if ok:
                         success_count += 1
@@ -936,6 +951,7 @@ def main():
     parser.add_argument("--force", action="store_true", help="Force refresh even if recently fetched")
     parser.add_argument("--max-age-days", type=int, default=7, help="Max age in days before re-harvesting")
     parser.add_argument("--skip-nepsealpha", action="store_true", help="Skip NepseAlpha ratio enrichment (HamroShare only)")
+    parser.add_argument("--skip-sharesansar", action="store_true", help="Skip ShareSansar NFRS enrichment")
     args = parser.parse_args()
 
     symbols = [s.upper() for s in args.symbols] if args.symbols else None
@@ -946,6 +962,7 @@ def main():
         force=args.force,
         max_age_days=args.max_age_days,
         enrich_nepsealpha=not args.skip_nepsealpha,
+        enrich_sharesansar=not args.skip_sharesansar,
     )
 
 
