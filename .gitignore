@@ -69,6 +69,17 @@ prompt_learnings.md
 docs/images/*.png
 !docs/images/learn-ne.png
 !docs/images/phone-learn-ne.png
+!docs/images/overview-simple-en.png
+!docs/images/overview-simple-ne.png
+!docs/images/overview-advanced-en.png
+!docs/images/phone-overview-en.png
+!docs/images/quarterly-pe-en.png
+!docs/images/quarterly-charts-en.png
+!docs/images/compare-en.png
+!docs/images/risk-en.png
+!docs/images/dividends-en.png
+!docs/images/recommendations-en.png
+!docs/images/sector-screen-en.png
 public/NEPSE_*.png
 
 # Local pre-edit backups

@@ -634,9 +634,9 @@ def build_recommendations(
         total_value += val
 
     watchlist_syms = {
-        str(w.get("symbol") or "").strip().upper()
+        str(w.get("symbol") if isinstance(w, dict) else w).strip().upper()
         for w in (portfolio.get("watchlist") or [])
-        if w.get("symbol")
+        if (w.get("symbol") if isinstance(w, dict) else w)
     }
     eps_map = {
         str(h.get("symbol") or "").strip().upper(): h

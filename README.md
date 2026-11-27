@@ -3,159 +3,179 @@
 </p>
 
 <p align="center">
-  <a href="#नेपाली"><b>नेपाली</b></a> &nbsp;|&nbsp; <a href="#english"><b>English</b></a>
-</p>
-
----
-
-# नेपाली
-
-**नेप्से पोर्टफोलियो इनसाइट** नेप्सेमा सेयर राख्ने साधारण लगानीकर्ताका लागि बनाइएको एप हो। यसले तपाईंको लगानी कस्तो चलिरहेको छ भनेर सजिलो नेपालीमा बताउँछ। एप तपाईंकै कम्प्युटरमा चल्छ, र तपाईंका सेयरको विवरण कतै पठाइँदैन।
-
-## यसले के गर्छ
-
-<p align="center">
-  <img src="docs/images/how-it-works.svg" alt="एप चार चरणमा कसरी काम गर्छ" width="100%">
-</p>
-
-- **एक पटक फाइल हाल्नुहोस्।** मेरो सेयरबाट डाउनलोड गरेको CSV फाइल एपमा हाल्नुहोस्। सेयरको नाम, कित्ता वा मूल्य टाइप गर्नु पर्दैन।
-- **डाटा आफैँ आउँछ।** बजार मूल्य, लाभांश, त्रैमासिक रिपोर्ट र कम्पनीका समाचार आफैँ भरिन्छन्।
-- **सजिलो भाषा।** "तपाईंले रु. 3,49,235 लगानी गर्नुभएको छ। आज यसको बजार मूल्य रु. 3,87,755 छ।" जस्ता छोटा वाक्यमा जानकारी आउँछ। चार्ट र तालिका हेर्न मन लागे "विस्तृत" थिच्नुहोस्।
-- **नेपाली र अंग्रेजी दुवै।** एप नेपालीमा खुल्छ। एक क्लिकमा अंग्रेजीमा बदल्न सकिन्छ। अंक मेरो सेयर र TMS मा जस्तै देखिन्छन्, र मिति विक्रम संवत्‌मा।
-- **सल्लाह होइन, जानकारी।** एपले कहिल्यै "किन्नुहोस्" वा "बेच्नुहोस्" भन्दैन। यसले तपाईंका अंकले के देखाउँछन् भनेर बताउँछ र आफैँ जाँच्ने तरिका सिकाउँछ।
-- **फोनको आकारमा पनि मिल्छ।** सबै पृष्ठ साँघुरो स्क्रिनमा जाँचिएका छन्। अहिले एप ल्यापटपमा मात्र चल्छ; फोनबाट प्रयोग गर्ने योजना [docs/HOSTING_PLAN.md](docs/HOSTING_PLAN.md) मा छ।
-
-## एपका पृष्ठहरू
-
-| पृष्ठ | के देखिन्छ |
-| --- | --- |
-| **सारांश** | कति लगानी भयो, आज कति मूल्य छ, नाफा वा घाटा, ध्यान दिनुपर्ने कुरा, तपाईंका सेयरका समाचार |
-| **सिक्नुहोस्** | छ वटा छोटा पाठ र 61 शब्दको शब्दकोश (नेपाली र अंग्रेजी) |
-| **जोखिम** | पोर्टफोलियो कति घटबढ हुन्छ, सबैभन्दा ठूलो गिरावट, कुन सेयर सँगै घटबढ हुन्छन् |
-| **अध्ययन** | सेयर किन्नुअघि सोध्नुपर्ने छ प्रश्न, र हरेक क्षेत्रमा के जाँच्ने भन्ने सूची |
-| **लाभांश** | नगद लाभांश र बोनस सेयर, आर्थिक वर्ष अनुसार |
-| **त्रैमासिक** | कम्पनीका त्रैमासिक रिपोर्टका मुख्य अंक र गत वर्षसँगको तुलना |
-| **मूल्याङ्कन, बजार, क्षेत्र तुलना, उपकरण** | P/E र किताबी मूल्य, आजको बजार र नयाँ निष्कासन, क्षेत्रभित्र कम्पनीको क्रम, स्वास्थ्य अंक र बचत प्रक्षेपण |
-
-<p align="center">
-  <img src="docs/images/learn-ne.png" alt="सिक्नुहोस् पृष्ठ: छ पाठ र शब्दकोश" width="100%">
+  <a href="#english"><b>English</b></a> &nbsp;|&nbsp; <a href="#नेपाली"><b>नेपाली</b></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/phone-learn-ne.png" alt="फोनमा सिक्नुहोस् पृष्ठ" width="30%">
+  <img src="docs/images/overview-simple-en.png" alt="Overview in Simple Bright Mode using sample NEPSE holdings" width="100%">
 </p>
 
-## मेरो सेयरबाट फाइल कसरी निकाल्ने
-
-1. **मेरो सेयर (Meroshare)** मा लग इन गर्नुहोस्।
-2. **My Purchase Source** खोल्नुहोस्।
-3. **CSV** थिच्नुहोस्। फोनमा भए तीन थोप्ले मेनु थिचेर **CSV** छान्नुहोस्।
-4. त्यो फाइल एपको "फाइल हाल्नुहोस्" बाकसमा हाल्नुहोस्। पहिलो पटक एप खोल्दा यो बाकस आफैँ देखिन्छ।
-
-WACC रिपोर्टको CSV पनि चल्छ।
-
-## एप कसरी चलाउने (Windows)
-
-पहिलो पटक मात्र, एप फोल्डरमा यी आदेश चलाउनुहोस्। यसका लागि [Node.js](https://nodejs.org) र [Python](https://www.python.org) चाहिन्छ।
-
-```sh
-npm install
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-copy db\portfolio.example.json db\portfolio.json
-```
-
-त्यसपछि `Portfolio-Nepse-Setup.bat` मा डबल क्लिक गर्नुहोस्। यसले Start मेनु र डेस्कटपमा **Portfolio Nepse** नामको सर्टकट बनाउँछ।
-
-हरेक दिन:
-
-- **खोल्न:** Start मेनु वा डेस्कटपबाट **Portfolio Nepse** खोल्नुहोस्। ब्राउजरमा `http://localhost:5175` आफैँ खुल्छ।
-- **बन्द गर्न:** एपको माथि दायाँ कुनामा रहेको पावर बटन थिच्नुहोस्, वा `Stop-Portfolio-Nepse.bat` चलाउनुहोस्।
-
-## तपाईंको गोपनीयता
-
-तपाईंका सेयर `db/portfolio.json` फाइलमा तपाईंकै कम्प्युटरमा बस्छन्। यो फाइल git मा जाँदैन र कतै अपलोड हुँदैन। एपले इन्टरनेटबाट बजारको डाटा मात्र लिन्छ।
-
-AI च्याट ऐच्छिक हो। आफ्नै Gemini API की राख्नुभयो भने मात्र चल्छ, र त्यस बेला तपाईंको प्रश्न Google मा जान्छ।
-
-## ध्यान दिनुहोस्
-
-यो एप जानकारी र सिकाइका लागि हो। यो लगानी सल्लाह होइन। कुनै पनि निर्णय गर्नुअघि हरेक अंक नेप्से, मेरो सेयर र कम्पनीको आफ्नै रिपोर्टमा जाँच गर्नुहोस्। जोखिमका अंक विगतको मूल्यबाट निकालिएका अनुमान हुन्, भविष्यको प्रतिफल होइनन्।
-
-नेपाली शब्द छनोटमा सुधार गर्नुपर्ने ठाउँ देख्नुभयो भने issue खोलेर बताउनुहोस्।
+> **Note on screenshots:** All portfolio holdings, share counts, and rupee totals shown in the screenshots below are **synthetic sample data** created for documentation. Company prices, quarterly filings, and notices come from the running app.
 
 ---
 
 # English
 
-**NEPSE Portfolio Insight** is a portfolio tracker for ordinary investors on the Nepal Stock Exchange. It tells you how your money is doing in plain sentences, in Nepali or English. It runs on your own computer, and your holdings are not sent anywhere.
-
-## What changed since the last README
-
-The earlier README (July 2026) described a dark, English-only dashboard. It is kept at [docs/archive/README-2026-07.md](docs/archive/README-2026-07.md). Since then:
-
-- **Nepali-first interface.** Every page is in Nepali and English. Dates use Bikram Sambat; digits stay Latin so they match Meroshare and TMS.
-- **Simple view by default.** The first screen is a few sentences about your money. Charts and tables are behind the Advanced switch.
-- **Light redesign.** A clean light theme, with dark mode available. Section headings are the questions a reader asks: "How am I doing?", "What do I own?", "What should I look at?".
-- **New pages.** Risk, Research and Learn.
-- **No buy or sell wording.** The app describes your numbers and teaches you how to check a company. It does not give instructions.
-- **News reading.** Company notices are sorted into events (results, dividends, book closure) by fixed rules in Python. No AI model is involved.
-- **Phone layout.** All pages are checked at 360 px wide.
-- **Published research.** The sector ranking has a pre-registered backtest and a running forward test, with the results reported as found.
+**NEPSE Portfolio Insight** is a local-first portfolio tracker and company research app for the **Nepal Stock Exchange (NEPSE)**. It runs on your own computer in a clean **bright (light) mode** by default (with dark mode one click away), works in both **English and Nepali**, and explains your numbers in plain everyday sentences—without ever sending your holdings to a server.
 
 ## How it works
 
 <p align="center">
-  <img src="docs/images/how-it-works.svg" alt="How the app works in four steps" width="100%">
+  <img src="docs/images/how-it-works.svg" alt="How the app works in four steps: import CSV, data fills in, read in plain words, check before deciding" width="100%">
 </p>
 
-## Screens
+1. **Drop in your Meroshare CSV once.** Export *My Purchase Source* (or WACC report) from Meroshare and import it. You never have to type symbols, quantities, or buy prices by hand.
+2. **Market data fills in automatically.** Live LTP, daily price history, quarterly NFRS reports, dividends, right shares, and ShareSansar notices load in the background.
+3. **Start simple, go deep when you want.** By default, **Simple mode** answers *"How am I doing?"* and *"What needs your attention?"* in short sentences. Switch to **Advanced mode** for full charts, ratios, and tables.
+4. **Information, not advice.** The app never tells you to buy or sell. It shows what the numbers say, flags risks and book-closure dates, and helps you check a company yourself.
 
-### Overview
+---
 
-Simple view gives the answer in sentences. Advanced view adds the value trend, a comparison with the NEPSE index, sector split, a health grade, the holdings table, watchlist and news.
+## Core Features & Visual Tour
 
-### Risk
+### 1. Bilingual & Bright-Mode Overview (Simple & Advanced)
 
-How much the portfolio swings compared with the market, the deepest fall so far, which sectors carry more risk than their share of money, and which holdings move together.
+Every page supports **Nepali** (with Bikram Sambat dates) and **English** (BS or AD dates), while keeping digits Latin so numbers match Meroshare and TMS.
 
-### Dividends
+<p align="center">
+  <img src="docs/images/overview-simple-ne.png" alt="Simple Overview in Nepali with Bikram Sambat dates" width="49%">
+  &nbsp;
+  <img src="docs/images/overview-advanced-en.png" alt="Advanced Overview with KPIs, Realized Gains, Value Trend, and NEPSE Index benchmark" width="49%">
+</p>
 
-Cash dividends after tax and bonus shares for each fiscal year. Bonus shares are valued at the last traded price.
+- **Simple mode (left, shown in Nepali):** Plain sentences for total invested, today's value, gain/loss, last trading day move, money-weighted return vs. the NEPSE index, realized profit from sold shares, and prioritized alerts (such as single-stock concentration).
+- **Advanced mode (right, shown in English):** Headline KPIs, realized gains for the current fiscal year and all-time, an interactive **Portfolio Value Trend** chart (`1D` to `ALL` with buy/sell markers), **Return vs. NEPSE Index**, sector split, health grade, sortable holdings table (with live P/E, P/B, and backfilled-ratio badges), watchlist, and rule-categorized company notices.
 
-### Quarterly reports
+<p align="center">
+  <img src="docs/images/phone-overview-en.png" alt="Mobile responsive bright-mode layout" width="28%">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/images/phone-learn-ne.png" alt="Mobile Learn page in Nepali" width="28%">
+</p>
 
-The main figures from each company's quarterly reports, how they are moving, and how they compare with the same period last year.
+All pages are checked on narrow phone screens (360–390 px) with a sticky bottom navigation bar.
 
-### All pages
+---
 
-| Page | Route | What it shows |
-| --- | --- | --- |
-| Overview | `/` | Value, profit or loss, things to look at, news for your shares |
-| Learn | `/learn` | Six short lessons and a 61-term glossary in both languages |
-| Risk | `/risk` | Volatility, drawdown, share of risk by sector and by holding, correlation |
-| Research | `/research` | Six questions to answer before buying, and a checklist for each sector |
-| Dividends | `/dividends` | Cash and bonus dividends by fiscal year |
-| Quarterly | `/quarterly` | Quarterly report figures with year-on-year comparison |
-| Valuation | `/fundamentals` | P/E, book value and related ratios |
-| Market | `/market` | Today's market, new share issues, shares near their 52-week high or low |
-| Sector screen | `/intelligence` | Companies ranked within their sector, and Nepal policy research papers |
-| Tools | `/misc` | Health score, value over time, savings projector, money by sector |
+### 2. Quarterly Reports, P/E Valuation & Price History
 
-Keyboard shortcuts: press `g` then a letter to jump to a page (`g r` for Risk, `g d` for Dividends), `/` to search for a stock, `t` to switch theme, `?` to list all shortcuts.
+Open any NEPSE company from the search palette (`/`) or your holdings strip to inspect its multi-year quarterly filings and market pricing in one place.
 
-## Getting your portfolio from Meroshare
+<p align="center">
+  <img src="docs/images/quarterly-pe-en.png" alt="Quarterly P/E Valuation vs Historical and Sector Median chart" width="100%">
+</p>
+
+- **P/E Valuation vs. Historical & Sector Median:** Compares the stock's current P/E (from live LTP and TTM EPS) against its own positive-quarter historical median, P25–P75 interquartile band, and sector peer median—with an EPS TTM overlay and YoY EPS growth check to distinguish cheap growth from falling-earnings traps.
+- **Quarterly Trends & Grouped Tables:** Toggle revenue, profit, EPS, BVPS, ROE/ROA, and valuation multiples across years (`Bars` or `Lines`). The **Balance sheet** and **Ratios** tabs group metrics cleanly, compare every ratio against **Sector Median** and **Sector Best** benchmarks, include dynamic `Explain` tooltips, and let you add missing NFRS note items (CFO, depreciation, finance cost, trade receivables) under **Manage**.
+
+<p align="center">
+  <img src="docs/images/quarterly-charts-en.png" alt="Price History and Position chart with 52W range, ATH distance, 3Y percentile, and Your Avg Cost line" width="100%">
+</p>
+
+- **Price History & Position:** Interactive multi-timeframe (`3M`, `6M`, `1Y`, `3Y`, `5Y`, `ALL`) price and volume chart with **Adjusted vs. Raw** toggle (removing artificial drops on bonus/right book-closure dates), 52-week range bar, distance from All-Time High, 3-year price percentile, and your own average cost reference line.
+
+---
+
+### 3. Side-by-Side Stock Comparison (`/compare`)
+
+Put 2 to 4 NEPSE companies next to each other—either from your holdings, same-sector peer chips, or any listed symbol.
+
+<p align="center">
+  <img src="docs/images/compare-en.png" alt="Compare Stocks page showing NABIL vs SCB side by side" width="100%">
+</p>
+
+- **Summary Cards & 52W Range:** Instant view of LTP, daily change, 52-week position bar, and your holding gain if owned.
+- **Comparison Matrix & Trend Charts:** Compares valuation, profitability, liquidity, solvency, cash flow, and dividends across the selected companies, highlights the category winner per metric alongside sector medians, and overlays multi-quarter trends.
+
+---
+
+### 4. Deterministic Recommendations & Deployment Planner (`/recommendations`)
+
+Turns your local quarterly database, safety checks, active dividends, and current portfolio weights into transparent, repeatable screening plans.
+
+<p align="center">
+  <img src="docs/images/recommendations-en.png" alt="Recommendations and 10-kitta deployment planner" width="100%">
+</p>
+
+- **Budget-Sized 10-Kitta Plans:** Enter any deployment budget (`Rs. 10,000`, `Rs. 20,000`, `Rs. 50,000`, or custom) and optionally exclude symbols. The planner builds concrete **Core Single Pick**, **Balanced Split**, and **Diversifier Pick** lot orders in 10-kitta multiples with estimated broker, SEBON, and DP fees plus remaining cash buffer.
+- **Safety & Catalyst Flags:** Every candidate is labeled (`Core Pick`, `Diversifier`, `Tactical`, `Watch`, or `Avoid`) with its v4 multi-factor score, 9-point financial checklist, FY `082-083` dividend yield, book-closure warnings, and saved daily snapshot history to track how past picks performed.
+
+---
+
+### 5. Dividends & Right Shares (`/dividends`)
+
+Every cash dividend and bonus share accounted for automatically, without spreadsheets.
+
+<p align="center">
+  <img src="docs/images/dividends-en.png" alt="Dividends and bonus shares tracker in bright mode" width="100%">
+</p>
+
+- **Fiscal-Year & Lifetime Totals:** Shows cash dividends (after 5% tax), bonus shares added (valued at today's LTP), dividend yield per holding, and a multi-year cash chart.
+- **NEPSE Right-Share Tracker:** Scrapes upcoming and active right-share issues, calculates your exact entitled shares based on your holdings and book-closure status, tracks manual adjustments, and lets you record right-share exercises directly into your portfolio WACC.
+
+---
+
+### 6. Portfolio Risk & Sector Screen (`/risk`, `/intelligence`)
+
+Understand where your portfolio's swings come from and explore companies ranked within each NEPSE sector.
+
+<p align="center">
+  <img src="docs/images/risk-en.png" alt="Portfolio Risk page showing volatility, drawdown, and sector risk share" width="49%">
+  &nbsp;
+  <img src="docs/images/sector-screen-en.png" alt="Sector Screen page with v4 multi-factor top-5 leaders per sector" width="49%">
+</p>
+
+- **Risk Analysis (left):** Measures yearly volatility vs. the NEPSE index, portfolio beta, deepest drawdown so far, a 1-in-20 bad-week rupee estimate, effective number of equal holdings, **Money vs. Risk** share by sector and stock, and a correlation heatmap.
+- **Sector Screen & Research (right):** Ranks eligible companies across 12 NEPSE sectors using a multi-factor scorer (profitability, growth, financial safety, dividend payout, valuation, and 20-session liquidity), links directly to Nepal macro/NRB policy papers, and openly reports the results of our pre-registered backtest and live forward test.
+
+---
+
+### 7. Learn, Research Checklists, SIP, Valuation & Tools
+
+- **Learn (`/learn`):** Six short plain-language lessons and a 61-term Nepali/English glossary linked directly from `Explain` icons across the app.
+- **Research (`/research`):** Six pre-buy questions and sector-specific due-diligence checklists (Commercial Banks, Hydropower, Microfinance, Insurance, Manufacturing, and more).
+- **SIP (`/sip`):** Tracks open-ended mutual fund SIP units, instalments, dividend units, and XIRR (annualized return).
+- **Valuation (`/fundamentals`), Market (`/market`), & Tools (`/misc`):** Live P/B and P/E cards with Graham number and backfilled-ratio indicators, live market breadth, IPO/FPO/right-share pipeline, 52-week high/low scanner, Portfolio Health Score, and a compounding savings projector.
+
+<p align="center">
+  <img src="docs/images/learn-ne.png" alt="Learn page in Nepali with six lessons and 61-term glossary" width="85%">
+</p>
+
+---
+
+## All Pages & Keyboard Shortcuts
+
+| Page | Route | Shortcut | What it shows |
+| --- | --- | --- | --- |
+| Overview | `/` | `g o` | Plain-language summary (Simple) or KPIs, value trend, holdings, watchlist & news (Advanced) |
+| Risk | `/risk` | `g r` | Volatility, beta, drawdown, Money vs. Risk (`g k`), correlation (`g l`) |
+| Recommendations | `/recommendations` | `g y` | Deterministic daily screen, safety flags, 10-kitta deployment plans & history |
+| Dividends | `/dividends` | `g d` | Cash & bonus dividends by fiscal year, right-share eligibility & WACC exercise |
+| Quarterly | `/quarterly` | `g q` | P/E valuation card, multi-quarter trends, Price History chart, Balance Sheet, Ratios & NFRS input |
+| Compare | `/compare` | — | Side-by-side comparison of 2–4 NEPSE stocks across metrics and trends |
+| Learn | `/learn` | — | 6 short lessons and 61-term bilingual glossary |
+| SIP | `/sip` | `g s` | Mutual fund SIP instalments, unit growth, and XIRR |
+| Research | `/research` | `g c` | 6 pre-buy questions and sector checklists |
+| Valuation | `/fundamentals` | `g f` | Live P/E, P/B, Graham number, and valuation thresholds |
+| Market | `/market` | `g m` | Live NEPSE indices, upcoming IPOs/right shares, 52-week scanner |
+| Sector screen | `/intelligence` | `g i` | Multi-factor sector leaders, backtest status, and Nepal macro papers |
+| Tools | `/misc` | — | Health score, value history, sector split, and compounding projector |
+
+Quick actions anywhere: `/` opens the live stock search palette, `t` cycles **Light / Dark / System** theme, `c` opens the Stop App dialog, and `?` lists all shortcuts.
+
+---
+
+## Getting Your Portfolio from Meroshare
 
 1. Log in to **Meroshare**.
-2. Open **My Purchase Source**.
-3. Click **CSV**. On a phone, open the three-dot menu, then **CSV**.
-4. Drop the file into the app's import box. It is shown on first run.
+2. Open **My Purchase Source** (or **My WACC**).
+3. Click **CSV** to download (on mobile, tap the three-dot menu and choose **CSV**).
+4. Drop the file into the app's **Manage my shares -> Import** box (shown automatically on first run).
 
-The WACC report CSV also works.
+---
 
-## Running the app (Windows)
+## Running the App (Windows)
 
-You need [Node.js](https://nodejs.org) and [Python](https://www.python.org).
+Requirements: [Node.js](https://nodejs.org) and [Python 3.11+](https://www.python.org).
 
 ### First-time setup
 
@@ -166,64 +186,95 @@ python -m venv .venv
 copy db\portfolio.example.json db\portfolio.json
 ```
 
-Then double-click `Portfolio-Nepse-Setup.bat`. It adds a **Portfolio Nepse** shortcut to the Start menu and the desktop.
+Double-click `Portfolio-Nepse-Setup.bat` to create a **Portfolio Nepse** shortcut in your Start menu and on your Desktop.
 
 ### Daily use
 
-- **Start:** open **Portfolio Nepse** from the Start menu or desktop. You can also double-click `PortfolioInsight.vbs` or `start.bat`, or run `npm start`.
-- **Stop:** use the power button at the top right of the app, run `Stop-Portfolio-Nepse.bat`, or run `npm run stop`.
+- **Start:** Open **Portfolio Nepse** from the Start menu or Desktop (or run `PortfolioInsight.vbs`, `start.bat`, or `npm start`). The dashboard opens at `http://localhost:5175`.
+- **Stop:** Click the power button at the top right of the app (or press `c`), run `Stop-Portfolio-Nepse.bat`, or run `npm run stop`.
 
-The app opens at `http://localhost:5175`.
+---
 
-## How it is built
+## Architecture & MCP Integration
 
 <p align="center">
-  <img src="docs/images/architecture.svg" alt="Architecture: browser app, two local Python services, JSON files on disk, and public data sources" width="100%">
+  <img src="docs/images/architecture.svg" alt="Architecture: React frontend on 5175, portfolio_db on 5001, nepse_server on 8002, JSON files in db/" width="100%">
 </p>
 
-| Part | What it is | Port |
+| Component | Technology | Port |
 | --- | --- | --- |
-| Screen | React, TypeScript, Vite, Tailwind CSS, shadcn-ui, Recharts | 5175 |
-| Portfolio service | `portfolio_db.py`, Python standard-library HTTP server | 5001 |
-| Market data service | `nepse_server.py`, Flask | 8002 |
-| Data | JSON files in `db/` | |
+| Frontend UI | React 18, TypeScript, Vite, Tailwind CSS, shadcn-ui, Recharts | `5175` |
+| Portfolio Service | `portfolio_db.py` (Python stdlib HTTP server) | `5001` |
+| Market Data Service | `nepse_server.py` (Flask) | `8002` |
+| Local MCP Server | `tools/nepse_mcp_server.py` (11 stdio JSON-RPC 2.0 tools) | stdio |
+| Data Store | Local JSON files in `db/` | disk |
 
-Repository layout:
+### Local MCP Server (`tools/nepse_mcp_server.py`)
 
+Any MCP-compatible AI client can connect locally via `.venv\Scripts\python.exe tools/nepse_mcp_server.py` to query 11 deterministic tools:
+`get_portfolio_summary`, `get_portfolio_health`, `get_portfolio_risk`, `get_portfolio_optimization`, `get_realized_gains`, `get_sip_summary`, `get_sector_leaders`, `get_company_profile`, `get_dividends`, `get_recent_news`, and `simulate_deployment`.
+
+### Repository Layout
+
+```text
+src/          React + TypeScript frontend (Nepali & English locales in src/i18n/locales/{ne,en}/)
+tools/        Python scrapers, risk/health/EPS engines, recommendations, v4 scorer, MCP server & tests
+workflows/    Step-by-step data pipeline SOPs (prices, dividends, quarterly, news, forward test)
+db/           Cached market JSON data (db/portfolio.json is personal and git-ignored)
+docs/         Research pre-registrations, backtest results, hosting plan, and README assets
+scripts/      Windows setup, launch, splash, and uninstall scripts
 ```
-src/          React app. UI text lives in src/i18n/locales/{ne,en}/
-tools/        Python scripts: scrapers, risk, health, EPS, backtest, and their tests
-workflows/    Written procedures for each data job (prices, dividends, quarterly, news)
-db/           JSON data. portfolio.json is personal and git-ignored
-docs/         Research documents, hosting plan, images, archived README
-scripts/      Windows setup, launch and uninstall scripts
-```
 
-Data sources: NEPSE (live prices and index, through an unofficial library), ShareSansar (company news), NepseAlpha (quarterly reports), Merolagani (daily price history). All are read by scraping public pages, which is acceptable for one person's private use. Read [docs/HOSTING_PLAN.md](docs/HOSTING_PLAN.md) before running this as a public service.
-
-Tests:
+### Verification
 
 ```sh
+npm run build
 .venv\Scripts\python.exe -m pytest tools/ -q
 ```
 
-## Research: does the sector ranking work?
+---
 
-The Sector screen ranks companies inside each sector on reported profit, growth, safety, dividends and price against earnings. Before showing that ranking as anything more than a starting point, it was tested.
+## Research & Validation
 
-- The scoring rules were frozen and the test was written down in advance: [PHASE2_PREREGISTRATION.md](docs/research/PHASE2_PREREGISTRATION.md).
-- The backtest covers 15 quarterly periods from December 2022 to September 2026, about 163 eligible companies at each rebalance.
-- **Result:** no evidence that holding the top three companies in each sector beat holding every eligible company in the same sectors. Higher-ranked companies did slightly better than lower-ranked ones within a sector, but the signal is weak and concentrated in recent periods. Full figures: [PHASE2_RESULTS.md](docs/research/PHASE2_RESULTS.md).
-- A forward test records the picks at each quarterly rebalance before returns are known, through December 2027: [FORWARD_TEST_PROTOCOL.md](docs/research/FORWARD_TEST_PROTOCOL.md).
+- **Sector Leaders Backtest (Phase 2):** Scoring rules were frozen and pre-registered in [PHASE2_PREREGISTRATION.md](docs/research/PHASE2_PREREGISTRATION.md). Across 15 quarterly periods (Dec 2022 – Sep 2026, ~163 eligible stocks/rebalance), holding the top 3 per sector did not beat holding all eligible sector peers; full results are documented in [PHASE2_RESULTS.md](docs/research/PHASE2_RESULTS.md) and shown transparently next to the ranking in the app.
+- **Forward Test:** Ongoing out-of-sample tracking through December 2027 ([FORWARD_TEST_PROTOCOL.md](docs/research/FORWARD_TEST_PROTOCOL.md)).
+- **Quantum vs. Classical Selection Benchmark (Phase 3):** QUBO formulation and solver benchmark documented in [PHASE3_PREREGISTRATION.md](docs/research/PHASE3_PREREGISTRATION.md).
 
-The app states this result next to the ranking.
+## Privacy & Disclaimer
 
-## Privacy
+- **Privacy:** Your shares stay in `db/portfolio.json` on your computer (git-ignored, never uploaded). The repo ships only `db/portfolio.example.json`. Optional AI chat in the footer uses your own Gemini API key directly from the browser.
+- **Disclaimer:** This app is for information and education only—not investment advice. Always verify numbers against official NEPSE, Meroshare, and company filings before making decisions.
 
-Your holdings are stored in `db/portfolio.json` on your computer. That file is git-ignored, so it is never committed or pushed. The repository ships only `db/portfolio.example.json`, an empty template. The app goes online only to read market data.
+---
 
-AI chat is optional. It works only if you add your own Gemini API key, and when you use it your question goes to Google.
+# नेपाली
 
-## Disclaimer
+**नेप्से पोर्टफोलियो इनसाइट** नेप्से (NEPSE) मा लगानी गर्ने साधारण लगानीकर्ताका लागि बनाइएको पोर्टफोलियो र कम्पनी अध्ययन एप हो। यो सफा **उज्यालो (Bright) मोड** मा चल्छ (चाहेमा एक क्लिकमा डार्क मोडमा बदल्न सकिन्छ), **नेपाली र अंग्रेजी** दुवै भाषामा काम गर्छ, र तपाईंका सेयरको विवरण कतै पठाइँदैन।
 
-This app is for information and learning. It is not investment advice. Check every number against NEPSE, Meroshare and the company's own reports before you decide anything. Risk figures are estimates from past prices, not forecasts. The value checks follow ideas from Benjamin Graham's *The Intelligent Investor*.
+## मुख्य विशेषताहरू
+
+- **एक पटक मेरो सेयर CSV हाल्नुहोस्:** *My Purchase Source* वा WACC CSV फाइल अपलोड गरेपछि सेयरको नाम, कित्ता वा खरिद मूल्य टाइप गरिरहनु पर्दैन।
+- **सजिलो र विस्तृत दृश्य:** **सरल दृश्य** ले *"मेरो लगानी कस्तो चलिरहेको छ?"* र *"ध्यान दिनुपर्ने कुरा"* छोटा नेपाली वाक्यमा बताउँछ। चार्ट र विस्तृत तालिका हेर्न **विस्तृत** मोड छान्नुहोस्।
+- **त्रैमासिक रिपोर्ट र P/E मूल्याङ्कन:** कम्पनीको ऐतिहासिक P/E र क्षेत्रीय मध्यकको तुलना, समायोजित मूल्य इतिहास चार्ट, वासलात र अनुपात तुलना (`Explain` व्याख्या सहित), र छुटेका NFRS अंक थप्ने सुविधा।
+- **स्टक तुलना (`/compare`):** २ देखि ४ वटा नेप्से कम्पनीलाई मूल्याङ्कन, नाफा, तरलता, ऋण र लाभांशका आधारमा सँगै राखेर तुलना गर्नुहोस्।
+- **सिफारिस र लगानी योजना (`/recommendations`):** तय बजेट (जस्तै रु. १०,००० वा रु. २०,०००) अनुसार १० कित्ताको लट र ब्रोकर/सेबोन/DP शुल्कसहित स्पष्ट योजना र सुरक्षा जाँच।
+- **लाभांश र हकप्रद सेयर (`/dividends`):** करपछिको नगद लाभांश, बजार मूल्यमा बोनस सेयरको हिसाब, र हकप्रद सेयरको हकदार कित्ता तथा WACC समायोजन।
+- **जोखिम र क्षेत्र तुलना (`/risk`, `/intelligence`):** पोर्टफोलियोको उतारचढाव, गिरावट, क्षेत्र अनुसार जोखिम हिस्सा, र v4 बहु-आधार क्षेत्रगत क्रम।
+- **सिक्नुहोस् र SIP (`/learn`, `/sip`):** ६ वटा छोटा पाठ, ६१ शब्दको नेपाली–अंग्रेजी शब्दकोश, र म्युचुअल फन्ड SIP को XIRR हिसाब।
+
+## कसरी चलाउने (Windows)
+
+पहिलो पटक मात्र:
+
+```sh
+npm install
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy db\portfolio.example.json db\portfolio.json
+```
+
+त्यसपछि `Portfolio-Nepse-Setup.bat` मा डबल क्लिक गर्नुहोस्। Start मेनु र डेस्कटपमा **Portfolio Nepse** सर्टकट बन्छ। एप ब्राउजरमा `http://localhost:5175` मा खुल्छ र माथि दायाँ कुनामा रहेको पावर बटन (`c`) बाट बन्द गर्न सकिन्छ।
+
+## गोपनीयता र सूचना
+
+तपाईंका सेयर `db/portfolio.json` फाइलमा तपाईंकै कम्प्युटरमा सुरक्षित रहन्छन् र git मा जाँदैनन्। यो एप सिकाइ र जानकारीका लागि मात्र हो; लगानी सल्लाह होइन। निर्णय गर्नुअघि नेप्से, मेरो सेयर र कम्पनीको आधिकारिक रिपोर्ट अवश्य जाँच गर्नुहोस्।
