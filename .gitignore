@@ -72,3 +72,6 @@ public/NEPSE_*.png
 
 # Local pre-edit backups
 backups/
+
+# Phase 3 quantum benchmark environment (see requirements-quantum.txt)
+.venv-quantum/
