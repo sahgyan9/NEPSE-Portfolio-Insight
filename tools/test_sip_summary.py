@@ -63,7 +63,13 @@ def test_summary_totals_use_demat_balance():
         buy("2025-01-01", 250.4, 11.9808, "(NAV 11.96, incl. Rs. 5 charge)"),
         buy("2025-06-01", 20, 0, "DREP"),
     ]
-    fund = ss.summarise_fund("NIBLSF", "Fund", tx, {"quantity": 570}, {"nav": 12.0, "navDate": "01/07/2025"})
+    fund = ss.summarise_fund(
+        "NIBLSF",
+        "Fund",
+        tx,
+        {"quantity": 570},
+        {"nav": 12.0, "navDate": "01/07/2025", "navChange": -0.04, "navChangePct": -0.33},
+    )
     assert fund["totalPaid"] == pytest.approx(300.5 * 9.97 + 5 + 250.4 * 11.96 + 5, abs=0.01)
     assert fund["statementUnits"] == pytest.approx(570.9)
     assert fund["units"] == 570 and fund["dematUnits"] == 570
@@ -71,6 +77,8 @@ def test_summary_totals_use_demat_balance():
     assert fund["gain"] == pytest.approx(6840.0 - fund["totalPaid"], abs=0.01)
     assert fund["gainPct"] == pytest.approx(fund["gain"] / fund["totalPaid"])
     assert fund["navDate"] == "2025-07-01"
+    assert fund["navChange"] == pytest.approx(-0.04)
+    assert fund["navChangePct"] == pytest.approx(-0.33)
     assert fund["instalmentCount"] == 2 and round(fund["usualAmount"]) in (3001, 3000)
     assert fund["dividendUnits"] == 20
     assert fund["lowestNavPaid"] == 9.97 and fund["highestNavPaid"] == 11.96

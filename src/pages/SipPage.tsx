@@ -1,11 +1,12 @@
 import { useMemo, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartNoAxesCombined, Gift, TriangleAlert } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, ChartNoAxesCombined, Gift, TriangleAlert } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AIChatbot } from "@/components/AIChatbot";
 import { Explain } from "@/components/Explain";
 import { SectionHeading } from "@/components/SectionHeading";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartCard, CHART, TooltipBox, axisLine, axisTick, gridProps } from "@/components/charts";
@@ -159,6 +160,44 @@ const FundSection = ({ fund, isSimple, onShowFull }: { fund: SipFund; isSimple: 
             {fund.name} <span className="font-mono text-sm font-normal text-muted-foreground">{fund.symbol}</span>
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">{t("sip.fundKind")}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-muted/50 p-3">
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span className="text-sm font-medium">{t("sip.navStripLabel")}</span>
+          </div>
+          {isNum(fund.nav) ? (
+            <>
+              <span className="font-mono text-lg font-bold">{fmtNav(fund.nav)}</span>
+              {isNum(fund.navChange) && (
+                <Badge
+                  variant="outline"
+                  className={
+                    fund.navChange >= 0
+                      ? "border-green-500/20 bg-green-500/10 text-green-700"
+                      : "border-red-500/20 bg-red-500/10 text-red-700"
+                  }
+                >
+                  {fund.navChange >= 0 ? (
+                    <ArrowUpRight className="mr-1 h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <ArrowDownRight className="mr-1 h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span className="sr-only">{t(fund.navChange >= 0 ? "sip.navUp" : "sip.navDown")} </span>
+                  {`${fund.navChange >= 0 ? "+" : ""}${fund.navChange.toFixed(2)}`}
+                  {isNum(fund.navChangePct) && ` (${fmtPercent(fund.navChangePct, 2)})`}
+                </Badge>
+              )}
+              {fund.navDate && (
+                <span className="text-xs text-muted-foreground">
+                  {t("sip.navAsOf", { date: fmtDate(fund.navDate) })}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-sm text-muted-foreground">{t("sip.navUnavailable")}</span>
+          )}
         </div>
 
         <p className="text-base leading-relaxed">{t(hasValue ? "sip.sentence" : "sip.sentenceNoNav", sentenceVars)}</p>

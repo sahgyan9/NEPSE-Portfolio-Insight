@@ -45,6 +45,8 @@ export interface SipFund {
   avgCost: number | null;
   nav: number | null;
   navDate: string | null;
+  navChange?: number | null;
+  navChangePct?: number | null;
   value: number | null;
   gain: number | null;
   gainPct: number | null;

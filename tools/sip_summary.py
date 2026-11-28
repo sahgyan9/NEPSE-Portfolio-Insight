@@ -73,6 +73,15 @@ def _parse_date(value):
     return None
 
 
+def _opt_float(value):
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _num(text, pattern):
     m = pattern.search(text or "")
     if not m:
@@ -181,12 +190,13 @@ def summarise_fund(symbol, name, transactions, holding, nav_entry, today=None, d
 
     nav = None
     nav_date = None
+    nav_change = None
+    nav_change_pct = None
     if nav_entry and nav_entry.get("nav"):
-        try:
-            nav = float(nav_entry["nav"])
-        except (TypeError, ValueError):
-            nav = None
+        nav = _opt_float(nav_entry["nav"])
         nav_date = _parse_date(nav_entry.get("navDate") or nav_entry.get("lastTradeDate"))
+        nav_change = _opt_float(nav_entry.get("navChange"))
+        nav_change_pct = _opt_float(nav_entry.get("navChangePct"))
 
     value = gain = gain_pct = rate = None
     if nav and nav > 0:
@@ -232,6 +242,8 @@ def summarise_fund(symbol, name, transactions, holding, nav_entry, today=None, d
         "avgCost": round(paid / units, 4) if units > 0 else None,
         "nav": nav,
         "navDate": nav_date.isoformat() if nav_date else None,
+        "navChange": nav_change,
+        "navChangePct": nav_change_pct,
         "value": value,
         "gain": gain,
         "gainPct": gain_pct,

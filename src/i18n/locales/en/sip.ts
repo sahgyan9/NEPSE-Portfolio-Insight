@@ -30,6 +30,11 @@ export default {
     "Your instalments went in on different dates, so the first one has been invested much longer than the last. This figure (called XIRR) is the single yearly rate that would turn each instalment, from its own date, into today's value. It can be compared with a bank deposit rate. It describes the past only.",
 
   navLine: "Latest NAV: {nav} per unit, dated {date}. NAV is published by the fund manager.",
+  navStripLabel: "Latest NAV",
+  navAsOf: "as of {date}",
+  navUnavailable: "Latest NAV unavailable",
+  navUp: "up",
+  navDown: "down",
   avgCost: "Your average cost per unit is {cost}.",
   navRange: "The NAV you paid has ranged from {low} to {high}.",
   unitsNote:
