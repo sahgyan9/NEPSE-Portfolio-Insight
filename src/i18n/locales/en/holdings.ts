@@ -56,4 +56,7 @@ export default {
   liveBookValue: "Latest book value from Merolagani",
   fallbackBookValue: "Older saved figure. The latest one could not be loaded.",
   viewOnNepseAlpha: "Open {symbol} on NepseAlpha",
+  qtrEpsPositive: "EPS Rs. {eps} · Check report",
+  qtrEpsNegative: "Loss-making (EPS {eps}) · Check report",
+  qtrNoData: "No quarterly PDF · Upload",
 };

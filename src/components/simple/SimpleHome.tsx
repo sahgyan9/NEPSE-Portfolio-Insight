@@ -10,6 +10,7 @@ import type { LivePortfolioSummary } from "@/types";
 import type { RiskData } from "@/services/riskApi";
 import { useViewMode } from "@/hooks/useViewMode";
 import { PlainSummary } from "./PlainSummary";
+import { SinceLastVisitCard } from "./SinceLastVisitCard";
 import { RealizedLine } from "@/components/realized/RealizedLine";
 import { SoldTodayLine } from "@/components/realized/SoldTodayLine";
 import { HoldingCards } from "./HoldingCards";
@@ -19,6 +20,7 @@ interface Props {
   summary: LivePortfolioSummary;
   loading: boolean;
   risk: { data?: RiskData; isLoading: boolean; isError: boolean };
+  isPreview?: boolean;
 }
 
 const Block = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) => (
@@ -34,12 +36,21 @@ const Block = ({ id, title, hint, children }: { id: string; title: string; hint?
 );
 
 /** Plain-language home for new investors: one column, phone first. */
-export const SimpleHome = ({ holdings, summary, loading, risk }: Props) => {
+export const SimpleHome = ({ holdings, summary, loading, risk, isPreview }: Props) => {
   const { t } = useT();
   const { setMode } = useViewMode();
 
   return (
     <div className="mx-auto w-full max-w-[640px] space-y-8 leading-relaxed">
+      {!loading && (
+        <SinceLastVisitCard
+          holdings={holdings}
+          summary={summary}
+          loading={loading}
+          isPreview={isPreview}
+        />
+      )}
+
       <Block id="summary" title={t("simple.howTitle")}>
         <PlainSummary summary={summary} performance={risk.data?.performance} loading={loading} />
         {!loading && <SoldTodayLine />}

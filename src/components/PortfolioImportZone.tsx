@@ -135,6 +135,40 @@ export const PortfolioImportZone = ({ onImported, mode = 'replace', showHelp = t
                   {t('home.importSkipped', { count: state.result.skipped })}
                 </p>
               )}
+              {state.result.diff?.hadPrevious && (
+                <div className="mt-2 rounded-md border border-border bg-card px-3 py-2 text-left text-xs text-muted-foreground">
+                  <p className="font-semibold text-foreground">{t('home.importDiffTitle')}</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {state.result.diff.added.length > 0 && (
+                      <li className="text-success">
+                        {t('home.importDiffAdded', {
+                          count: state.result.diff.added.length,
+                          symbols: state.result.diff.added.map((a) => a.symbol).join(', '),
+                        })}
+                      </li>
+                    )}
+                    {state.result.diff.removed.length > 0 && (
+                      <li className="text-destructive">
+                        {t('home.importDiffRemoved', {
+                          count: state.result.diff.removed.length,
+                          symbols: state.result.diff.removed.map((r) => r.symbol).join(', '),
+                        })}
+                      </li>
+                    )}
+                    {state.result.diff.updated.length > 0 && (
+                      <li>
+                        {t('home.importDiffUpdated', {
+                          count: state.result.diff.updated.length,
+                          symbols: state.result.diff.updated.map((u) => u.symbol).join(', '),
+                        })}
+                      </li>
+                    )}
+                    {state.result.diff.unchangedCount > 0 && (
+                      <li>{t('home.importDiffUnchanged', { count: state.result.diff.unchangedCount })}</li>
+                    )}
+                  </ul>
+                </div>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">{t('home.importReady')}</p>
             </div>
             <Button variant="outline" onClick={reset} className="mt-2 h-11 sm:h-9">

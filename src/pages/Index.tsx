@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Loader2, TriangleAlert } from "lucide-react";
+import { ArrowRight, Loader2, TriangleAlert, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PortfolioSummaryCards } from "@/components/PortfolioSummaryCards";
@@ -20,7 +21,9 @@ import { TopHoldingsBars } from "@/components/dashboard/TopHoldingsBars";
 import { ReturnVsMarket } from "@/components/dashboard/ReturnVsMarket";
 import { FindingsList } from "@/components/dashboard/FindingsList";
 import { SimpleHome } from "@/components/simple/SimpleHome";
+import { SinceLastVisitCard } from "@/components/simple/SinceLastVisitCard";
 import { DatabaseDownState, NoPortfolioState } from "@/components/simple/HomeStates";
+import { SAMPLE_PREVIEW_HOLDINGS, SAMPLE_PREVIEW_RISK, SAMPLE_PREVIEW_SUMMARY } from "@/data/samplePreview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortfolioAnalytics } from "@/hooks/usePortfolio";
 import { useApiKey } from "@/hooks/useApiKey";
@@ -47,15 +50,43 @@ const Index = () => {
   const { t } = useT();
   const { isSimple } = useViewMode();
   const { apiKey, setApiKey: handleApiKeyChange } = useApiKey();
+  const [samplePreview, setSamplePreview] = useState(false);
 
   const { holdings, summary, sectorData, topPerformers, worstPerformers, isLoading, error, lastUpdated, refetch, dbConnection, isEmpty, dividendFiscalYear, setDividendFiscalYear } =
     usePortfolioAnalytics();
 
   const risk = useRiskData();
-  const riskData = risk.data?.risk;
-  const initialLoad = isLoading && holdings.length === 0;
+  const isPreview = isEmpty && samplePreview;
+  const activeHoldings = isPreview ? SAMPLE_PREVIEW_HOLDINGS : holdings;
+  const activeSummary = isPreview ? SAMPLE_PREVIEW_SUMMARY : summary;
+  const activeSectorData = useMemo(() => {
+    if (!isPreview) return sectorData;
+    const map: Record<string, number> = {};
+    for (const h of SAMPLE_PREVIEW_HOLDINGS) map[h.sector] = (map[h.sector] || 0) + h.currentValue;
+    return Object.entries(map).map(([name, value]) => ({ name, value }));
+  }, [isPreview, sectorData]);
+  const activeTopPerformers = useMemo(
+    () => (isPreview ? [...SAMPLE_PREVIEW_HOLDINGS].sort((a, b) => b.gainLossPercent - a.gainLossPercent) : topPerformers),
+    [isPreview, topPerformers],
+  );
+  const activeWorstPerformers = useMemo(
+    () => (isPreview ? [...SAMPLE_PREVIEW_HOLDINGS].sort((a, b) => a.gainLossPercent - b.gainLossPercent) : worstPerformers),
+    [isPreview, worstPerformers],
+  );
+  const riskData = isPreview ? SAMPLE_PREVIEW_RISK : risk.data?.risk;
+  const initialLoad = !isPreview && isLoading && holdings.length === 0;
   // Database could not be reached and there is nothing real to show yet
   const dbDown = dbConnection === "unreachable" && holdings.length === 0;
+
+  const freshness = useMemo(() => {
+    let live = 0;
+    let cached = 0;
+    for (const h of activeHoldings) {
+      if (h.priceSource === "live") live++;
+      else if (h.priceSource === "cached" || h.priceSource === "fallback") cached++;
+    }
+    return { live, cached, total: activeHoldings.length };
+  }, [activeHoldings]);
 
   const handleRefresh = async () => {
     await refetch();
@@ -95,11 +126,35 @@ const Index = () => {
         <span>{t("home.statusOk")}</span>
       )}
       {lastUpdated && (
-        <span className="flex items-center gap-1">
-          {isLoading && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-          {t("common.updated", { time: timeOf(lastUpdated) })}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          {!isPreview && freshness.total > 0 && (
+            <span className={freshness.cached > 0 ? "text-warning" : undefined}>
+              {freshness.cached > 0
+                ? t("home.freshnessMixed", { live: freshness.live, total: freshness.total, cached: freshness.cached })
+                : t("home.freshnessAllLive", { count: freshness.live })}
+            </span>
+          )}
+          <span className="flex items-center gap-1">
+            {isLoading && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+            {t("common.updated", { time: timeOf(lastUpdated) })}
+          </span>
         </span>
       )}
+    </div>
+  );
+
+  const previewBanner = isPreview && (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-sm">
+      <span className="text-foreground">{t("home.sampleBanner")}</span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-8 gap-1 px-2 text-xs"
+        onClick={() => setSamplePreview(false)}
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+        {t("home.sampleExit")}
+      </Button>
     </div>
   );
 
@@ -111,45 +166,59 @@ const Index = () => {
         <main className="container px-4 py-10 sm:py-16">
           <DatabaseDownState onRetry={() => refetch()} retrying={isLoading} />
         </main>
-      ) : isEmpty ? (
+      ) : isEmpty && !isPreview ? (
         <main className="container px-4 py-10 sm:py-16">
-          <NoPortfolioState onImported={handlePortfolioImported} />
+          <NoPortfolioState onImported={handlePortfolioImported} onPreviewSample={() => setSamplePreview(true)} />
         </main>
       ) : isSimple ? (
         <main className="container space-y-6 px-4 py-6">
-          <div className="mx-auto w-full max-w-[640px]">{connectionLine}</div>
+          <div className="mx-auto w-full max-w-[640px] space-y-3">
+            {previewBanner}
+            {connectionLine}
+          </div>
           <SimpleHome
-            holdings={holdings}
-            summary={summary}
+            holdings={activeHoldings}
+            summary={activeSummary}
             loading={initialLoad}
-            risk={{ data: riskData, isLoading: risk.isLoading, isError: risk.isError }}
+            risk={{ data: riskData, isLoading: !isPreview && risk.isLoading, isError: !isPreview && risk.isError }}
+            isPreview={isPreview}
           />
           <Footer apiKey={apiKey} onApiKeyChange={handleApiKeyChange} />
         </main>
       ) : (
         <main className="container space-y-8 px-4 py-6">
+          {previewBanner}
           {connectionLine}
+
+          {!initialLoad && (
+            <SinceLastVisitCard
+              holdings={activeHoldings}
+              summary={activeSummary}
+              loading={initialLoad}
+              isPreview={isPreview}
+            />
+          )}
 
           <JumpLinks />
 
           <div className="space-y-2">
             <MarketContextDisplay
               compact
-              portfolioToday={{ amount: summary.todayChange, percent: summary.todayChangePercent }}
+              portfolioToday={{ amount: activeSummary.todayChange, percent: activeSummary.todayChangePercent }}
             />
-            <SoldTodayLine showLink />
+            {!isPreview && <SoldTodayLine showLink />}
           </div>
 
           {/* 1. How am I doing? */}
           <Section id="summary" question={t("home.qSummary")}>
-            <PortfolioSummaryCards summary={summary} loading={initialLoad} />
-            <RealizedStrip />
+            <PortfolioSummaryCards summary={activeSummary} loading={initialLoad} />
+            {!isPreview && <RealizedStrip />}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
               <div className="min-w-0 lg:col-span-3">
-                <PortfolioValueTrendChart summary={summary} ready={!isLoading} />
+                <PortfolioValueTrendChart summary={activeSummary} ready={!isLoading} />
               </div>
               <div className="min-w-0 lg:col-span-2">
-                <ReturnVsMarket performance={riskData?.performance} loading={risk.isLoading} />
+                <ReturnVsMarket performance={riskData?.performance} loading={!isPreview && risk.isLoading} />
               </div>
             </div>
           </Section>
@@ -158,11 +227,11 @@ const Index = () => {
           <Section id="holdings-overview" question={t("home.qHoldings")}>
             <section id="holdings" className="space-y-2">
               <SectionHeading title={t("home.holdingsTitle")} route="/" section="holdings" />
-              <HoldingsTable holdings={holdings} dividendFiscalYear={dividendFiscalYear} onDividendFiscalYearChange={setDividendFiscalYear} />
+              <HoldingsTable holdings={activeHoldings} dividendFiscalYear={dividendFiscalYear} onDividendFiscalYearChange={setDividendFiscalYear} />
             </section>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <SectorAllocationChart data={sectorData} loading={initialLoad} />
-              <TopHoldingsBars holdings={holdings} loading={initialLoad} />
+              <SectorAllocationChart data={activeSectorData} loading={initialLoad} />
+              <TopHoldingsBars holdings={activeHoldings} loading={initialLoad} />
             </div>
           </Section>
 
@@ -170,13 +239,13 @@ const Index = () => {
           <Section id="attention" question={t("home.qAttention")} hint={t("home.hintAttention")}>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="min-w-0 space-y-3">
-                {risk.isLoading ? (
+                {!isPreview && risk.isLoading ? (
                   <div className="space-y-2">
                     <Skeleton className="h-20 w-full" />
                     <Skeleton className="h-20 w-full" />
                     <Skeleton className="h-20 w-full" />
                   </div>
-                ) : risk.isError ? (
+                ) : !isPreview && risk.isError ? (
                   <div className="surface flex items-start gap-2 p-4 text-sm leading-relaxed text-muted-foreground">
                     <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
                     <span>{t("home.riskUnavailable")}</span>
@@ -188,32 +257,34 @@ const Index = () => {
                   {t("home.fullRisk")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
-              <PortfolioHealthScore holdings={holdings} />
+              <PortfolioHealthScore holdings={activeHoldings} />
             </div>
           </Section>
 
           {/* Drill-down */}
           <Section id="details" question={t("home.qDetails")} hint={t("home.hintDetails")}>
             <div className="space-y-4">
-              <section id="sold" className="space-y-2">
-                <SectionHeading title={t("realized.tableTitle")} hint={t("realized.tableHint")} route="/" section="sold" />
-                <SoldSharesTable />
-              </section>
+              {!isPreview && (
+                <section id="sold" className="space-y-2">
+                  <SectionHeading title={t("realized.tableTitle")} hint={t("realized.tableHint")} route="/" section="sold" />
+                  <SoldSharesTable />
+                </section>
+              )}
               <section id="watchlist" className="space-y-2">
                 <SectionHeading title={t("home.watchlistTitle")} route="/" section="watchlist" />
                 <WatchlistTable />
               </section>
-              <PerformanceChart holdings={holdings} />
-              <TopPerformers topPerformers={topPerformers} worstPerformers={worstPerformers} />
+              <PerformanceChart holdings={activeHoldings} />
+              <TopPerformers topPerformers={activeTopPerformers} worstPerformers={activeWorstPerformers} />
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <section className="min-w-0 space-y-2 lg:col-span-2" id="news">
                   <SectionHeading title={t("home.newsTitle")} route="/" section="news" />
-                  <PortfolioNewsFeed holdings={holdings} />
+                  <PortfolioNewsFeed holdings={activeHoldings} />
                 </section>
-                <DividendSummaryCard holdings={holdings} />
+                <DividendSummaryCard holdings={activeHoldings} />
               </div>
               <section id="ai">
-                <AIRecommendations holdings={holdings} summary={summary} apiKey={apiKey} />
+                <AIRecommendations holdings={activeHoldings} summary={activeSummary} apiKey={apiKey} />
               </section>
             </div>
           </Section>
@@ -222,7 +293,7 @@ const Index = () => {
         </main>
       )}
 
-      <AIChatbot holdings={holdings} summary={summary} />
+      <AIChatbot holdings={activeHoldings} summary={activeSummary} />
     </div>
   );
 };

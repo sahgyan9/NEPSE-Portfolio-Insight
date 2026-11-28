@@ -28,6 +28,18 @@ export default {
   emptyStep2: "Open \"My Purchase Source\" and press the CSV button to download the file. On a phone, the CSV button is inside the three-dot menu. The WACC report CSV also works.",
   emptyStep3: "Drop that file in the box below, or tap the box to choose it.",
   emptyPrivacy: "The file stays on this computer. It is not sent anywhere else.",
+  samplePreviewHint: "Want to explore the app before exporting your CSV?",
+  samplePreviewBtn: "Preview sample portfolio",
+  sampleBanner: "Viewing a synthetic sample portfolio (read-only preview). Import your Meroshare CSV to load your real holdings.",
+  sampleExit: "Exit preview",
+
+  // Price freshness
+  freshnessAllLive: "{count} live prices",
+  freshnessMixed: "{live}/{total} live · {cached} cached",
+  priceBadgeCached: "Cached",
+  priceBadgeFallback: "Backup",
+  priceTipCached: "Using the last live price saved on this computer because the live feed did not return this symbol.",
+  priceTipFallback: "Using a static backup price because no live or cached price was available.",
 
   // Import box
   importDrop: "Drop your Meroshare CSV file here",
@@ -38,6 +50,11 @@ export default {
   importing: "Adding your shares...",
   importDone: "Added {count} shares",
   importSkipped: "Left out {count} with 0 kitta",
+  importDiffTitle: "What changed since last sync",
+  importDiffAdded: "Added ({count}): {symbols}",
+  importDiffRemoved: "Exited ({count}): {symbols}",
+  importDiffUpdated: "Updated qty/WACC ({count}): {symbols}",
+  importDiffUnchanged: "{count} unchanged",
   importReady: "Your page is ready.",
   importAnother: "Add another file",
   importFailed: "Could not add the file",

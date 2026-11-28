@@ -6,6 +6,12 @@ export default {
   sevInfo: "Note",
   empty: "Nothing needs your attention right now.",
   seeDetail: "See the detail",
+  inspectSymbol: "Inspect {symbol}",
+  snooze30: "Snooze 30d",
+  unsnooze: "Restore",
+  allSnoozed: "All items are snoozed right now.",
+  showSnoozed: "Show {count} snoozed",
+  hideSnoozed: "Hide snoozed",
 
   fund_concentration_title: "{weight}% of your portfolio is in one fund, {symbol}",
   fund_concentration_detail:

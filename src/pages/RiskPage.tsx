@@ -1,6 +1,6 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { ChartNoAxesCombined, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { BookOpen, ChartNoAxesCombined, TriangleAlert } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AIChatbot } from "@/components/AIChatbot";
@@ -24,6 +24,7 @@ import { ValuationPeers } from "@/components/risk/ValuationPeers";
 import { sectorLabel } from "@/lib/findingText";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
+import { getTheses, type StockThesis } from "@/services/portfolioDb";
 
 /** Sections shown only in the advanced view (a finding's link can still open one in the simple view). */
 const ADVANCED_SECTIONS = ["growth", "scatter", "correlation", "holdings-risk", "valuation"] as const;
@@ -38,6 +39,11 @@ const RiskPage = () => {
   const risk = q.data?.risk;
   const location = useLocation();
   const hash = location.hash.slice(1);
+  const [theses, setTheses] = useState<Record<string, StockThesis>>({});
+
+  useEffect(() => {
+    getTheses().then(setTheses).catch(() => {});
+  }, []);
 
   // Jump to a section when arriving from a link such as /risk#correlation, once the data is drawn.
   useEffect(() => {
@@ -80,6 +86,41 @@ const RiskPage = () => {
     <section id="findings" className="scroll-mt-20 space-y-2">
       <h2 className="text-base font-semibold">{isSimple ? t("risk.findingsSimple") : t("risk.findingsTitle")}</h2>
       <FindingsList findings={findings} limit={isSimple ? findings.length : 8} />
+    </section>
+  );
+
+  const heldTheses = holdings
+    .map((h) => ({ holding: h, thesis: theses[h.scrip.toUpperCase()] }))
+    .filter((x): x is { holding: (typeof holdings)[number]; thesis: StockThesis } => Boolean(x.thesis));
+
+  const thesesSection = heldTheses.length > 0 && (
+    <section id="saved-theses" className="surface scroll-mt-20 space-y-3 p-4">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
+        {t("research.riskThesesTitle")}
+      </h2>
+      <ul className="space-y-3">
+        {heldTheses.map(({ holding, thesis }) => (
+          <li key={holding.scrip} className="rounded-md border border-border bg-background/60 p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link to={`/quarterly?symbol=${encodeURIComponent(holding.scrip)}`} className="font-mono font-semibold text-primary hover:underline">
+                {holding.scrip}
+              </Link>
+              {thesis.snapshot?.price != null && (
+                <span className="font-mono text-xs text-muted-foreground">
+                  Rs. {thesis.snapshot.price.toFixed(0)} → Rs. {holding.currentPrice.toFixed(0)}
+                </span>
+              )}
+            </div>
+            {thesis.whyBought && <p className="mt-1 text-foreground">{thesis.whyBought}</p>}
+            {thesis.exitRule && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                <span className="font-semibold">{t("research.thesisExitLabel")}:</span> {thesis.exitRule}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 
@@ -157,6 +198,7 @@ const RiskPage = () => {
               </section>
             )}
 
+            {thesesSection}
             {coverageSection}
 
             {risk && (
@@ -183,6 +225,7 @@ const RiskPage = () => {
               </div>
             ))}
 
+            {thesesSection}
             {coverageSection}
           </>
         )}

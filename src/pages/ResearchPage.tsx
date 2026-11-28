@@ -8,6 +8,8 @@ import { ResearchSteps } from "@/components/research/ResearchSteps";
 import { QuickChecks } from "@/components/research/QuickChecks";
 import { SectorResearchPanel } from "@/components/research/SectorResearchPanel";
 import { EpsHoldingsTable } from "@/components/research/EpsHoldingsTable";
+import { ThesisPanel } from "@/components/research/ThesisPanel";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePortfolioAnalytics } from "@/hooks/usePortfolio";
 import { useApiKey } from "@/hooks/useApiKey";
@@ -23,6 +25,9 @@ const ResearchPage = () => {
   const { holdings, summary, isLoading, refetch } = usePortfolioAnalytics();
   const [sector, setSector] = useState<string>(SECTOR_RESEARCH[0]?.sector ?? "");
   const [showFull, setShowFull] = useState(false);
+  const [journalSymbol, setJournalSymbol] = useState<string>("");
+  const activeJournalSymbol = (journalSymbol || holdings[0]?.scrip || "NABIL").toUpperCase();
+  const activeHolding = holdings.find((h) => h.scrip.toUpperCase() === activeJournalSymbol);
 
   const steps = (
     <section className="space-y-3" aria-labelledby="research-steps">
@@ -63,6 +68,54 @@ const ResearchPage = () => {
         ) : (
           steps
         )}
+
+        <section className="space-y-3" aria-labelledby="research-journal">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="research-journal" className="text-lg font-semibold">{t("research.journalTitle")}</h2>
+              <p className="text-sm text-muted-foreground">{t("research.journalHint")}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              {holdings.length > 0 && (
+                <Select value={holdings.some((h) => h.scrip === activeJournalSymbol) ? activeJournalSymbol : ""} onValueChange={setJournalSymbol}>
+                  <SelectTrigger className="h-10 w-[140px]" aria-label={t("research.journalPickHeld")}>
+                    <SelectValue placeholder={t("research.journalPickHeld")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {holdings.map((h) => (
+                      <SelectItem key={h.scrip} value={h.scrip}>
+                        {h.scrip}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <Input
+                value={journalSymbol}
+                onChange={(e) => setJournalSymbol(e.target.value.toUpperCase())}
+                placeholder={activeJournalSymbol}
+                aria-label={t("research.journalSymbolInput")}
+                className="h-10 w-28 font-mono uppercase"
+              />
+            </div>
+          </div>
+          <ThesisPanel
+            symbol={activeJournalSymbol}
+            defaultOpen
+            currentSnapshot={
+              activeHolding
+                ? {
+                    price: activeHolding.currentPrice,
+                    eps: activeHolding.eps,
+                    bookValue: activeHolding.bookValue,
+                    pe: activeHolding.peRatio,
+                    pb: activeHolding.pbRatio,
+                    grahamNumber: activeHolding.grahamNumber,
+                  }
+                : null
+            }
+          />
+        </section>
 
         <section className="space-y-3" aria-labelledby="research-eps">
           <div>

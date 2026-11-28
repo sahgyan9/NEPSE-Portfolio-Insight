@@ -287,10 +287,18 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
 
             // Price priority: live API ltp -> last successfully fetched live
             // price (localStorage) -> static fallback table -> 0
-            const currentPrice = apiData?.ltp
-                || lastKnown[item.scrip]
-                || fallbackPrices[item.scrip]
-                || 0;
+            const livePrice = apiData?.ltp && apiData.ltp > 0 ? apiData.ltp : 0;
+            const cachedPrice = !livePrice ? (lastKnown[item.scrip] || 0) : 0;
+            const staticFallback = !livePrice && !cachedPrice ? (fallbackPrices[item.scrip] || 0) : 0;
+            const currentPrice = livePrice || cachedPrice || staticFallback || 0;
+            const priceSource = livePrice > 0
+                ? 'live'
+                : cachedPrice > 0
+                    ? 'cached'
+                    : staticFallback > 0
+                        ? 'fallback'
+                        : 'missing';
+            const priceAsOf = livePrice > 0 ? apiData?.last_updated : undefined;
 
             // Sector always comes from our registry (API doesn't provide sector)
             const sector = registryInfo.sector;
@@ -364,6 +372,8 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 waccRate: item.waccRate,
                 totalCost: item.totalCost,
                 currentPrice,
+                priceSource,
+                priceAsOf,
                 // Only trusted when the live feed gave both prices (currentPrice is then apiData.ltp).
                 previousClose: (apiData?.ltp && apiData.ltp > 0 && apiData.previousClose && apiData.previousClose > 0)
                     ? apiData.previousClose

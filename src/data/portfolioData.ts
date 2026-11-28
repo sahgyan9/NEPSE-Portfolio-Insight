@@ -7,6 +7,8 @@ export interface StockHolding {
   waccRate: number;
   totalCost: number;
   currentPrice: number;
+  priceSource?: 'live' | 'cached' | 'fallback' | 'missing';
+  priceAsOf?: string;
   currentValue: number;
   gainLoss: number;
   gainLossPercent: number;

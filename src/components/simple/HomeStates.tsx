@@ -32,7 +32,13 @@ export const DatabaseDownState = ({ onRetry, retrying }: { onRetry: () => void; 
 };
 
 /** First visit: no holdings yet. Three steps to get the file from Meroshare, then the drop box. */
-export const NoPortfolioState = ({ onImported }: { onImported: (result: ImportCsvResult) => void }) => {
+export const NoPortfolioState = ({
+  onImported,
+  onPreviewSample,
+}: {
+  onImported: (result: ImportCsvResult) => void;
+  onPreviewSample?: () => void;
+}) => {
   const { t } = useT();
   const steps = [t("home.emptyStep1"), t("home.emptyStep2"), t("home.emptyStep3")];
   return (
@@ -55,6 +61,14 @@ export const NoPortfolioState = ({ onImported }: { onImported: (result: ImportCs
         ))}
       </ol>
       <PortfolioImportZone onImported={onImported} showHelp={false} />
+      {onPreviewSample && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3.5 text-sm">
+          <p className="text-muted-foreground">{t("home.samplePreviewHint")}</p>
+          <Button variant="outline" size="sm" className="h-10 shrink-0 sm:h-9" onClick={onPreviewSample}>
+            {t("home.samplePreviewBtn")}
+          </Button>
+        </div>
+      )}
       <p className="text-xs leading-relaxed text-muted-foreground">{t("home.emptyPrivacy")}</p>
     </div>
   );
