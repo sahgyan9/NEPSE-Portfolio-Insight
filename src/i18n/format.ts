@@ -34,7 +34,7 @@ export const fmtMoneyCompact = (v: number | null | undefined): string => {
   const p = currencyPrefix();
   if (a >= 1e7) return `${sign}${p} ${(a / 1e7).toFixed(2)} ${ne ? "करोड" : "crore"}`;
   if (a >= 1e5) return `${sign}${p} ${(a / 1e5).toFixed(2)} ${ne ? "लाख" : "lakh"}`;
-  if (a >= 1e3) return `${sign}${p} ${(a / 1e3).toFixed(1)} ${ne ? "हजार" : "thousand"}`;
+  if (a >= 1e3) return `${sign}${p} ${(a / 1e3).toFixed(1)} ${ne ? "हजार" : "K"}`;
   return `${sign}${p} ${a.toFixed(0)}`;
 };
 
