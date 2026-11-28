@@ -56,4 +56,7 @@ export default {
   liveBookValue: "मेरोलगानीबाट लिइएको पछिल्लो बुक भ्यालु",
   fallbackBookValue: "पहिले सुरक्षित गरिएको तथ्याङ्क। पछिल्लो तथ्याङ्क लोड हुन सकेन।",
   viewOnNepseAlpha: "{symbol} नेप्से अल्फामा हेर्नुहोस्",
+  qtrEpsPositive: "EPS रु. {eps} · रिपोर्ट हेर्नुहोस्",
+  qtrEpsNegative: "घाटामा (EPS {eps}) · रिपोर्ट हेर्नुहोस्",
+  qtrNoData: "त्रैमासिक PDF छैन · अपलोड",
 };

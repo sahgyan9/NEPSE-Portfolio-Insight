@@ -182,6 +182,14 @@ export async function addStock(
     return response.json();
 }
 
+export interface ImportCsvDiff {
+    hadPrevious: boolean;
+    added: { symbol: string; quantity: number; avgCost: number }[];
+    removed: { symbol: string; quantity: number }[];
+    updated: { symbol: string; qtyDelta: number; newQty: number; oldAvgCost: number; newAvgCost: number }[];
+    unchangedCount: number;
+}
+
 export interface ImportCsvResult {
     success: boolean;
     imported: number;
@@ -189,6 +197,7 @@ export interface ImportCsvResult {
     skippedSymbols: string[];
     mode: "replace" | "merge";
     holdings: DBHolding[];
+    diff?: ImportCsvDiff;
 }
 
 /**
@@ -446,4 +455,106 @@ export async function getPortfolioHealth(): Promise<PortfolioHealthResponse> {
     if (!response.ok) throw new Error("Failed to fetch portfolio health");
     const data = await response.json();
     return data.health;
+}
+
+export interface VisitHoldingSnapshot {
+    quantity: number;
+    currentPrice: number;
+    currentValue: number;
+}
+
+export interface VisitCheckpoint {
+    timestamp: string;
+    totalValue: number;
+    totalInvested: number;
+    holdingsCount: number;
+    holdings: Record<string, VisitHoldingSnapshot>;
+    seenEventIds?: string[];
+}
+
+/**
+ * Load the last saved visit checkpoint from db/portfolio.json
+ */
+export async function getVisitCheckpoint(): Promise<VisitCheckpoint | null> {
+    const response = await fetch(`${API_BASE}/visit-checkpoint`);
+    if (!response.ok) throw new Error("Failed to fetch visit checkpoint");
+    const data = await response.json();
+    return data.checkpoint ?? null;
+}
+
+/**
+ * Save the current portfolio visit checkpoint to db/portfolio.json
+ */
+export async function saveVisitCheckpoint(checkpoint: VisitCheckpoint): Promise<VisitCheckpoint> {
+    const response = await fetch(`${API_BASE}/visit-checkpoint`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(checkpoint),
+    });
+    if (!response.ok) throw new Error("Failed to save visit checkpoint");
+    const data = await response.json();
+    return data.checkpoint;
+}
+
+export interface ThesisSnapshot {
+    price?: number | null;
+    eps?: number | null;
+    bookValue?: number | null;
+    pe?: number | null;
+    pb?: number | null;
+    grahamNumber?: number | null;
+}
+
+export interface StockThesis {
+    symbol: string;
+    whyBought: string;
+    keyRisks: string;
+    exitRule: string;
+    reviewDate?: string;
+    savedAt: string;
+    snapshot?: ThesisSnapshot | null;
+}
+
+/**
+ * Load all saved investment theses from db/portfolio.json
+ */
+export async function getTheses(): Promise<Record<string, StockThesis>> {
+    const response = await fetch(`${API_BASE}/theses`);
+    if (!response.ok) throw new Error("Failed to fetch theses");
+    const data = await response.json();
+    return data.theses || {};
+}
+
+/**
+ * Load a single stock thesis from db/portfolio.json
+ */
+export async function getThesis(symbol: string): Promise<StockThesis | null> {
+    const response = await fetch(`${API_BASE}/theses?symbol=${encodeURIComponent(symbol.toUpperCase())}`);
+    if (!response.ok) throw new Error("Failed to fetch thesis");
+    const data = await response.json();
+    return data.thesis ?? null;
+}
+
+/**
+ * Save or update a stock investment thesis in db/portfolio.json
+ */
+export async function saveThesis(thesis: Omit<StockThesis, "savedAt"> & { savedAt?: string }): Promise<StockThesis> {
+    const response = await fetch(`${API_BASE}/theses`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(thesis),
+    });
+    if (!response.ok) throw new Error("Failed to save thesis");
+    const data = await response.json();
+    return data.thesis;
+}
+
+/**
+ * Delete a saved investment thesis from db/portfolio.json
+ */
+export async function deleteThesis(symbol: string): Promise<void> {
+    const response = await fetch(`${API_BASE}/theses?symbol=${encodeURIComponent(symbol.toUpperCase())}`, {
+        method: "DELETE",
+    });
+    if (!response.ok) throw new Error("Failed to delete thesis");
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, CircleCheck, Minus, OctagonAlert, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowDown, ArrowRight, ArrowUp, CircleCheck, Minus, OctagonAlert, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n";
 import { fmtMoney, fmtNumber, fmtPercent } from "@/i18n/format";
 import { Button } from "@/components/ui/button";
@@ -108,9 +109,33 @@ export const HoldingCards = ({ holdings, loading }: Props) => {
                 </div>
               </dl>
 
-              <p className="mt-3 border-t border-border pt-3 text-sm leading-relaxed text-muted-foreground">
-                {t(status.reasonKey, status.vars)}
-              </p>
+              <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm leading-relaxed text-muted-foreground">
+                <p>{t(status.reasonKey, status.vars)}</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {h.sector !== "Mutual Fund" && h.gainLossPercent <= -5 && h.eps != null && (
+                    <span className="text-xs text-muted-foreground">
+                      {h.eps >= 0
+                        ? t("simple.epsIntact", { eps: h.eps.toFixed(1) })
+                        : t("simple.epsNegative", { eps: h.eps.toFixed(1) })}
+                    </span>
+                  )}
+                  {["simple.reasonBigLoss", "simple.reasonLoss", "simple.reasonLossMaking", "simple.reasonNoData"].includes(
+                    status.reasonKey,
+                  ) && (
+                    <Link
+                      to={`/quarterly?symbol=${encodeURIComponent(h.scrip)}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      {t("simple.checkQuarterly")} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  )}
+                  {(h.priceSource === "cached" || h.priceSource === "fallback") && (
+                    <span className="text-xs text-warning">
+                      {h.priceSource === "cached" ? t("home.priceBadgeCached") : t("home.priceBadgeFallback")}
+                    </span>
+                  )}
+                </div>
+              </div>
             </li>
           );
         })}

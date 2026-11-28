@@ -4,6 +4,7 @@
 // Simple view: one plain sentence, the trend chart and the five key numbers for the sector.
 
 import { StockResearchBlock } from "@/components/research/StockResearchBlock";
+import { ThesisPanel } from "@/components/research/ThesisPanel";
 import { EpsInsightCard, fmtPct } from "@/components/research/EpsInsightCard";
 import { SectorPicks } from "@/components/research/SectorPicks";
 import { useEpsInsights } from "@/services/epsInsightsApi";
@@ -1026,6 +1027,18 @@ const QuarterlyPage = () => {
                 ) : (
                   <>
                     <StockResearchBlock symbol={selectedSymbol} sector={symbolData?.sector} quarters={quarters} className="mb-5" />
+                    <ThesisPanel
+                      symbol={selectedSymbol}
+                      currentSnapshot={{
+                        price: livePrice,
+                        eps: latestQ?.computed?.eps_ttm != null ? Number(latestQ.computed.eps_ttm) : null,
+                        bookValue: latestQ?.computed?.bvps != null ? Number(latestQ.computed.bvps) : null,
+                        pe: livePe,
+                        pb: latestQ?.computed?.pb_ratio != null ? Number(latestQ.computed.pb_ratio) : null,
+                        grahamNumber: latestQ?.computed?.graham_number != null ? Number(latestQ.computed.graham_number) : null,
+                      }}
+                      className="mb-5"
+                    />
 
                     {/* KPI summary from latest quarter */}
                     {latestQ && (

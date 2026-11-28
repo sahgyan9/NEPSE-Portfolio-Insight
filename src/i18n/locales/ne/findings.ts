@@ -6,6 +6,12 @@ export default {
   sevInfo: "जानकारी",
   empty: "अहिले ध्यान दिनुपर्ने कुनै कुरा छैन।",
   seeDetail: "विस्तारमा हेर्नुहोस्",
+  inspectSymbol: "{symbol} जाँच्नुहोस्",
+  snooze30: "३० दिन लुकाउनुहोस्",
+  unsnooze: "फेरि देखाउनुहोस्",
+  allSnoozed: "अहिले सबै सूचना लुकाइएका छन्।",
+  showSnoozed: "लुकाइएका {count} वटा देखाउनुहोस्",
+  hideSnoozed: "लुकाइएका बन्द गर्नुहोस्",
 
   fund_concentration_title: "तपाईंको पोर्टफोलियोको {weight}% पैसा एउटै फन्ड {symbol} मा छ",
   fund_concentration_detail:

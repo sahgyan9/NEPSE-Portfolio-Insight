@@ -9,10 +9,16 @@ export type { StockHolding, PortfolioSummary } from '@/data/portfolioData';
 
 import type { StockHolding, PortfolioSummary } from '@/data/portfolioData';
 
-/** Holding as built by useLivePortfolio: adds the previous close when the live feed supplied it. */
+export type PriceSource = 'live' | 'cached' | 'fallback' | 'missing';
+
+/** Holding as built by useLivePortfolio: adds previous close and price freshness metadata. */
 export type LiveStockHolding = StockHolding & {
     /** Previous session close (NPR), only set when it came from the same live feed as currentPrice. */
     previousClose?: number;
+    /** Where currentPrice came from: live NEPSE feed, last-known localStorage cache, static fallback, or missing. */
+    priceSource?: PriceSource;
+    /** ISO timestamp or date string of the price when available. */
+    priceAsOf?: string;
 };
 
 /** Summary as built by useLivePortfolio: adds the day's change when previous closes are available. */

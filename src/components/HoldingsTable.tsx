@@ -11,6 +11,7 @@ import { StockHolding } from "@/data/portfolioData";
 import { computeLivePbRatio } from "@/lib/finance";
 import { StockSymbolLink } from "@/components/StockSymbolLink";
 import { BackfilledRatioBadge } from "@/components/BackfilledRatioBadge";
+import { Explain } from "@/components/Explain";
 import { useT } from "@/i18n";
 import { fmtMoney, fmtNumber, fmtPercent } from "@/i18n/format";
 import { useViewMode } from "@/hooks/useViewMode";
@@ -195,6 +196,19 @@ const HoldingCard = ({ holding, isSimple }: { holding: EnhancedHolding; isSimple
 
       <div className="mt-1">
         <GainLoss holding={holding} size="lg" />
+        {holding.sector !== "Mutual Fund" &&
+          (holding.gainLossPercent <= -5 || (holding.dayChangePercent != null && holding.dayChangePercent <= -5)) && (
+            <Link
+              to={`/quarterly?symbol=${encodeURIComponent(holding.scrip)}`}
+              className="mt-1 inline-block text-xs text-muted-foreground hover:text-primary hover:underline"
+            >
+              {holding.eps != null
+                ? holding.eps >= 0
+                  ? t("holdings.qtrEpsPositive", { eps: holding.eps.toFixed(1) })
+                  : t("holdings.qtrEpsNegative", { eps: holding.eps.toFixed(1) })
+                : t("holdings.qtrNoData")}
+            </Link>
+          )}
       </div>
 
       <div className="mt-2 flex items-center gap-2 text-sm">
@@ -217,7 +231,14 @@ const HoldingCard = ({ holding, isSimple }: { holding: EnhancedHolding; isSimple
         <dl id={detailsId} className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 text-sm leading-relaxed">
           <div>
             <dt className="text-muted-foreground">{t("holdings.colLtp")}</dt>
-            <dd className="font-mono">{fmtMoney(holding.currentPrice, true)}</dd>
+            <dd className="font-mono flex flex-wrap items-center gap-1.5">
+              <span>{fmtMoney(holding.currentPrice, true)}</span>
+              {(holding.priceSource === "cached" || holding.priceSource === "fallback") && (
+                <Badge variant="outline" className="h-4 border-warning/40 bg-warning/10 px-1 text-[10px] font-medium text-warning">
+                  {holding.priceSource === "cached" ? t("home.priceBadgeCached") : t("home.priceBadgeFallback")}
+                </Badge>
+              )}
+            </dd>
           </div>
           <div>
             <dt className="text-muted-foreground">{t("holdings.colSector")}</dt>
@@ -566,66 +587,41 @@ export const HoldingsTable = ({
               <TableHead><SortableHeader label={t("holdings.colValue")} sortKeyName="currentValue" /></TableHead>
               <TableHead><SortableHeader label={t("holdings.colGainLoss")} sortKeyName="gainLossPercent" /></TableHead>
               <TableHead>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <SortableHeader label={t("holdings.colToday")} sortKeyName="dayChange">
-                      <Info className="h-3 w-3" aria-hidden="true" />
-                    </SortableHeader>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs">
-                    <p className="text-xs leading-relaxed">{t("holdings.todayTip")}</p>
-                  </TooltipContent>
-                </Tooltip>
+                <div className="flex items-center gap-1">
+                  <SortableHeader label={t("holdings.colToday")} sortKeyName="dayChange" />
+                  <Explain title={t("holdings.colToday")} text={t("holdings.todayTip")} />
+                </div>
               </TableHead>
               <TableHead>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <SortableHeader label={dividendHeader} sortKeyName="totalDividendValue">
-                      <Gift className="h-3 w-3" aria-hidden="true" />
-                    </SortableHeader>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs">
-                    <p className="text-xs leading-relaxed">
-                      <strong>{t("holdings.dividendTipTitle", { fy: dividendFiscalYear })}</strong>
-                      <br />
-                      {t("holdings.dividendTipBody", { fy: dividendFiscalYear })}
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
+                <div className="flex items-center gap-1">
+                  <SortableHeader label={dividendHeader} sortKeyName="totalDividendValue" />
+                  <Explain
+                    title={t("holdings.dividendTipTitle", { fy: dividendFiscalYear })}
+                    text={t("holdings.dividendTipBody", { fy: dividendFiscalYear })}
+                  />
+                </div>
               </TableHead>
               {!isSimple && (
                 <>
                   <TableHead>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <SortableHeader label={t("holdings.colBookValue")} sortKeyName="liveBookValue">
-                          <Info className="h-3 w-3" aria-hidden="true" />
-                        </SortableHeader>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" className="max-w-xs">
-                        <p className="text-xs leading-relaxed">
-                          <strong>{t("holdings.bookValueTipTitle")}</strong>
-                          <br />
-                          {t("holdings.bookValueTipBody")}
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
+                    <div className="flex items-center gap-1">
+                      <SortableHeader label={t("holdings.colBookValue")} sortKeyName="liveBookValue" />
+                      <Explain
+                        term="bookValue"
+                        title={t("holdings.bookValueTipTitle")}
+                        text={t("holdings.bookValueTipBody")}
+                      />
+                    </div>
                   </TableHead>
                   <TableHead>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <SortableHeader label={t("holdings.colPb")} sortKeyName="livePbRatio">
-                          <Info className="h-3 w-3" aria-hidden="true" />
-                        </SortableHeader>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" className="max-w-xs">
-                        <p className="text-xs leading-relaxed">
-                          <strong>{t("holdings.pbTipTitle")}</strong>
-                          <br />
-                          {t("holdings.pbTipBody")}
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
+                    <div className="flex items-center gap-1">
+                      <SortableHeader label={t("holdings.colPb")} sortKeyName="livePbRatio" />
+                      <Explain
+                        term="pb"
+                        title={t("holdings.pbTipTitle")}
+                        text={t("holdings.pbTipBody")}
+                      />
+                    </div>
                   </TableHead>
                   <TableHead className="font-semibold text-foreground">{t("holdings.colSector")}</TableHead>
                 </>
@@ -658,10 +654,44 @@ export const HoldingsTable = ({
                 )}
                 <TableCell className="font-mono">{fmtNumber(holding.quantity)}</TableCell>
                 <TableCell className="font-mono text-sm">{fmtMoney(holding.waccRate, true)}</TableCell>
-                <TableCell className="font-mono">{fmtMoney(holding.currentPrice, true)}</TableCell>
+                <TableCell className="font-mono">
+                  <div className="flex items-center gap-1.5">
+                    <span>{fmtMoney(holding.currentPrice, true)}</span>
+                    {(holding.priceSource === "cached" || holding.priceSource === "fallback") && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Badge
+                            variant="outline"
+                            className="h-4 cursor-help border-warning/40 bg-warning/10 px-1 text-[10px] font-medium text-warning"
+                          >
+                            {holding.priceSource === "cached" ? t("home.priceBadgeCached") : t("home.priceBadgeFallback")}
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-[240px]">
+                          <p className="text-xs leading-relaxed">
+                            {holding.priceSource === "cached" ? t("home.priceTipCached") : t("home.priceTipFallback")}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell className="font-mono font-medium">{fmtMoney(holding.currentValue)}</TableCell>
                 <TableCell>
                   <GainLoss holding={holding} />
+                  {holding.sector !== "Mutual Fund" &&
+                    (holding.gainLossPercent <= -5 || (holding.dayChangePercent != null && holding.dayChangePercent <= -5)) && (
+                      <Link
+                        to={`/quarterly?symbol=${encodeURIComponent(holding.scrip)}`}
+                        className="mt-0.5 block text-[11px] text-muted-foreground hover:text-primary hover:underline"
+                      >
+                        {holding.eps != null
+                          ? holding.eps >= 0
+                            ? t("holdings.qtrEpsPositive", { eps: holding.eps.toFixed(1) })
+                            : t("holdings.qtrEpsNegative", { eps: holding.eps.toFixed(1) })
+                          : t("holdings.qtrNoData")}
+                      </Link>
+                    )}
                 </TableCell>
                 <TableCell>
                   <DayChange holding={holding} />

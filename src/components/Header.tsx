@@ -32,8 +32,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -95,6 +97,13 @@ const ADVANCED_MORE = [ITEMS.learn, ITEMS.sip, ITEMS.research, ITEMS.compare, IT
 // widest labels: without this, More overlapped at 1024 px).
 const WIDE_ONLY_SIMPLE = new Set(["risk", "recommendations"]);
 const WIDE_ONLY_ADVANCED = new Set(["quarterly"]);
+
+// Secondary destinations grouped by investor job inside "More" and the mobile sheet.
+const MORE_GROUPS: { labelKey: string; items: NavItem[] }[] = [
+  { labelKey: "nav.groupPortfolio", items: [ITEMS.risk, ITEMS.dividends, ITEMS.sip] },
+  { labelKey: "nav.groupResearch", items: [ITEMS.quarterly, ITEMS.compare, ITEMS.valuation, ITEMS.research, ITEMS.recommendations] },
+  { labelKey: "nav.groupMarketLearn", items: [ITEMS.market, ITEMS.screen, ITEMS.learn, ITEMS.tools] },
+];
 
 const hrefOf = (item: NavItem) => item.route + (item.section ? `#${item.section}` : "");
 
@@ -276,22 +285,35 @@ export const Header = ({ onRefresh, isRefreshing }: HeaderProps) => {
                       </DropdownMenuItem>
                     );
                   })}
-                  {more.map((item) => {
-                    const Icon = item.icon;
-                    const active = isActive(item);
-                    return (
-                      <DropdownMenuItem key={item.key} asChild>
-                        <Link
-                          to={hrefOf(item)}
-                          aria-current={active ? "page" : undefined}
-                          className={cn("cursor-pointer gap-2", active && "text-primary")}
-                        >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
-                          {t(item.labelKey)}
-                        </Link>
-                      </DropdownMenuItem>
-                    );
-                  })}
+                  {more.length > 0 &&
+                    MORE_GROUPS.map((group, gi) => {
+                      const groupItems = group.items.filter((it) => more.some((m) => m.key === it.key));
+                      if (groupItems.length === 0) return null;
+                      return (
+                        <div key={group.labelKey}>
+                          {(gi > 0 || wideOnly.length > 0) && <DropdownMenuSeparator />}
+                          <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                            {t(group.labelKey)}
+                          </DropdownMenuLabel>
+                          {groupItems.map((item) => {
+                            const Icon = item.icon;
+                            const active = isActive(item);
+                            return (
+                              <DropdownMenuItem key={item.key} asChild>
+                                <Link
+                                  to={hrefOf(item)}
+                                  aria-current={active ? "page" : undefined}
+                                  className={cn("cursor-pointer gap-2", active && "text-primary")}
+                                >
+                                  <Icon className="h-4 w-4" aria-hidden="true" />
+                                  {t(item.labelKey)}
+                                </Link>
+                              </DropdownMenuItem>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
                 </DropdownMenuContent>
               </DropdownMenu>
             </nav>
@@ -467,7 +489,7 @@ export const Header = ({ onRefresh, isRefreshing }: HeaderProps) => {
 
       <StopAppDialog open={stopOpen} onOpenChange={setStopOpen} />
 
-      <NewsTicker />
+      {!isSimple && <NewsTicker />}
       <MobileTabBar onOpenMore={() => setMenuOpen(true)} />
     </>
   );

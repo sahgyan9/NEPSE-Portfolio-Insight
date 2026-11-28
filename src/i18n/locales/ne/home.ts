@@ -28,6 +28,18 @@ export default {
   emptyStep2: "\"My Purchase Source\" खोल्नुहोस् र CSV बटन थिचेर फाइल डाउनलोड गर्नुहोस्। फोनमा CSV बटन तीन थोप्ले मेनुभित्र हुन्छ। WACC रिपोर्टको CSV पनि चल्छ।",
   emptyStep3: "त्यो फाइल तलको बाकसमा तानेर हाल्नुहोस्, वा बाकस थिचेर फाइल छान्नुहोस्।",
   emptyPrivacy: "फाइल यही कम्प्युटरमा रहन्छ। अरू कतै पठाइँदैन।",
+  samplePreviewHint: "CSV निकाल्नुअघि एप कस्तो देखिन्छ हेर्न चाहनुहुन्छ?",
+  samplePreviewBtn: "नमूना पोर्टफोलियो हेर्नुहोस्",
+  sampleBanner: "तपाईंले नमूना पोर्टफोलियो (Synthetic preview) हेर्दै हुनुहुन्छ। आफ्ना सेयर लोड गर्न मेरो सेयरको CSV आयात गर्नुहोस्।",
+  sampleExit: "नमूना बन्द गर्नुहोस्",
+
+  // Price freshness
+  freshnessAllLive: "{count} लाइभ मूल्य",
+  freshnessMixed: "{live}/{total} लाइभ · {cached} सेभ गरिएको",
+  priceBadgeCached: "पुरानो मूल्य",
+  priceBadgeFallback: "ब्याकअप",
+  priceTipCached: "लाइभ फिडबाट यो सेयरको मूल्य नआएकाले यही कम्प्युटरमा सेभ भएको पछिल्लो मूल्य देखाइएको छ।",
+  priceTipFallback: "लाइभ वा सेभ गरिएको मूल्य नभएकाले ब्याकअप मूल्य देखाइएको छ।",
 
   // Import box
   importDrop: "मेरो सेयरको CSV फाइल यहाँ हाल्नुहोस्",
@@ -38,6 +50,11 @@ export default {
   importing: "तपाईंका सेयर थप्दैछौं...",
   importDone: "{count} वटा सेयर थपियो",
   importSkipped: "0 कित्ता भएका {count} वटा छोडियो",
+  importDiffTitle: "अघिल्लो आयातयता के बदलियो",
+  importDiffAdded: "थपिएका ({count}): {symbols}",
+  importDiffRemoved: "हटेका / बेचेका ({count}): {symbols}",
+  importDiffUpdated: "कित्ता वा लागत बदलिएका ({count}): {symbols}",
+  importDiffUnchanged: "{count} वटा उस्तै छन्",
   importReady: "तपाईंको पेज तयार छ।",
   importAnother: "अर्को फाइल थप्नुहोस्",
   importFailed: "फाइल थप्न सकिएन",

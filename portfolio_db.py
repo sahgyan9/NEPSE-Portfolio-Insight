@@ -784,6 +784,19 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 "last_stats": meta.get("last_stats"),
             })
 
+        elif path == "/api/visit-checkpoint":
+            db = load_db()
+            self._send_json({"checkpoint": db.get("visitCheckpoint")})
+
+        elif path == "/api/theses":
+            db = load_db()
+            theses = db.get("theses", {})
+            sym = (query.get("symbol", [""])[0] or "").strip().upper()
+            if sym:
+                self._send_json({"thesis": theses.get(sym)})
+            else:
+                self._send_json({"theses": theses})
+
         else:
             self._send_json({"error": "Not found"}, 404)
 
@@ -952,14 +965,52 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 return
 
             db = load_db()
+            prev_holdings = list(db.get("holdings", []))
+            prev_by_sym = {h["symbol"]: h for h in prev_holdings if h.get("symbol")}
 
             if mode == "merge":
-                by_symbol = {h["symbol"]: h for h in db.get("holdings", [])}
+                by_symbol = dict(prev_by_sym)
                 for h in parsed_holdings:
                     by_symbol[h["symbol"]] = h  # imported snapshot wins
                 db["holdings"] = list(by_symbol.values())
             else:  # replace
                 db["holdings"] = parsed_holdings
+
+            new_by_sym = {h["symbol"]: h for h in db["holdings"] if h.get("symbol")}
+            added = []
+            removed = []
+            updated = []
+            unchanged_count = 0
+
+            for sym, nh in new_by_sym.items():
+                ph = prev_by_sym.get(sym)
+                if not ph:
+                    added.append({
+                        "symbol": sym,
+                        "quantity": nh.get("quantity", 0),
+                        "avgCost": nh.get("avgCost", 0),
+                    })
+                else:
+                    qty_delta = nh.get("quantity", 0) - ph.get("quantity", 0)
+                    old_cost = round(float(ph.get("avgCost", 0) or 0), 2)
+                    new_cost = round(float(nh.get("avgCost", 0) or 0), 2)
+                    if qty_delta != 0 or old_cost != new_cost:
+                        updated.append({
+                            "symbol": sym,
+                            "qtyDelta": qty_delta,
+                            "newQty": nh.get("quantity", 0),
+                            "oldAvgCost": old_cost,
+                            "newAvgCost": new_cost,
+                        })
+                    else:
+                        unchanged_count += 1
+
+            for sym, ph in prev_by_sym.items():
+                if sym not in new_by_sym:
+                    removed.append({
+                        "symbol": sym,
+                        "quantity": ph.get("quantity", 0),
+                    })
 
             save_db(db)
             self._send_json({
@@ -969,6 +1020,13 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 "skippedSymbols": skipped,
                 "mode": mode,
                 "holdings": db["holdings"],
+                "diff": {
+                    "hadPrevious": len(prev_by_sym) > 0,
+                    "added": added,
+                    "removed": removed,
+                    "updated": updated,
+                    "unchangedCount": unchanged_count,
+                },
             })
 
         elif path == "/api/watchlist/add":
@@ -1187,6 +1245,49 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             
             self._send_json({"success": True, "recorded": should_record, "history": db.get("valueHistory", [])[-10:]})
         
+        elif path == "/api/visit-checkpoint":
+            if not isinstance(data, dict):
+                self._send_json({"error": "Invalid checkpoint payload"}, 400)
+                return
+            db = load_db()
+            checkpoint = {
+                "timestamp": data.get("timestamp") or datetime.now().isoformat(),
+                "totalValue": float(data.get("totalValue") or 0),
+                "totalInvested": float(data.get("totalInvested") or 0),
+                "holdingsCount": int(data.get("holdingsCount") or 0),
+                "holdings": data.get("holdings") if isinstance(data.get("holdings"), dict) else {},
+                "seenEventIds": data.get("seenEventIds") if isinstance(data.get("seenEventIds"), list) else [],
+            }
+            db["visitCheckpoint"] = checkpoint
+            save_db(db)
+            self._send_json({"success": True, "checkpoint": checkpoint})
+
+        elif path == "/api/theses":
+            if not isinstance(data, dict):
+                self._send_json({"error": "Invalid thesis payload"}, 400)
+                return
+            symbol = (data.get("symbol") or "").strip().upper()
+            if not symbol:
+                self._send_json({"error": "Symbol is required"}, 400)
+                return
+            db = load_db()
+            theses = db.setdefault("theses", {})
+            existing = theses.get(symbol)
+            snap_in = data.get("snapshot") if isinstance(data.get("snapshot"), dict) else None
+            snapshot = snap_in if snap_in is not None else (existing.get("snapshot") if isinstance(existing, dict) else None)
+            entry = {
+                "symbol": symbol,
+                "whyBought": (data.get("whyBought") or "").strip(),
+                "keyRisks": (data.get("keyRisks") or "").strip(),
+                "exitRule": (data.get("exitRule") or "").strip(),
+                "reviewDate": (data.get("reviewDate") or "").strip(),
+                "savedAt": data.get("savedAt") or datetime.now().isoformat(),
+                "snapshot": snapshot,
+            }
+            theses[symbol] = entry
+            save_db(db)
+            self._send_json({"success": True, "thesis": entry})
+
         else:
             self._send_json({"error": "Not found"}, 404)
     
@@ -1234,7 +1335,21 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             
             save_db(db)
             self._send_json({"success": True, "watchlist": db["watchlist"]})
-        
+
+        elif path == "/api/theses":
+            symbol = (query.get("symbol", [""])[0] or "").strip().upper()
+            if not symbol:
+                self._send_json({"error": "Symbol required"}, 400)
+                return
+            db = load_db()
+            theses = db.get("theses", {})
+            if symbol not in theses:
+                self._send_json({"error": f"Thesis for {symbol} not found"}, 404)
+                return
+            del theses[symbol]
+            save_db(db)
+            self._send_json({"success": True})
+
         else:
             self._send_json({"error": "Not found"}, 404)
     

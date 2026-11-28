@@ -288,14 +288,22 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 : (registryInfo?.fullName || fundamentals?.companyName || item.scrip);
 
             // Price priority: live API ltp -> last successfully fetched live
+            // Price priority: live API ltp -> last successfully fetched live
             // price (localStorage) -> static fallback table -> fundamentals snapshot -> 0
-            const currentPrice = apiData?.ltp
-                || lastKnown[item.scrip]
-                || fallbackPrices[item.scrip]
-                || fundamentals?.ltp
-                || fundamentals?.last_traded_price
-                || fundamentals?.nav
-                || 0;
+            const livePrice = apiData?.ltp && apiData.ltp > 0 ? apiData.ltp : 0;
+            const cachedPrice = !livePrice ? (lastKnown[item.scrip] || 0) : 0;
+            const staticFallback = !livePrice && !cachedPrice
+                ? (fallbackPrices[item.scrip] || fundamentals?.ltp || fundamentals?.last_traded_price || fundamentals?.nav || 0)
+                : 0;
+            const currentPrice = livePrice || cachedPrice || staticFallback || 0;
+            const priceSource = livePrice > 0
+                ? 'live'
+                : cachedPrice > 0
+                    ? 'cached'
+                    : staticFallback > 0
+                        ? 'fallback'
+                        : 'missing';
+            const priceAsOf = livePrice > 0 ? apiData?.last_updated : undefined;
 
             // Normalize sector across registry and fundamentals so variants do not split a sector
             const sector = resolveHoldingSector(item.scrip, registryInfo?.sector, fundamentals?.sector);
@@ -367,6 +375,8 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
                 waccRate: item.waccRate,
                 totalCost: item.totalCost,
                 currentPrice,
+                priceSource,
+                priceAsOf,
                 // Only trusted when the live feed gave both prices (currentPrice is then apiData.ltp).
                 previousClose: (apiData?.ltp && apiData.ltp > 0 && apiData.previousClose && apiData.previousClose > 0)
                     ? apiData.previousClose
