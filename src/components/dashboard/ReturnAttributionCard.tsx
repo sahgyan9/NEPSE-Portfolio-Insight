@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartCard, TooltipBox, axisLine, axisTick, makeSectorColorer, CHART } from "@/components/charts";
 import { Keys } from "@/components/Kbd";
-import type { PortfolioAttribution } from "@/lib/attribution";
+import { Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { PortfolioAttribution, SectorHoldingSummary } from "@/lib/attribution";
 import { sectorLabel } from "@/lib/findingText";
 import { shortcutForSection } from "@/lib/shortcuts";
 import { useT } from "@/i18n";
@@ -26,6 +27,7 @@ interface AttributionDisplayRow {
   subLabel?: string;
   sector: string;
   count?: number;
+  sectorHoldings?: SectorHoldingSummary[];
   currentValue: number;
   totalCost: number;
   gainLoss: number;
@@ -96,6 +98,7 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
             label: sectorLabel(s.sector),
             sector: s.sector,
             count: s.holdingsCount,
+            sectorHoldings: s.holdings,
             currentValue: s.currentValue,
             totalCost: s.totalCost,
             gainLoss: s.gainLoss,
@@ -147,10 +150,10 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
       })
     : undefined;
 
-  const cols: { key: SortKey; label: string; align?: "right" }[] = [
+  const cols: { key: SortKey; label: string; align?: "right"; tip?: string }[] = [
     { key: "label", label: group === "sector" ? t("home.attrColSector") : t("home.attrColHolding") },
-    { key: "moneyAllocation", label: t("home.attrColAllocation"), align: "right" },
-    { key: "costWeight", label: t("home.attrColCostWeight"), align: "right" },
+    { key: "moneyAllocation", label: t("home.attrColAllocation"), align: "right", tip: t("home.attrColAllocationTip") },
+    { key: "costWeight", label: t("home.attrColCostWeight"), align: "right", tip: t("home.attrColCostWeightTip") },
     { key: "returnPercent", label: t("home.attrColReturn"), align: "right" },
     { key: "returnContribution", label: t("home.attrColContrib"), align: "right" },
     { key: "shareOfReturn", label: t("home.attrColShare"), align: "right" },
@@ -230,12 +233,17 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                       title={row.subLabel ? `${row.label} · ${row.subLabel}` : row.label}
                       rows={[
                         { label: t("home.attrColAllocation"), value: `${fmtMoney(row.currentValue)} (${row.moneyAllocation.toFixed(1)}%)`, color: color(row.sector) },
-                        { label: t("home.attrColCostWeight"), value: `${row.costWeight.toFixed(2)}%` },
+                        { label: t("home.attrColCostWeight"), value: `${fmtMoney(row.totalCost)} (${row.costWeight.toFixed(2)}%)` },
                         { label: t("home.attrColReturn"), value: fmtPercent(row.returnPercent, 2) },
                         { label: t("home.attrColGain"), value: fmtMoney(row.gainLoss) },
                         { label: t("home.attrColContrib"), value: fmtPercent(row.returnContribution, 2) },
                         { label: t("home.attrColShare"), value: `${row.shareOfReturn.toFixed(2)}%` },
                       ]}
+                      footer={
+                        row.sectorHoldings && row.sectorHoldings.length > 0
+                          ? row.sectorHoldings.map((sh) => sh.scrip).join(", ")
+                          : undefined
+                      }
                     />
                   );
                 }}
@@ -263,9 +271,17 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                           {r.label}
                         </Link>
                       ) : (
-                        <span className="font-semibold">{r.label}</span>
+                        <span className="font-semibold">
+                          {r.label}
+                          {r.count !== undefined && <span className="ml-1 text-xs font-normal text-muted-foreground">({r.count})</span>}
+                        </span>
                       )}
                       {r.subLabel && <p className="truncate text-xs text-muted-foreground">{r.subLabel}</p>}
+                      {r.sectorHoldings && r.sectorHoldings.length > 0 && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {r.sectorHoldings.map((sh) => sh.scrip).join(", ")}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className={cn("font-mono text-sm font-semibold", toneOf(r.returnContribution))}>
@@ -273,13 +289,13 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                   </span>
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <dt className="text-muted-foreground">{t("home.attrColAllocation")}</dt>
                     <dd className="font-mono">{fmtMoneyCompact(r.currentValue)} ({r.moneyAllocation.toFixed(1)}%)</dd>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <dt className="text-muted-foreground">{t("home.attrColCostWeight")}</dt>
-                    <dd className="font-mono">{r.costWeight.toFixed(2)}%</dd>
+                    <dd className="font-mono">{fmtMoneyCompact(r.totalCost)} ({r.costWeight.toFixed(2)}%)</dd>
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">{t("home.attrColReturn")}</dt>
@@ -306,21 +322,39 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                         key={col.key}
                         className={cn("pb-2.5 font-medium whitespace-nowrap", col.align === "right" ? "text-right pl-4" : "text-left pr-4")}
                       >
-                        <button
-                          type="button"
-                          onClick={() => toggleSort(col.key)}
-                          className={cn(
-                            "inline-flex items-center gap-1 hover:text-foreground",
-                            active && "text-foreground"
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleSort(col.key)}
+                            className={cn(
+                              "inline-flex items-center gap-1 hover:text-foreground",
+                              active && "text-foreground"
+                            )}
+                          >
+                            <span>{col.label}</span>
+                            {active ? (
+                              sort.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+                            ) : (
+                              <ChevronsUpDown className="h-3 w-3 opacity-40" />
+                            )}
+                          </button>
+                          {col.tip && (
+                            <UiTooltip delayDuration={150}>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={col.label}
+                                  className="inline-flex items-center text-muted-foreground hover:text-foreground"
+                                >
+                                  <Info className="h-3.5 w-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs text-xs font-normal leading-relaxed">
+                                {col.tip}
+                              </TooltipContent>
+                            </UiTooltip>
                           )}
-                        >
-                          <span>{col.label}</span>
-                          {active ? (
-                            sort.dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
-                          ) : (
-                            <ChevronsUpDown className="h-3 w-3 opacity-40" />
-                          )}
-                        </button>
+                        </div>
                       </th>
                     );
                   })}
@@ -336,11 +370,36 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                           <Link to={`/quarterly?symbol=${r.id}`} className="font-medium hover:underline">
                             {r.label}
                           </Link>
+                        ) : r.sectorHoldings && r.sectorHoldings.length > 0 ? (
+                          <UiTooltip delayDuration={120}>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                className="inline-flex cursor-help items-center gap-1.5 text-left font-medium hover:underline"
+                              >
+                                <span>{r.label}</span>
+                                <span className="text-xs font-normal text-muted-foreground">({r.count})</span>
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="right" className="w-64 p-2.5 text-xs">
+                              <p className="mb-1.5 font-semibold text-foreground">
+                                {r.label} ({r.count})
+                              </p>
+                              <ul className="space-y-1">
+                                {r.sectorHoldings.map((sh) => (
+                                  <li key={sh.scrip} className="flex items-center justify-between gap-3">
+                                    <span className="font-medium text-foreground">{sh.scrip}</span>
+                                    <span className="font-mono text-muted-foreground">{fmtMoneyCompact(sh.currentValue)}</span>
+                                    <span className={cn("font-mono font-medium", toneOf(sh.returnContribution))}>
+                                      {fmtPercent(sh.returnContribution, 2)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </TooltipContent>
+                          </UiTooltip>
                         ) : (
                           <span className="font-medium">{r.label}</span>
-                        )}
-                        {r.count !== undefined && (
-                          <span className="text-xs text-muted-foreground">({r.count})</span>
                         )}
                         {r.subLabel && (
                           <span className="text-xs text-muted-foreground">· {r.subLabel}</span>
@@ -363,7 +422,8 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                       </div>
                     </td>
                     <td className="py-2 pl-4 text-right font-mono text-muted-foreground whitespace-nowrap">
-                      {r.costWeight.toFixed(2)}%
+                      <span className="mr-2 text-xs">{fmtMoneyCompact(r.totalCost)}</span>
+                      <span className="text-foreground">{r.costWeight.toFixed(2)}%</span>
                     </td>
                     <td className={cn("py-2 pl-4 text-right font-mono whitespace-nowrap", toneOf(r.returnPercent))}>
                       {fmtPercent(r.returnPercent, 2)}
@@ -384,7 +444,10 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                     <span className="mr-2 text-xs font-normal text-muted-foreground">{fmtMoneyCompact(attribution.totalValue)}</span>
                     100.0%
                   </td>
-                  <td className="pt-2.5 pl-4 text-right font-mono whitespace-nowrap">100.00%</td>
+                  <td className="pt-2.5 pl-4 text-right font-mono whitespace-nowrap">
+                    <span className="mr-2 text-xs font-normal text-muted-foreground">{fmtMoneyCompact(attribution.totalCost)}</span>
+                    100.00%
+                  </td>
                   <td className="pt-2.5 pl-4 text-right text-muted-foreground">—</td>
                   <td className={cn("pt-2.5 pl-4 text-right font-mono whitespace-nowrap", toneOf(attribution.totalReturnPercent))}>
                     {fmtPercent(attribution.totalReturnPercent, 2)}

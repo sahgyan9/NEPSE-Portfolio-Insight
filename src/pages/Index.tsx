@@ -161,13 +161,13 @@ const Index = () => {
               <SectionHeading title={t("home.holdingsTitle")} route="/" section="holdings" />
               <HoldingsTable holdings={holdings} dividendFiscalYear={dividendFiscalYear} onDividendFiscalYearChange={setDividendFiscalYear} />
             </section>
+            <section id="sector-allocation" className="scroll-mt-20">
+              <ReturnAttributionCard attribution={attribution} loading={initialLoad} />
+            </section>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <SectorAllocationChart data={sectorData} loading={initialLoad} />
               <TopHoldingsBars holdings={holdings} loading={initialLoad} />
             </div>
-            <section id="sector-allocation" className="scroll-mt-20">
-              <ReturnAttributionCard attribution={attribution} loading={initialLoad} />
-            </section>
           </Section>
 
           {/* 3. What should I look at? */}

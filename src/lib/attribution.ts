@@ -26,9 +26,19 @@ export interface HoldingAttribution {
   shareOfReturn: number;
 }
 
+export interface SectorHoldingSummary {
+  scrip: string;
+  fullName: string;
+  currentValue: number;
+  totalCost: number;
+  returnPercent: number;
+  returnContribution: number;
+}
+
 export interface SectorAttribution {
   sector: string;
   holdingsCount: number;
+  holdings: SectorHoldingSummary[];
   totalCost: number;
   currentValue: number;
   gainLoss: number;
@@ -88,20 +98,28 @@ export const computeReturnAttribution = (holdings: StockHolding[]): PortfolioAtt
 
   const sectorMap = new Map<
     string,
-    { sector: string; holdingsCount: number; totalCost: number; currentValue: number; gainLoss: number }
+    { sector: string; holdings: SectorHoldingSummary[]; totalCost: number; currentValue: number; gainLoss: number }
   >();
 
   for (const row of holdingRows) {
+    const summary: SectorHoldingSummary = {
+      scrip: row.scrip,
+      fullName: row.fullName,
+      currentValue: row.currentValue,
+      totalCost: row.totalCost,
+      returnPercent: row.returnPercent,
+      returnContribution: row.returnContribution,
+    };
     const existing = sectorMap.get(row.sector);
     if (existing) {
-      existing.holdingsCount += 1;
+      existing.holdings.push(summary);
       existing.totalCost += row.totalCost;
       existing.currentValue += row.currentValue;
       existing.gainLoss += row.gainLoss;
     } else {
       sectorMap.set(row.sector, {
         sector: row.sector,
-        holdingsCount: 1,
+        holdings: [summary],
         totalCost: row.totalCost,
         currentValue: row.currentValue,
         gainLoss: row.gainLoss,
@@ -111,7 +129,8 @@ export const computeReturnAttribution = (holdings: StockHolding[]): PortfolioAtt
 
   const sectorRows: SectorAttribution[] = Array.from(sectorMap.values()).map((s) => ({
     sector: s.sector,
-    holdingsCount: s.holdingsCount,
+    holdingsCount: s.holdings.length,
+    holdings: [...s.holdings].sort((a, b) => b.returnContribution - a.returnContribution),
     totalCost: s.totalCost,
     currentValue: s.currentValue,
     gainLoss: s.gainLoss,
