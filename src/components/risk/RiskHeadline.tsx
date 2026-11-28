@@ -3,7 +3,7 @@ import { Explain } from "@/components/Explain";
 import type { GlossaryKey } from "@/lib/glossary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtFrac } from "@/components/charts";
-import { fmtMoney } from "@/i18n/format";
+import { fmtMoney, fmtMonthYear } from "@/i18n/format";
 import { useT } from "@/i18n";
 import type { RiskData } from "@/services/riskApi";
 import { cn } from "@/lib/utils";
@@ -59,32 +59,46 @@ export const RiskHeadline = ({ risk, loading }: { risk?: RiskData; loading?: boo
   const p = risk.portfolio;
   const m = risk.market;
   const tone = risk.riskLevel.startsWith("Lower") ? "gain" : risk.riskLevel.startsWith("Higher") ? "warn" : undefined;
+  const volSubKey =
+    p.volatility > 0.35 ? "risk.tileVolHigh" : p.volatility > 0.25 ? "risk.tileVolWider" : "risk.tileVolNormal";
+  const deepest = (risk.history ?? []).reduce<(typeof risk.history)[number] | null>(
+    (w, d) => (!w || d.drawdown < w.drawdown ? d : w),
+    null
+  );
+  const drawdownSub =
+    deepest && deepest.drawdown < 0
+      ? t("risk.tileDrawdownSubDate", { date: fmtMonthYear(deepest.date), value: `-${fmtFrac(Math.abs(m.maxDrawdown))}` })
+      : t("risk.tileDrawdownSub", { value: `-${fmtFrac(Math.abs(m.maxDrawdown))}` });
 
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Tile
         label={t("risk.tileLevel")}
         term="volatilityVsMarket"
-        value={t(riskLevelKey(risk.riskLevel))}
+        value={
+          typeof p.volatilityVsMarket === "number" && Number.isFinite(p.volatilityVsMarket)
+            ? `${p.volatilityVsMarket.toFixed(2)}x`
+            : t(riskLevelKey(risk.riskLevel))
+        }
         tone={tone}
         sub={
-          p.volatilityVsMarket === null || p.volatilityVsMarket === undefined
-            ? t("risk.tileLevelSubNone")
-            : t("risk.tileLevelSub", { ratio: p.volatilityVsMarket.toFixed(2) })
+          typeof p.volatilityVsMarket === "number" && Number.isFinite(p.volatilityVsMarket)
+            ? t(riskLevelKey(risk.riskLevel))
+            : t("risk.tileLevelSubNone")
         }
       />
       <Tile
         label={t("risk.tileVol")}
         term="volatility"
         value={fmtFrac(p.volatility)}
-        sub={t("risk.tileMarketValue", { value: fmtFrac(m.volatility) })}
+        sub={t(volSubKey, { value: fmtFrac(m.volatility) })}
       />
       <Tile
         label={t("risk.tileDrawdown")}
         term="maxDrawdown"
         value={`-${fmtFrac(Math.abs(p.maxDrawdown))}`}
         tone="loss"
-        sub={t("risk.tileDrawdownSub", { value: `-${fmtFrac(Math.abs(m.maxDrawdown))}` })}
+        sub={drawdownSub}
       />
       <Tile
         label={t("risk.tileVar")}

@@ -216,14 +216,29 @@ const RiskPage = () => {
 
             {risk && findings.length > 0 && findingsSection}
 
+            <div id="holdings-risk" className="scroll-mt-20">
+              {renderSection("holdings-risk")}
+            </div>
+
+            <div id="valuation" className="scroll-mt-20">
+              {renderSection("valuation")}
+            </div>
+
+            <div id="growth" className="scroll-mt-20">
+              {renderSection("growth")}
+            </div>
+
+            <div id="scatter" className="scroll-mt-20">
+              {renderSection("scatter")}
+            </div>
+
             <div id="money-vs-risk" className="scroll-mt-20">
               <MoneyVsRisk risk={risk} loading={q.isLoading} />
             </div>
-            {ADVANCED_SECTIONS.map((id) => (
-              <div key={id} id={id} className="scroll-mt-20">
-                {renderSection(id)}
-              </div>
-            ))}
+
+            <div id="correlation" className="scroll-mt-20">
+              {renderSection("correlation")}
+            </div>
 
             {thesesSection}
             {coverageSection}

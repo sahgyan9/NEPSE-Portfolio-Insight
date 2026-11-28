@@ -37,10 +37,14 @@ export default {
   tileLevelSubNone: "तुलना गर्न बजारको पर्याप्त डाटा छैन",
   tileVol: "वार्षिक घटबढ (volatility)",
   tileMarketValue: "बजार सूचक: {value}",
+  tileVolNormal: "सेयरका लागि सामान्य · बजार सूचक: {value}",
+  tileVolWider: "बढी उतारचढाव · बजार सूचक: {value}",
+  tileVolHigh: "उच्च उतारचढाव · बजार सूचक: {value}",
   tileDrawdown: "अहिलेसम्मको सबैभन्दा ठूलो गिरावट",
   tileDrawdownSub: "उही अवधिमा बजार सूचक: {value}",
+  tileDrawdownSubDate: "{date} तिर · बजार सूचक: {value}",
   tileVar: "नराम्रो हप्ता (20 मा 1)",
-  tileVarSub: "आजको मूल्यको {pct}। योभन्दा नराम्रो हप्ता पनि आउन सक्छ।",
+  tileVarSub: "आजको मूल्यको {pct} · वर्षमा करिब २–३ हप्ता यस्तै हुन सक्छ",
   about: "करिब {value}",
 
   // पैसा र जोखिम
@@ -58,13 +62,13 @@ export default {
 
   // १०० को वृद्धि
   growthTitle: "आजका सेयरहरू पहिलेदेखि राखेको भए कति बढ्थे, र कति गहिरो गिरावट आयो?",
-  growthSummary: "आजको मिश्रणमा राखेको {start} करिब {mix} भयो; बजार सूचकमा करिब {market} भयो।",
+  growthSummary: "तपाईंको हालको सेयर समूहमा राखेको {start} करिब {mix} भयो, तर समग्र बजारमा {market} मात्र भयो।",
   growthDeepest: "सबैभन्दा गहिरो गिरावट {pct}% थियो, {date} तिर।",
   growthFooter: "आज तपाईंसँग भएका सेयरको पुरानो मूल्यबाट बनाइएको अनुमान हो। यो तपाईंको वास्तविक नाफा-घाटा होइन, र यसमा लाभांश र शुल्क जोडिएको छैन।",
-  growthMix: "आजको मिश्रण",
-  growthMarket: "बजार सूचक",
-  growthFallAxis: "अघिल्लो उच्च बिन्दुदेखिको गिरावट (%)",
-  growthBelowHigh: "अघिल्लो उच्च बिन्दुभन्दा तल",
+  growthMix: "तपाईंको हालको सेयर समूह",
+  growthMarket: "समग्र बजार (NEPSE)",
+  growthFallAxis: "शिखरबाट गिरावट (%) — ०% भनेको नयाँ उच्च बिन्दु",
+  growthBelowHigh: "शिखरबाट गिरावट",
 
   // स्क्याटर
   scatterTitle: "कुन सेयरले आफ्नो घटबढको तुलनामा बढी प्रतिफल दियो?",

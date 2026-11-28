@@ -37,10 +37,14 @@ export default {
   tileLevelSubNone: "Not enough market data to compare",
   tileVol: "Yearly ups and downs (volatility)",
   tileMarketValue: "Market index: {value}",
+  tileVolNormal: "Normal for stocks · Market index: {value}",
+  tileVolWider: "Wider swings · Market index: {value}",
+  tileVolHigh: "High swings · Market index: {value}",
   tileDrawdown: "Biggest fall so far",
   tileDrawdownSub: "Market index: {value} over the same period",
+  tileDrawdownSubDate: "Around {date} · Market index: {value}",
   tileVar: "A bad week (1 in 20)",
-  tileVarSub: "{pct} of today's value. Worse weeks are possible.",
+  tileVarSub: "{pct} of today's value · Expect ~2–3 weeks/yr like this",
   about: "about {value}",
 
   // Money versus risk
@@ -58,13 +62,13 @@ export default {
 
   // Growth of 100
   growthTitle: "How would today's shares have grown, and how deep were the falls?",
-  growthSummary: "{start} put into today's mix became about {mix}; in the market index it became about {market}.",
+  growthSummary: "{start} in your current stocks became about {mix}, vs {market} in the whole market.",
   growthDeepest: "The deepest fall was {pct}%, around {date}.",
   growthFooter: "A what-if built from past prices of the shares you own today. It is not your actual record and leaves out dividends and fees.",
-  growthMix: "Today's mix",
-  growthMarket: "Market index",
-  growthFallAxis: "Fall from the previous high (%)",
-  growthBelowHigh: "Below the previous high",
+  growthMix: "Your current stocks",
+  growthMarket: "Whole market (NEPSE)",
+  growthFallAxis: "Drop from peak (%) — 0% means at a new high",
+  growthBelowHigh: "Drop from peak",
 
   // Scatter
   scatterTitle: "Which shares gave more return for the ups and downs they carry?",
