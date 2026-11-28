@@ -28,17 +28,22 @@ const DETAIL_ANCHOR: Record<string, string> = {
 interface FindingsListProps {
   findings: RiskFinding[];
   limit?: number;
+  layout?: "stack" | "grid";
 }
 
 /** Prioritised list: severity is shown by the left rule, the icon and a text label. */
-export const FindingsList = ({ findings, limit = 5 }: FindingsListProps) => {
+export const FindingsList = ({ findings, limit = 5, layout = "stack" }: FindingsListProps) => {
   const { t } = useT();
   const shown = findings.slice(0, limit);
   if (shown.length === 0) {
     return <p className="py-6 text-center text-sm leading-relaxed text-muted-foreground">{t("findings.empty")}</p>;
   }
+  const listClass =
+    layout === "grid" && shown.length > 1
+      ? "grid grid-cols-1 gap-2.5 md:grid-cols-2"
+      : "space-y-2";
   return (
-    <ul className="space-y-2">
+    <ul className={listClass}>
       {shown.map((f, i) => {
         const st = STYLE[f.severity] ?? STYLE.info;
         const Icon = st.icon;

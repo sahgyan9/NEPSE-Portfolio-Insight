@@ -130,6 +130,16 @@ export const PortfolioHealthScore = ({ holdings }: PortfolioHealthScoreProps) =>
 
     const pillars = Object.values(health.indicators);
     const gradeColor = getGradeColor(health.grade);
+    const detailCount =
+        (health.strengths.length > 0 ? 1 : 0) +
+        (health.warnings.length > 0 ? 1 : 0) +
+        (health.recommendations.length > 0 ? 1 : 0);
+    const detailGridClass =
+        detailCount === 1
+            ? 'grid-cols-1'
+            : detailCount === 2
+              ? 'grid-cols-1 md:grid-cols-2'
+              : 'grid-cols-1 md:grid-cols-3';
 
     return (
         <section className="surface p-4 sm:p-5">
@@ -146,22 +156,31 @@ export const PortfolioHealthScore = ({ holdings }: PortfolioHealthScoreProps) =>
             {loading && !serverHealth ? (
                 <Skeleton className="h-48 w-full" />
             ) : (
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-[160px_1fr]">
-                    <div className="flex flex-col items-start justify-center">
-                        <div
-                            className="flex items-baseline gap-2"
-                            role="img"
-                            aria-label={t("health.gradeAria", { grade: health.grade, score: health.overallScore })}
-                        >
-                            <span className="text-5xl font-bold leading-none" style={{ color: gradeColor }} aria-hidden>
-                                {health.grade}
-                            </span>
-                            <span className="font-mono text-sm text-muted-foreground" aria-hidden>{health.overallScore}/100</span>
+                <div className={health.textSummary ? "grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start" : "grid grid-cols-1 gap-6 md:grid-cols-[180px_1fr]"}>
+                    <div className={health.textSummary ? "lg:col-span-5" : "flex flex-col items-start justify-center"}>
+                        <div className={health.textSummary ? "rounded-md border border-border bg-muted/40 p-4" : ""}>
+                            <div
+                                className="flex items-baseline gap-2.5"
+                                role="img"
+                                aria-label={t("health.gradeAria", { grade: health.grade, score: health.overallScore })}
+                            >
+                                <span className="text-5xl font-bold leading-none" style={{ color: gradeColor }} aria-hidden>
+                                    {health.grade}
+                                </span>
+                                <div className="flex flex-col">
+                                    <span className="font-mono text-sm text-muted-foreground" aria-hidden>{health.overallScore}/100</span>
+                                    <span className="text-sm font-medium text-foreground">{t(`home.health_${health.status}`)}</span>
+                                </div>
+                            </div>
+                            {health.textSummary && (
+                                <p className="mt-3.5 border-t border-border/70 pt-3 text-sm leading-relaxed text-muted-foreground">
+                                    {health.textSummary}
+                                </p>
+                            )}
                         </div>
-                        <p className="mt-2 text-sm text-muted-foreground">{t(`home.health_${health.status}`)}</p>
                     </div>
 
-                    <ul className="space-y-3">
+                    <ul className={health.textSummary ? "space-y-3 lg:col-span-7" : "space-y-3"}>
                         {pillars.map((p) => (
                             <li key={p.name}>
                                 <div className="mb-1 flex items-center justify-between text-sm">
@@ -181,44 +200,40 @@ export const PortfolioHealthScore = ({ holdings }: PortfolioHealthScoreProps) =>
                 </div>
             )}
 
-            {health.textSummary && (
-                <p className="mt-5 rounded-md border border-border bg-muted/50 p-3 text-sm leading-relaxed">
-                    {health.textSummary}
-                </p>
+            {detailCount > 0 && (
+                <div className={`mt-5 grid gap-5 border-t border-border pt-5 ${detailGridClass}`}>
+                    {health.strengths.length > 0 && (
+                        <div>
+                            <h4 className="mb-2 text-sm font-semibold">{t("home.healthStrengths")}</h4>
+                            <ul className="space-y-1.5 text-sm text-muted-foreground">
+                                {health.strengths.map((line, i) => (
+                                    <li key={i} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />{line}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                    {health.warnings.length > 0 && (
+                        <div>
+                            <h4 className="mb-2 text-sm font-semibold">{t("home.healthWarnings")}</h4>
+                            <ul className="space-y-1.5 text-sm text-muted-foreground">
+                                {health.warnings.map((line, i) => (
+                                    <li key={i} className="flex gap-2"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />{line}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                    {health.recommendations.length > 0 && (
+                        <div>
+                            <h4 className="mb-2 text-sm font-semibold">{t("health.checksTitle")}</h4>
+                            <ul className="space-y-1.5 text-sm text-muted-foreground">
+                                {health.recommendations.map((line, i) => (
+                                    <li key={i} className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{line}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </div>
             )}
-
-            <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
-                {health.strengths.length > 0 && (
-                    <div>
-                        <h4 className="mb-2 text-sm font-semibold">{t("home.healthStrengths")}</h4>
-                        <ul className="space-y-1.5 text-sm text-muted-foreground">
-                            {health.strengths.map((line, i) => (
-                                <li key={i} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />{line}</li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-                {health.warnings.length > 0 && (
-                    <div>
-                        <h4 className="mb-2 text-sm font-semibold">{t("home.healthWarnings")}</h4>
-                        <ul className="space-y-1.5 text-sm text-muted-foreground">
-                            {health.warnings.map((line, i) => (
-                                <li key={i} className="flex gap-2"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />{line}</li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-                {health.recommendations.length > 0 && (
-                    <div>
-                        <h4 className="mb-2 text-sm font-semibold">{t("health.checksTitle")}</h4>
-                        <ul className="space-y-1.5 text-sm text-muted-foreground">
-                            {health.recommendations.map((line, i) => (
-                                <li key={i} className="flex gap-2"><ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{line}</li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-            </div>
         </section>
     );
 };
