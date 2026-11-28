@@ -168,11 +168,10 @@ const Index = () => {
 
           {/* 3. What should I look at? */}
           <Section id="attention" question={t("home.qAttention")} hint={t("home.hintAttention")}>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="min-w-0 space-y-3">
+            <div className="space-y-4">
+              <div className="space-y-2">
                 {risk.isLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-20 w-full" />
+                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                     <Skeleton className="h-20 w-full" />
                     <Skeleton className="h-20 w-full" />
                   </div>
@@ -182,9 +181,9 @@ const Index = () => {
                     <span>{t("home.riskUnavailable")}</span>
                   </div>
                 ) : (
-                  <FindingsList findings={riskData?.findings ?? []} limit={5} />
+                  <FindingsList findings={riskData?.findings ?? []} limit={5} layout="grid" />
                 )}
-                <Link to="/risk" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-primary hover:underline">
+                <Link to="/risk" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-primary hover:underline sm:min-h-0">
                   {t("home.fullRisk")} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
