@@ -132,8 +132,6 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
     });
   }, [attribution, group, sort]);
 
-  const maxAlloc = useMemo(() => Math.max(0, ...rows.map((r) => r.moneyAllocation)), [rows]);
-
   const toggleSort = (key: SortKey) =>
     setSort((prev) =>
       prev.key === key
@@ -407,19 +405,8 @@ export const ReturnAttributionCard = ({ attribution, loading }: Props) => {
                       </div>
                     </td>
                     <td className="py-2 pl-4 text-right font-mono whitespace-nowrap">
-                      <div className="inline-flex items-center justify-end gap-2">
-                        <span className="text-xs text-muted-foreground">{fmtMoneyCompact(r.currentValue)}</span>
-                        <div className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-muted lg:block">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${maxAlloc > 0 ? Math.min(100, (r.moneyAllocation / maxAlloc) * 100) : 0}%`,
-                              background: color(r.sector),
-                            }}
-                          />
-                        </div>
-                        <span className="w-12 text-right">{r.moneyAllocation.toFixed(1)}%</span>
-                      </div>
+                      <span className="mr-2 text-xs text-muted-foreground">{fmtMoneyCompact(r.currentValue)}</span>
+                      <span>{r.moneyAllocation.toFixed(1)}%</span>
                     </td>
                     <td className="py-2 pl-4 text-right font-mono text-muted-foreground whitespace-nowrap">
                       <span className="mr-2 text-xs">{fmtMoneyCompact(r.totalCost)}</span>
