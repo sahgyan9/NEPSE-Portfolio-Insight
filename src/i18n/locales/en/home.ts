@@ -101,6 +101,24 @@ export default {
   sacSubtitle: "{sector} is the biggest, with {percent}% of your money",
   sacTotal: "Total",
 
+  // Return attribution (Sector Allocation)
+  attrTitle: "Sector Allocation",
+  attrSubtitle: "{top} drove {contrib} of your {total} total unrealized return.",
+  attrBySector: "By Sector",
+  attrByHolding: "By Holding",
+  attrViewTable: "Table",
+  attrViewChart: "Chart",
+  attrColSector: "Sector",
+  attrColHolding: "Holding",
+  attrColAllocation: "Money Allocation",
+  attrColCostWeight: "Cost Weight (wᵢ)",
+  attrColReturn: "Return (rᵢ)",
+  attrColContrib: "Contribution (wᵢ × rᵢ)",
+  attrColShare: "Share of Return",
+  attrColGain: "Gain / Loss",
+  attrTotalRow: "Total Portfolio",
+  attrFooter: "Unrealized price return relative to average cost (excl. cash dividends and realized sales). Cost Weight × Return = Contribution.",
+
   // Health score
   healthTitle: "How healthy is the portfolio overall?",
   healthSub: "Five checks, each scored from 0 to 100.",

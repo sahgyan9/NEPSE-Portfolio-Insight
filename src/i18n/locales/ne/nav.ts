@@ -48,6 +48,7 @@ export default {
   homeLink: "सारांशमा जानुहोस्",
 
   // किबोर्ड सर्टकट
+  scSectorAllocation: "क्षेत्रगत बाँडफाँड",
   scMoneyVsRisk: "जोखिम: पैसा र जोखिमको तुलना",
   scCorrelation: "जोखिम: सँगै घटबढ हुने सेयर",
   scResearch: "अध्ययन चेकलिस्ट",
@@ -60,7 +61,7 @@ export default {
   groupNavigate: "पृष्ठमा जानुहोस्",
   groupActions: "काम",
   shortcutsTitle: "किबोर्ड सर्टकट",
-  shortcutsHint: "पहिले g थिच्नुहोस्, त्यसपछि एउटा अक्षर। कुनै बाकसमा टाइप गर्दा सर्टकट चल्दैनन्।",
+  shortcutsHint: "पहिले g वा s थिच्नुहोस्, त्यसपछि दोस्रो अक्षर। कुनै बाकसमा टाइप गर्दा सर्टकट चल्दैनन्।",
   jumpTo: "सिधै जानुहोस्",
 
   // 404

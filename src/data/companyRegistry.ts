@@ -24,7 +24,7 @@ export const companyRegistry: Record<string, CompanyRegistryEntry> = {
     AVYAN: { fullName: "Aviyan Laghubitta Bittiya Sanstha Limited", sector: "Microfinance" },
 
     // === HOTEL / TOURISM ===
-    SHL: { fullName: "Soaltee Hotel Limited", sector: "Hotel" },
+    SHL: { fullName: "Soaltee Hotel Limited", sector: "Hotels" },
 
     // === LIFE INSURANCE ===
     CLI: { fullName: "Citizen Life Insurance Company Limited", sector: "Life Insurance" },
@@ -36,8 +36,9 @@ export const companyRegistry: Record<string, CompanyRegistryEntry> = {
     // === MANUFACTURING ===
     HDL: { fullName: "Himalayan Distillery Limited", sector: "Manufacturing" },
     GCIL: { fullName: "Ghorahi Cement Industry Limited", sector: "Manufacturing" },
+    SAPIL: { fullName: "Sarvottam Paints Industries Limited", sector: "Manufacturing" },
     SARBTM: { fullName: "Sarbottam Cement Limited", sector: "Manufacturing" },
-    SONA: { fullName: "Sonapur Minerals And Oil Limited", sector: "Manufacturing And Processing" },
+    SONA: { fullName: "Sonapur Minerals And Oil Limited", sector: "Manufacturing" },
 
     // === TRADING / OIL & GAS ===
 

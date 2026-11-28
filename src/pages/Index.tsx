@@ -17,6 +17,7 @@ import { PortfolioNewsFeed } from "@/components/PortfolioNewsFeed";
 import { PortfolioHealthScore } from "@/components/PortfolioHealthScore";
 import { SectorAllocationChart } from "@/components/SectorAllocationChart";
 import { TopHoldingsBars } from "@/components/dashboard/TopHoldingsBars";
+import { ReturnAttributionCard } from "@/components/dashboard/ReturnAttributionCard";
 import { ReturnVsMarket } from "@/components/dashboard/ReturnVsMarket";
 import { FindingsList } from "@/components/dashboard/FindingsList";
 import { SimpleHome } from "@/components/simple/SimpleHome";
@@ -48,7 +49,7 @@ const Index = () => {
   const { isSimple } = useViewMode();
   const { apiKey, setApiKey: handleApiKeyChange } = useApiKey();
 
-  const { holdings, summary, sectorData, topPerformers, worstPerformers, isLoading, error, lastUpdated, refetch, dbConnection, isEmpty, dividendFiscalYear, setDividendFiscalYear } =
+  const { holdings, summary, sectorData, attribution, topPerformers, worstPerformers, isLoading, error, lastUpdated, refetch, dbConnection, isEmpty, dividendFiscalYear, setDividendFiscalYear } =
     usePortfolioAnalytics();
 
   const risk = useRiskData();
@@ -164,6 +165,9 @@ const Index = () => {
               <SectorAllocationChart data={sectorData} loading={initialLoad} />
               <TopHoldingsBars holdings={holdings} loading={initialLoad} />
             </div>
+            <section id="sector-allocation" className="scroll-mt-20">
+              <ReturnAttributionCard attribution={attribution} loading={initialLoad} />
+            </section>
           </Section>
 
           {/* 3. What should I look at? */}

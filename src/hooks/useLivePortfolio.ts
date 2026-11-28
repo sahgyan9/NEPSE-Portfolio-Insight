@@ -31,6 +31,7 @@ import {
     computeGrahamNumber,
 } from '@/lib/finance';
 import { signalLauncherReady, markStartup } from '@/lib/launcherHandshake';
+import { resolveHoldingSector } from '@/lib/sector';
 
 /**
  * Last-known-good price cache (localStorage).
@@ -275,31 +276,33 @@ export const useLivePortfolio = (initialFiscalYear: string = DEFAULT_DIVIDEND_FY
 
         return portfolioData.map((item, index) => {
             const apiData = stockData.get(item.scrip);
-            const registryInfo = companyRegistry[item.scrip] || { fullName: item.scrip, sector: "Others" };
+            const registryInfo = companyRegistry[item.scrip];
             const dividendInfo = dividendMap.get(item.scrip.toUpperCase());
             const rightShareInfo = rightShareMap.get(item.scrip.toUpperCase());
+            const fundamentals = funds[item.scrip] || funds[item.scrip.toUpperCase()] || fundamentalData[item.scrip];
 
-            // Use API company_name if available and non-empty, otherwise use registry
+            // Use API company_name if available and non-empty, otherwise registry or fundamentals
             // Note: Some mutual funds return empty string from API
             const fullName = (apiData?.company_name && apiData.company_name.trim() !== '')
                 ? apiData.company_name
-                : registryInfo.fullName;
+                : (registryInfo?.fullName || fundamentals?.companyName || item.scrip);
 
             // Price priority: live API ltp -> last successfully fetched live
-            // price (localStorage) -> static fallback table -> 0
+            // price (localStorage) -> static fallback table -> fundamentals snapshot -> 0
             const currentPrice = apiData?.ltp
                 || lastKnown[item.scrip]
                 || fallbackPrices[item.scrip]
+                || fundamentals?.ltp
+                || fundamentals?.last_traded_price
+                || fundamentals?.nav
                 || 0;
 
-            // Sector always comes from our registry (API doesn't provide sector)
-            const sector = registryInfo.sector;
+            // Normalize sector across registry and fundamentals so variants do not split a sector
+            const sector = resolveHoldingSector(item.scrip, registryInfo?.sector, fundamentals?.sector);
 
             const currentValue = currentPrice * item.quantity;
             const gainLoss = currentValue - item.totalCost;
-            const gainLossPercent = ((currentValue - item.totalCost) / item.totalCost) * 100;
-
-            const fundamentals = funds[item.scrip] || funds[item.scrip.toUpperCase()] || fundamentalData[item.scrip];
+            const gainLossPercent = item.totalCost > 0 ? (gainLoss / item.totalCost) * 100 : 0;
 
             // Compute live valuation ratios dynamically using current LTP
             const bookValue = fundamentals?.bookValue ?? null;

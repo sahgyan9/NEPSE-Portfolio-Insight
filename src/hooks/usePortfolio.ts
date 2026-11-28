@@ -14,6 +14,7 @@ import {
     projectPortfolioGrowth,
     yearsToDouble,
 } from '@/lib/finance';
+import { computeReturnAttribution } from '@/lib/attribution';
 import { useLivePortfolio } from './useLivePortfolio';
 
 /**
@@ -60,10 +61,16 @@ export const usePortfolioAnalytics = (initialFiscalYear?: string) => {
         [estimatedCAGR]
     );
 
+    const attribution = useMemo(
+        () => computeReturnAttribution(holdings),
+        [holdings]
+    );
+
     return {
         holdings,
         summary,
         sectorData,
+        attribution,
         topPerformers,
         worstPerformers,
         diversificationScore,
@@ -161,7 +168,7 @@ export const useSectorAnalytics = (holdings: StockHolding[]) => {
         // Calculate gains for each sector
         Object.values(sectorMap).forEach((sector) => {
             sector.gainLoss = sector.totalValue - sector.totalCost;
-            sector.gainLossPercent = (sector.gainLoss / sector.totalCost) * 100;
+            sector.gainLossPercent = sector.totalCost > 0 ? (sector.gainLoss / sector.totalCost) * 100 : 0;
         });
 
         return sectorMap;

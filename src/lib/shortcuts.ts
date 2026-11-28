@@ -28,6 +28,7 @@ export const GO_PREFIX = "g";
 export const SHORTCUTS: Shortcut[] = [
   { id: "go-overview", keys: ["g", "o"], labelKey: "nav.overview", group: "Navigate", route: "/" },
   { id: "go-holdings", keys: ["g", "h"], labelKey: "nav.holdings", group: "Navigate", route: "/", section: "holdings" },
+  { id: "go-sector-allocation", keys: ["s", "a"], labelKey: "nav.scSectorAllocation", group: "Navigate", route: "/", section: "sector-allocation" },
   { id: "go-watchlist", keys: ["g", "w"], labelKey: "nav.watchlist", group: "Navigate", route: "/", section: "watchlist" },
   { id: "go-news", keys: ["g", "n"], labelKey: "nav.news", group: "Navigate", route: "/", section: "news" },
   { id: "go-risk", keys: ["g", "r"], labelKey: "nav.risk", group: "Navigate", route: "/risk" },

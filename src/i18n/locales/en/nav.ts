@@ -48,6 +48,7 @@ export default {
   homeLink: "Go to the overview",
 
   // Keyboard shortcuts
+  scSectorAllocation: "Sector allocation",
   scMoneyVsRisk: "Risk: money versus risk",
   scCorrelation: "Risk: shares that move together",
   scResearch: "Research checklist",
@@ -60,7 +61,7 @@ export default {
   groupNavigate: "Go to a page",
   groupActions: "Actions",
   shortcutsTitle: "Keyboard shortcuts",
-  shortcutsHint: "Press g, then a letter. Shortcuts are off while you type in a box.",
+  shortcutsHint: "Press a prefix key (g or s), then the second letter. Shortcuts are off while you type in a box.",
   jumpTo: "Jump to",
 
   // 404

@@ -3,6 +3,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { ChartCard, TooltipBox, makeSectorColorer } from "@/components/charts";
 import { useT } from "@/i18n";
 import { fmtMoney, fmtMoneyCompact } from "@/i18n/format";
+import { sectorLabel } from "@/lib/findingText";
 
 interface SectorData {
   name: string;
@@ -24,7 +25,7 @@ export const SectorAllocationChart = ({ data, loading }: SectorAllocationChartPr
   return (
     <ChartCard
       title={t("home.sacTitle")}
-      subtitle={top ? t("home.sacSubtitle", { sector: top.name, percent: ((top.value / total) * 100).toFixed(0) }) : undefined}
+      subtitle={top && total > 0 ? t("home.sacSubtitle", { sector: sectorLabel(top.name), percent: ((top.value / total) * 100).toFixed(0) }) : undefined}
       explain="weight"
       loading={loading}
       empty={rows.length === 0}
@@ -44,10 +45,10 @@ export const SectorAllocationChart = ({ data, loading }: SectorAllocationChartPr
                 content={({ active, payload }) =>
                   active && payload?.length ? (
                     <TooltipBox
-                      title={payload[0].name}
+                      title={sectorLabel(String(payload[0].name ?? ""))}
                       rows={[
                         { label: t("home.tipValue"), value: fmtMoney(payload[0].value as number), color: payload[0].payload.fill },
-                        { label: t("home.tipShare"), value: `${(((payload[0].value as number) / total) * 100).toFixed(1)}%` },
+                        { label: t("home.tipShare"), value: `${total > 0 ? (((payload[0].value as number) / total) * 100).toFixed(1) : "0.0"}%` },
                       ]}
                     />
                   ) : null
@@ -64,8 +65,8 @@ export const SectorAllocationChart = ({ data, loading }: SectorAllocationChartPr
           {rows.map((r) => (
             <li key={r.name} className="flex items-center gap-2 text-sm">
               <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color(r.name) }} />
-              <span className="min-w-0 flex-1 truncate">{r.name}</span>
-              <span className="font-mono text-muted-foreground">{((r.value / total) * 100).toFixed(1)}%</span>
+              <span className="min-w-0 flex-1 truncate">{sectorLabel(r.name)}</span>
+              <span className="font-mono text-muted-foreground">{total > 0 ? ((r.value / total) * 100).toFixed(1) : "0.0"}%</span>
             </li>
           ))}
         </ul>

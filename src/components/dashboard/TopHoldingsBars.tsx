@@ -4,6 +4,7 @@ import { ChartCard, TooltipBox, axisLine, axisTick, fmtAxisCompact, makeSectorCo
 import type { StockHolding } from "@/data/portfolioData";
 import { useT } from "@/i18n";
 import { fmtMoney } from "@/i18n/format";
+import { sectorLabel } from "@/lib/findingText";
 
 interface Props {
   holdings: StockHolding[];
@@ -47,7 +48,7 @@ export const TopHoldingsBars = ({ holdings, loading, limit = 8 }: Props) => {
                     rows={[
                       { label: t("home.tipValue"), value: fmtMoney(payload[0].value as number) },
                       { label: t("home.tipShare"), value: `${(payload[0].payload.share * 100).toFixed(1)}%` },
-                      { label: t("home.tipSector"), value: payload[0].payload.sector, color: color(payload[0].payload.sector) },
+                      { label: t("home.tipSector"), value: sectorLabel(payload[0].payload.sector), color: color(payload[0].payload.sector) },
                     ]}
                   />
                 ) : null

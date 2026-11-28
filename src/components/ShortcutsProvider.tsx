@@ -9,13 +9,14 @@ import {
   EVENT_OPEN_HELP,
   EVENT_OPEN_SEARCH,
   EVENT_OPEN_STOP,
-  GO_PREFIX,
   SEQUENCE_WINDOW_MS,
   SHORTCUTS,
   hrefFor,
   type Shortcut,
   type ShortcutGroup,
 } from "@/lib/shortcuts";
+
+const SEQUENCE_PREFIXES = new Set(SHORTCUTS.filter((s) => s.keys.length === 2).map((s) => s.keys[0]));
 
 const isTypingTarget = (t: EventTarget | null): boolean => {
   const el = t as HTMLElement | null;
@@ -112,7 +113,7 @@ export const ShortcutsProvider = () => {
         }
       }
 
-      if (key === GO_PREFIX) {
+      if (SEQUENCE_PREFIXES.has(key)) {
         pending.current = { key, at: Date.now() };
         return;
       }

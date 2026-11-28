@@ -6,6 +6,7 @@ import { useT } from "@/i18n";
 
 const LINKS: { labelKey: string; route: string; section?: string }[] = [
   { labelKey: "nav.holdings", route: "/", section: "holdings" },
+  { labelKey: "nav.scSectorAllocation", route: "/", section: "sector-allocation" },
   { labelKey: "nav.watchlist", route: "/", section: "watchlist" },
   { labelKey: "nav.news", route: "/", section: "news" },
   { labelKey: "nav.dividends", route: "/dividends" },

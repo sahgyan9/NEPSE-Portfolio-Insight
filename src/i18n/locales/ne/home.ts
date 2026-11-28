@@ -101,6 +101,24 @@ export default {
   sacSubtitle: "सबैभन्दा धेरै {sector} मा छ, तपाईंको पैसाको {percent}%",
   sacTotal: "जम्मा",
 
+  // Return attribution (क्षेत्रगत बाँडफाँड)
+  attrTitle: "क्षेत्रगत बाँडफाँड",
+  attrSubtitle: "तपाईंको कुल {total} अप्राप्त प्रतिफलमा {top} ले {contrib} योगदान गर्‍यो।",
+  attrBySector: "क्षेत्र अनुसार",
+  attrByHolding: "सेयर अनुसार",
+  attrViewTable: "तालिका",
+  attrViewChart: "चार्ट",
+  attrColSector: "क्षेत्र",
+  attrColHolding: "सेयर",
+  attrColAllocation: "लगानी हिस्सा (अहिले)",
+  attrColCostWeight: "लागत भार (wᵢ)",
+  attrColReturn: "प्रतिफल (rᵢ)",
+  attrColContrib: "योगदान (wᵢ × rᵢ)",
+  attrColShare: "कुल नाफामा हिस्सा",
+  attrColGain: "नाफा / घाटा",
+  attrTotalRow: "कुल पोर्टफोलियो",
+  attrFooter: "औसत लागतका आधारमा अप्राप्त मूल्य प्रतिफल (नगद लाभांश र बिक्री भइसकेका सेयर बाहेक)। लागत भार × प्रतिफल = योगदान।",
+
   // Health score
   healthTitle: "समग्रमा पोर्टफोलियो कत्तिको स्वस्थ छ?",
   healthSub: "पाँच वटा जाँच, हरेकलाई 0 देखि 100 सम्म अंक।",
