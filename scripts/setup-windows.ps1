@@ -25,7 +25,29 @@ if (Test-Path $IconGenerator) {
 }
 
 $VbsLauncher = [System.IO.Path]::Combine($ProjectRoot, "scripts\launch.vbs")
+$ExeLauncher = [System.IO.Path]::Combine($ProjectRoot, "scripts\PortfolioNepse.exe")
+$LauncherCs  = [System.IO.Path]::Combine($ProjectRoot, "scripts\Launcher.cs")
 $IconPath = [System.IO.Path]::Combine($ProjectRoot, "assets\icon.ico")
+
+# 1b. Compile native launcher executable (instant splash startup) if csc.exe is available
+$CscExe = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if ((Test-Path $LauncherCs) -and (Test-Path $CscExe)) {
+    $needsCompile = (-not (Test-Path $ExeLauncher)) -or
+                    ((Get-Item $LauncherCs).LastWriteTimeUtc -gt (Get-Item $ExeLauncher).LastWriteTimeUtc)
+    if ($needsCompile) {
+        Write-Host "Compiling fast native launcher (PortfolioNepse.exe)..." -ForegroundColor Cyan
+        $cscArgs = @("/nologo", "/optimize+", "/target:winexe", "/out:$ExeLauncher",
+                     "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll")
+        if (Test-Path $IconPath) { $cscArgs += "/win32icon:$IconPath" }
+        $cscArgs += $LauncherCs
+        & $CscExe @cscArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Native launcher compilation failed; shortcuts will fall back to launch.vbs."
+        }
+    }
+}
+
+$UseExe = Test-Path $ExeLauncher
 
 Write-Host "Setting up Portfolio Nepse shortcuts with custom brand icon..." -ForegroundColor Cyan
 
@@ -55,8 +77,13 @@ foreach ($loc in $TargetLocations) {
     }
 
     $Shortcut = $WshShell.CreateShortcut($loc.Path)
-    $Shortcut.TargetPath = "wscript.exe"
-    $Shortcut.Arguments = "`"$VbsLauncher`""
+    if ($UseExe) {
+        $Shortcut.TargetPath = $ExeLauncher
+        $Shortcut.Arguments = ""
+    } else {
+        $Shortcut.TargetPath = "wscript.exe"
+        $Shortcut.Arguments = "`"$VbsLauncher`""
+    }
     $Shortcut.WorkingDirectory = $ProjectRoot
     $Shortcut.Description = "Portfolio Nepse - Intelligent NEPSE Stock Portfolio Tracker & Valuation Insights"
 
@@ -101,7 +128,8 @@ try {
         if (-not (Test-Path $appPathsKey)) {
             New-Item -Path $appPathsKey -Force | Out-Null
         }
-        Set-ItemProperty -Path $appPathsKey -Name "(Default)" -Value "wscript.exe `"$VbsLauncher`""
+        $appPathsVal = if ($UseExe) { "`"$ExeLauncher`"" } else { "wscript.exe `"$VbsLauncher`"" }
+        Set-ItemProperty -Path $appPathsKey -Name "(Default)" -Value $appPathsVal
         Set-ItemProperty -Path $appPathsKey -Name "Path" -Value $ProjectRoot
     }
 } catch {}
