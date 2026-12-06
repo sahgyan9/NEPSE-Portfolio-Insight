@@ -2,7 +2,8 @@
 # Creates Start Menu, Desktop shortcuts, and Uninstaller registration
 param(
     [switch]$NoDesktop = $false,
-    [switch]$NoStartMenu = $false
+    [switch]$NoStartMenu = $false,
+    [switch]$EnableStartupMonitor = $false
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,6 +28,8 @@ if (Test-Path $IconGenerator) {
 $VbsLauncher = [System.IO.Path]::Combine($ProjectRoot, "scripts\launch.vbs")
 $ExeLauncher = [System.IO.Path]::Combine($ProjectRoot, "scripts\PortfolioNepse.exe")
 $LauncherCs  = [System.IO.Path]::Combine($ProjectRoot, "scripts\Launcher.cs")
+$TrayExe     = [System.IO.Path]::Combine($ProjectRoot, "scripts\PortfolioNepseTray.exe")
+$TrayCs      = [System.IO.Path]::Combine($ProjectRoot, "scripts\TrayNotifier.cs")
 $IconPath = [System.IO.Path]::Combine($ProjectRoot, "assets\icon.ico")
 
 # 1b. Compile native launcher executable (instant splash startup) if csc.exe is available
@@ -43,6 +46,23 @@ if ((Test-Path $LauncherCs) -and (Test-Path $CscExe)) {
         & $CscExe @cscArgs | Out-Null
         if ($LASTEXITCODE -ne 0) {
             Write-Warning "Native launcher compilation failed; shortcuts will fall back to launch.vbs."
+        }
+    }
+}
+
+# 1c. Compile Windows Tray Monitor executable (PortfolioNepseTray.exe) if csc.exe is available
+if ((Test-Path $TrayCs) -and (Test-Path $CscExe)) {
+    $needsTrayCompile = (-not (Test-Path $TrayExe)) -or
+                        ((Get-Item $TrayCs).LastWriteTimeUtc -gt (Get-Item $TrayExe).LastWriteTimeUtc)
+    if ($needsTrayCompile) {
+        Write-Host "Compiling Windows tray monitor (PortfolioNepseTray.exe)..." -ForegroundColor Cyan
+        $trayCscArgs = @("/nologo", "/optimize+", "/target:winexe", "/out:$TrayExe",
+                         "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll")
+        if (Test-Path $IconPath) { $trayCscArgs += "/win32icon:$IconPath" }
+        $trayCscArgs += $TrayCs
+        & $CscExe @trayCscArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Tray monitor compilation failed."
         }
     }
 }
@@ -94,6 +114,32 @@ foreach ($loc in $TargetLocations) {
     $Shortcut.Save()
     (Get-Item $loc.Path).LastWriteTime = Get-Date
     Write-Host "[+] Created shortcut in $($loc.Name): $($loc.Path)" -ForegroundColor Green
+}
+
+if ((-not $NoStartMenu) -and (Test-Path $TrayExe)) {
+    $trayShortcutPath = [System.IO.Path]::Combine($StartMenuPath, "Portfolio Nepse Monitor.lnk")
+    if (Test-Path $trayShortcutPath) {
+        Remove-Item $trayShortcutPath -Force -ErrorAction SilentlyContinue
+    }
+    $TrayShortcut = $WshShell.CreateShortcut($trayShortcutPath)
+    $TrayShortcut.TargetPath = $TrayExe
+    $TrayShortcut.Arguments = ""
+    $TrayShortcut.WorkingDirectory = $ProjectRoot
+    $TrayShortcut.Description = "Portfolio Nepse Monitor - Mon-Fri NEPSE Market & Dividend Tray Alerts"
+    if (Test-Path $IconPath) {
+        $TrayShortcut.IconLocation = "$IconPath,0"
+    }
+    $TrayShortcut.Save()
+    (Get-Item $trayShortcutPath).LastWriteTime = Get-Date
+    Write-Host "[+] Created Start Menu shortcut: $trayShortcutPath" -ForegroundColor Green
+}
+
+if ($EnableStartupMonitor) {
+    $registerStartup = Join-Path $ProjectRoot "scripts\register-startup.ps1"
+    if (Test-Path $registerStartup) {
+        Write-Host "Registering Mon-Fri tray monitor scheduled task..." -ForegroundColor Cyan
+        & $registerStartup
+    }
 }
 
 # 2. Register Uninstaller in Windows Settings -> Installed Apps
@@ -152,4 +198,7 @@ Write-Host "==========================================================" -Foregro
 Write-Host "PORTFOLIO NEPSE IS READY!" -ForegroundColor Green
 Write-Host "1. Press Windows Key and search 'portfolio nepse' to open." -ForegroundColor Cyan
 Write-Host "2. Or double-click the 'Portfolio Nepse' shortcut on Desktop." -ForegroundColor Cyan
+if (-not $EnableStartupMonitor) {
+    Write-Host "3. Optional: Run 'scripts\register-startup.ps1' to enable Mon-Fri tray alerts." -ForegroundColor Cyan
+}
 Write-Host "==========================================================" -ForegroundColor Green

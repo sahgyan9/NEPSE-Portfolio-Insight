@@ -68,9 +68,16 @@ Write-Host "Starting Portfolio Nepse uninstallation..." -ForegroundColor Cyan
 
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 
-# 2. Stop running Portfolio Nepse processes
+# 2. Stop tray monitor, unregister scheduled task, and stop running Portfolio Nepse processes
+$unregisterScript = Join-Path $ProjectRoot "scripts\unregister-startup.ps1"
+if (Test-Path $unregisterScript) {
+    try {
+        & $unregisterScript -Silent
+    } catch {}
+}
+
 Write-Host "Stopping any running instances..." -ForegroundColor DarkGray
-foreach ($port in @(5001, 8000, 5175)) {
+foreach ($port in @(5001, 8002, 5175)) {
     try {
         $conns = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue
         foreach ($conn in $conns) {
@@ -89,7 +96,8 @@ $altDesktopShortcut = [System.IO.Path]::Combine($env:USERPROFILE, "Desktop\Portf
 $projectShortcut = [System.IO.Path]::Combine($ProjectRoot, "Portfolio Nepse.lnk")
 $oneDriveDesktop = if ($env:OneDrive) { [System.IO.Path]::Combine($env:OneDrive, "Desktop\Portfolio Nepse.lnk") } else { $null }
 
-$allShortcuts = @($desktopShortcut, $startMenuShortcut, $altDesktopShortcut, $projectShortcut)
+$startMenuTrayShortcut = [System.IO.Path]::Combine($env:APPDATA, "Microsoft\Windows\Start Menu\Programs\Portfolio Nepse Monitor.lnk")
+$allShortcuts = @($desktopShortcut, $startMenuShortcut, $startMenuTrayShortcut, $altDesktopShortcut, $projectShortcut)
 if ($oneDriveDesktop) { $allShortcuts += $oneDriveDesktop }
 
 foreach ($s in $allShortcuts) {
