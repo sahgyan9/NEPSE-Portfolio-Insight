@@ -28,10 +28,12 @@ Deterministic Python scripts and tests powering the NEPSE Portfolio Insight pipe
 | `extract_news_events.py` | Extract structured events from scraped news headlines | `db/news.json` | Structured news events | `python tools/extract_news_events.py` |
 | `scrape_fundamentals_direct.py` | Scrape stock fundamentals from NepseAlpha directly | — | Fundamentals DB | `python tools/scrape_fundamentals_direct.py` |
 | `archive_fundamentals.py` | Collect full-market fundamentals archive quarterly | — | Quarterly archive | `python tools/archive_fundamentals.py` |
+| `nepse_notifier.py` | Mon-Fri background NEPSE market, dividend, right-share, AGM, and health monitor with anti-spam state, sleep-gap catch-up, `--json-events` stream for Windows Tray, and `--simulate` | Read-only `db/*.json`, `db/notification_config.json` | `db/notification_state.json`, CLI / NDJSON events, optional Telegram | `python tools/nepse_notifier.py --simulate --dry-run` |
 
 ## Tests
 
 - `test_right_shares.py` — Unit and endpoint tests for right share scraping, ratio parsing, and eligibility calculation.
+- `test_nepse_notifier.py` — Unit tests for NPT schedule/holiday gating, sleep-gap catch-up, book-closure/ex-div math, health diffing, deduplication/daily cap, and `--simulate`.
 - Run core backend tests with:
 
 ```bash
