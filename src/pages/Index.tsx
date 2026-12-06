@@ -181,6 +181,7 @@ const Index = () => {
             holdings={activeHoldings}
             summary={activeSummary}
             loading={initialLoad}
+            pricesLoading={!isPreview && isLoading}
             risk={{ data: riskData, isLoading: !isPreview && risk.isLoading, isError: !isPreview && risk.isError }}
             isPreview={isPreview}
           />
@@ -191,11 +192,11 @@ const Index = () => {
           {previewBanner}
           {connectionLine}
 
-          {!initialLoad && (
+          {(!isLoading || isPreview) && (
             <SinceLastVisitCard
               holdings={activeHoldings}
               summary={activeSummary}
-              loading={initialLoad}
+              loading={!isPreview && isLoading}
               isPreview={isPreview}
             />
           )}

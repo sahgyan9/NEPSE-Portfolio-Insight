@@ -69,7 +69,7 @@ export default {
   sinceInspect: "Inspect report",
   sinceTxns: "{count} portfolio transaction(s) recorded.",
   sinceNotices: "{count} new company notice(s) for your holdings.",
-  sinceUpcoming: "{count} upcoming corporate action(s) on your holdings.",
+  sinceUpcoming: "{count} new upcoming corporate action(s) on your holdings.",
   epsIntact: "Latest EPS: Rs. {eps}",
   epsNegative: "Latest EPS: Rs. {eps} (loss)",
   checkQuarterly: "Check quarterly report",

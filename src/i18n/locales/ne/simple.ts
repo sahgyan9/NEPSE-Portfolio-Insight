@@ -69,7 +69,7 @@ export default {
   sinceInspect: "रिपोर्ट हेर्नुहोस्",
   sinceTxns: "{count} वटा पोर्टफोलियो कारोबार दर्ता भयो।",
   sinceNotices: "तपाईंका सेयरबारे {count} वटा नयाँ सूचना आएका छन्।",
-  sinceUpcoming: "तपाईंका सेयरमा {count} वटा आगामी कर्पोरेट कार्य छन्।",
+  sinceUpcoming: "तपाईंका सेयरमा {count} वटा नयाँ आगामी कर्पोरेट कार्य छन्।",
   epsIntact: "पछिल्लो EPS: रु. {eps}",
   epsNegative: "पछिल्लो EPS: रु. {eps} (घाटा)",
   checkQuarterly: "त्रैमासिक रिपोर्ट हेर्नुहोस्",

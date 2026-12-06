@@ -19,6 +19,7 @@ interface Props {
   holdings: StockHolding[];
   summary: LivePortfolioSummary;
   loading: boolean;
+  pricesLoading?: boolean;
   risk: { data?: RiskData; isLoading: boolean; isError: boolean };
   isPreview?: boolean;
 }
@@ -36,17 +37,17 @@ const Block = ({ id, title, hint, children }: { id: string; title: string; hint?
 );
 
 /** Plain-language home for new investors: one column, phone first. */
-export const SimpleHome = ({ holdings, summary, loading, risk, isPreview }: Props) => {
+export const SimpleHome = ({ holdings, summary, loading, pricesLoading, risk, isPreview }: Props) => {
   const { t } = useT();
   const { setMode } = useViewMode();
 
   return (
     <div className="mx-auto w-full max-w-[640px] space-y-8 leading-relaxed">
-      {!loading && (
+      {!(pricesLoading ?? loading) && (
         <SinceLastVisitCard
           holdings={holdings}
           summary={summary}
-          loading={loading}
+          loading={pricesLoading ?? loading}
           isPreview={isPreview}
         />
       )}

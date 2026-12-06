@@ -11,6 +11,7 @@ import {
   saveVisitCheckpoint,
   type DBTransaction,
   type VisitCheckpoint,
+  type VisitHoldingSnapshot,
 } from "@/services/portfolioDb";
 import { useNewsEvents } from "@/services/newsEventsApi";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,36 @@ interface Props {
   loading?: boolean;
   isPreview?: boolean;
 }
+
+const toLocalDateStr = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const isTxnAfterCheckpoint = (txDateRaw: string | undefined, cpTimestamp: string): boolean => {
+  const raw = (txDateRaw || "").trim();
+  if (!raw) return false;
+  const cpMs = Date.parse(cpTimestamp);
+  if (Number.isNaN(cpMs)) return false;
+
+  // Date-only entries ("YYYY-MM-DD") have no time component: count them only when
+  // their calendar date is strictly after the checkpoint's local date so same-day
+  // entries already acknowledged do not reappear on every subsequent visit.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return raw > toLocalDateStr(new Date(cpMs));
+  }
+
+  // portfolio_db.py stores local timestamps as "YYYY-MM-DD HH:MM:SS" (no TZ offset).
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw) ? raw.replace(" ", "T") : raw;
+  const txMs = Date.parse(normalized);
+  if (Number.isNaN(txMs)) return false;
+  return txMs > cpMs;
+};
+
+const fmtSignedMoney = (v: number): string =>
+  `${Math.round(v) >= 0 ? "+" : "-"}${fmtMoney(Math.abs(v))}`;
 
 const buildCheckpoint = (
   holdings: LiveStockHolding[],
@@ -53,13 +84,15 @@ const buildCheckpoint = (
 export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Props) => {
   const { t } = useT();
   const [checkpoint, setCheckpoint] = useState<VisitCheckpoint | null>(null);
+  const [checkpointLoaded, setCheckpointLoaded] = useState(false);
   const [transactions, setTransactions] = useState<DBTransaction[]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [saving, setSaving] = useState(false);
   const initializedRef = useRef(false);
+  const baselineSavedRef = useRef(false);
 
   const symbols = useMemo(() => holdings.map((h) => h.scrip).sort(), [holdings]);
-  const { data: newsData } = useNewsEvents(symbols, symbols.length > 0 && !isPreview);
+  const { data: newsData, isLoading: newsLoading } = useNewsEvents(symbols, symbols.length > 0 && !isPreview);
 
   const allEventIds = useMemo(() => {
     const ids = new Set<string>();
@@ -75,18 +108,10 @@ export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Pr
     let cancelled = false;
     (async () => {
       try {
-        const [cp, txns] = await Promise.all([
-          getVisitCheckpoint(),
-          getTransactions("1m").catch(() => [] as DBTransaction[]),
-        ]);
+        const cp = await getVisitCheckpoint();
         if (cancelled) return;
-        setTransactions(txns);
-        if (!cp) {
-          // First visit with checkpoint support: save baseline silently without showing a diff.
-          await saveVisitCheckpoint(buildCheckpoint(holdings, summary, allEventIds)).catch(() => {});
-          return;
-        }
         setCheckpoint(cp);
+        setCheckpointLoaded(true);
       } catch {
         // Non-critical card; ignore if server is momentarily unavailable.
       }
@@ -95,22 +120,96 @@ export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Pr
     return () => {
       cancelled = true;
     };
-  }, [loading, isPreview, holdings, summary, allEventIds]);
+  }, [loading, isPreview, holdings.length]);
+
+  // Keep recent transactions in sync when holdings/portfolio change on the page.
+  useEffect(() => {
+    if (loading || isPreview || holdings.length === 0) return;
+    let cancelled = false;
+    getTransactions("all")
+      .then((txns) => {
+        if (!cancelled) setTransactions(txns);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, isPreview, holdings.length, summary.totalInvested]);
+
+  // First visit with checkpoint support: save baseline silently once live prices and news settle.
+  useEffect(() => {
+    if (
+      !checkpointLoaded ||
+      checkpoint !== null ||
+      loading ||
+      isPreview ||
+      holdings.length === 0 ||
+      newsLoading ||
+      baselineSavedRef.current
+    ) {
+      return;
+    }
+    baselineSavedRef.current = true;
+    saveVisitCheckpoint(buildCheckpoint(holdings, summary, allEventIds)).catch(() => {});
+  }, [checkpointLoaded, checkpoint, loading, isPreview, holdings, summary, newsLoading, allEventIds]);
 
   const diff = useMemo(() => {
     if (!checkpoint) return null;
 
-    const totalDelta = summary.currentValue - checkpoint.totalValue;
-    const investedDelta = summary.totalInvested - checkpoint.totalInvested;
-    const marketDelta = totalDelta - investedDelta;
+    const holdingMap = new Map<string, LiveStockHolding>();
+    for (const h of holdings) {
+      holdingMap.set(h.scrip.toUpperCase(), h);
+    }
+    const prevMap = new Map<string, VisitHoldingSnapshot>();
+    for (const [sym, snap] of Object.entries(checkpoint.holdings ?? {})) {
+      prevMap.set(sym.toUpperCase(), snap);
+    }
 
-    const cpDate = checkpoint.timestamp.slice(0, 10);
-    const recentTxns = transactions.filter((tx) => (tx.date || "").slice(0, 10) >= cpDate);
+    const allSymbols = new Set<string>([
+      ...Array.from(holdingMap.keys()),
+      ...Array.from(prevMap.keys()),
+    ]);
+
+    let marketDelta = 0;
+    let tradeFlow = 0;
+    let comparableCurrentTotal = 0;
+
+    for (const sym of allSymbols) {
+      const curr = holdingMap.get(sym);
+      const prev = prevMap.get(sym);
+      const currQty = curr?.quantity ?? 0;
+      const prevQty = prev?.quantity ?? 0;
+      const prevPrice = prev?.currentPrice ?? 0;
+      // If a quote is missing (0), carry forward the checkpoint price in the diff so
+      // an upstream quote gap is not misreported as a 100% crash.
+      const currPrice =
+        curr && curr.currentPrice > 0
+          ? curr.currentPrice
+          : curr && prevPrice > 0
+            ? prevPrice
+            : 0;
+      const currVal = currQty * currPrice;
+      const prevVal = prev ? prev.currentValue || prevQty * prevPrice : 0;
+
+      comparableCurrentTotal += currVal;
+
+      if (currQty > 0 && prevQty > 0 && currPrice > 0 && prevPrice > 0) {
+        const sharedQty = Math.min(currQty, prevQty);
+        const priceMove = sharedQty * (currPrice - prevPrice);
+        marketDelta += priceMove;
+        tradeFlow += currVal - prevVal - priceMove;
+      } else {
+        tradeFlow += currVal - prevVal;
+      }
+    }
+
+    const totalDelta = comparableCurrentTotal - checkpoint.totalValue;
+    const recentTxns = transactions.filter((tx) => isTxnAfterCheckpoint(tx.date, checkpoint.timestamp));
 
     // Find biggest % price move among holdings that existed in the previous checkpoint
     let topMover: { symbol: string; pct: number } | null = null;
     for (const h of holdings) {
-      const prev = checkpoint.holdings?.[h.scrip];
+      const prev = prevMap.get(h.scrip.toUpperCase());
       if (!prev || prev.currentPrice <= 0 || h.currentPrice <= 0) continue;
       const pct = ((h.currentPrice - prev.currentPrice) / prev.currentPrice) * 100;
       if (Math.abs(pct) >= 2 && (!topMover || Math.abs(pct) > Math.abs(topMover.pct))) {
@@ -120,11 +219,13 @@ export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Pr
 
     const seenSet = new Set(checkpoint.seenEventIds ?? []);
     const newEventsCount = (newsData?.events ?? []).filter((ev) => !seenSet.has(`${ev.id}-${ev.symbol}`)).length;
-    const upcomingCount = (newsData?.upcoming ?? []).length;
+    const upcomingCount = (newsData?.upcoming ?? []).filter(
+      (ev) => !seenSet.has(`${ev.symbol}-${ev.action_kind}-${ev.action_date}`),
+    ).length;
 
+    const showValueLine = Math.abs(totalDelta) >= 100 || Math.abs(tradeFlow) >= 100;
     const hasMeaningfulChange =
-      Math.abs(totalDelta) >= 100 ||
-      Math.abs(investedDelta) >= 100 ||
+      showValueLine ||
       recentTxns.length > 0 ||
       topMover !== null ||
       newEventsCount > 0 ||
@@ -132,20 +233,23 @@ export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Pr
 
     return {
       totalDelta,
-      investedDelta,
+      tradeFlow,
       marketDelta,
+      showValueLine,
       recentTxnsCount: recentTxns.length,
       topMover,
       newEventsCount,
       upcomingCount,
       hasMeaningfulChange,
     };
-  }, [checkpoint, summary, holdings, transactions, newsData]);
+  }, [checkpoint, holdings, transactions, newsData]);
 
   const handleAcknowledge = async () => {
     setSaving(true);
+    const seenIds = newsData ? allEventIds : (checkpoint?.seenEventIds ?? []);
     try {
-      await saveVisitCheckpoint(buildCheckpoint(holdings, summary, allEventIds));
+      const saved = await saveVisitCheckpoint(buildCheckpoint(holdings, summary, seenIds));
+      setCheckpoint(saved);
       setAcknowledged(true);
     } catch {
       setAcknowledged(true);
@@ -156,7 +260,7 @@ export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Pr
 
   if (isPreview || acknowledged || !checkpoint || !diff) return null;
 
-  const sinceDate = fmtDate(checkpoint.timestamp.slice(0, 10));
+  const sinceDate = fmtDate(checkpoint.timestamp);
   const valueUp = diff.totalDelta >= 0;
   const ValueIcon = valueUp ? ArrowUpRight : ArrowDownRight;
 
@@ -189,7 +293,7 @@ export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Pr
         <p className="text-sm leading-relaxed text-muted-foreground">{t("simple.sinceQuiet")}</p>
       ) : (
         <ul className="space-y-2 text-sm leading-relaxed">
-          {Math.abs(diff.totalDelta) >= 100 && (
+          {diff.showValueLine && (
             <li className="flex items-start gap-2">
               <ValueIcon
                 className={cn("mt-0.5 h-4 w-4 shrink-0", valueUp ? "text-success" : "text-destructive")}
@@ -199,12 +303,12 @@ export const SinceLastVisitCard = ({ holdings, summary, loading, isPreview }: Pr
                 {t(valueUp ? "simple.sinceValueUp" : "simple.sinceValueDown", {
                   amount: fmtMoney(Math.abs(diff.totalDelta)),
                 })}
-                {Math.abs(diff.investedDelta) >= 100 && (
+                {Math.abs(diff.tradeFlow) >= 100 && (
                   <span className="text-muted-foreground">
                     {" "}
                     {t("simple.sinceSplitNote", {
-                      market: `${diff.marketDelta >= 0 ? "+" : "-"}${fmtMoney(Math.abs(diff.marketDelta))}`,
-                      added: `${diff.investedDelta >= 0 ? "+" : "-"}${fmtMoney(Math.abs(diff.investedDelta))}`,
+                      market: fmtSignedMoney(diff.marketDelta),
+                      added: fmtSignedMoney(diff.tradeFlow),
                     })}
                   </span>
                 )}
