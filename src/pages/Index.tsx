@@ -198,6 +198,7 @@ const Index = () => {
               summary={activeSummary}
               loading={!isPreview && isLoading}
               isPreview={isPreview}
+              noticesAnchor="#news"
             />
           )}
 

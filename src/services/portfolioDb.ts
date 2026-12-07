@@ -485,11 +485,15 @@ export async function getVisitCheckpoint(): Promise<VisitCheckpoint | null> {
 /**
  * Save the current portfolio visit checkpoint to db/portfolio.json
  */
-export async function saveVisitCheckpoint(checkpoint: VisitCheckpoint): Promise<VisitCheckpoint> {
+export async function saveVisitCheckpoint(
+    checkpoint: VisitCheckpoint,
+    options?: { keepalive?: boolean },
+): Promise<VisitCheckpoint> {
     const response = await fetch(`${API_BASE}/visit-checkpoint`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(checkpoint),
+        keepalive: options?.keepalive,
     });
     if (!response.ok) throw new Error("Failed to save visit checkpoint");
     const data = await response.json();

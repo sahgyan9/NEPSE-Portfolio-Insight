@@ -49,6 +49,7 @@ export const SimpleHome = ({ holdings, summary, loading, pricesLoading, risk, is
           summary={summary}
           loading={pricesLoading ?? loading}
           isPreview={isPreview}
+          noticesAnchor="#events"
         />
       )}
 
