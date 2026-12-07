@@ -64,6 +64,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "quiet_hours": "21:00-08:30",
     "poll_interval_seconds": 120,
     "off_hours_poll_seconds": 900,
+    "dividend_poll_interval_seconds": 1800,
     "index_move_pct": 1.5,
     "stock_move_pct": 5.0,
     "circuit_pct": 14.5,
@@ -285,6 +286,7 @@ def default_state() -> dict[str, Any]:
         "cooldowns": {},
         "paused_until": None,
         "last_poll_at": None,
+        "last_dividend_poll_at": None,
         "last_market_date": None,
         "market_close_digest_date": None,
         "known_health_warnings": None,
@@ -528,6 +530,131 @@ def fetch_hamroshare_live(timeout: float = 7.0) -> dict[str, Any] | None:
     except (httpx.HTTPError, ValueError, OSError):
         pass
     return None
+
+
+def _to_float(value: Any) -> float | None:
+    """Safely parse percentage or numeric strings to float."""
+    if value is None or value == "":
+        return None
+    try:
+        return float(str(value).replace("%", "").replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _normalize_fy(fy_bs: str) -> str:
+    """Normalize '2082/2083' or 'FY 082/83' -> '082-083'."""
+    if not fy_bs:
+        return ""
+    fy_clean = str(fy_bs).upper().replace("FY", "").strip()
+    parts = fy_clean.replace("-", "/").split("/")
+    if len(parts) != 2:
+        return str(fy_bs).strip()
+    try:
+        a = int(parts[0])
+        b = int(parts[1])
+        if b < 100:
+            b = (a // 100) * 100 + b
+        return f"{a % 1000:03d}-{b % 1000:03d}"
+    except ValueError:
+        return str(fy_bs).strip()
+
+
+def _clean_hs_date(raw: Any) -> str:
+    """Strip trailing BS bracket annotations from HamroShare date strings."""
+    return re.sub(r"\s*\[.*?\]", "", str(raw or "")).strip()
+
+
+def parse_hamroshare_dividends(text: str) -> dict[str, list[dict[str, Any]]]:
+    """Parse HamroShare /investment/proposed-dividend RSC text into {SYMBOL: [div_dict, ...]}."""
+    if not text:
+        return {}
+    fy_pattern = re.compile(r'\{"id":\d+,"label":"(FY [^"]+)","rows":(\[.*?\])\}', re.DOTALL)
+    by_symbol: dict[str, list[dict[str, Any]]] = {}
+    for label, rows_json in fy_pattern.findall(text):
+        try:
+            rows = json.loads(rows_json)
+        except ValueError:
+            continue
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            sym = str(row.get("symbol") or "").upper().strip()
+            if not sym:
+                continue
+            fy = _normalize_fy(str(row.get("year") or label))
+            bonus = _to_float(row.get("bonus_share")) or 0.0
+            cash = _to_float(row.get("cash_dividend")) or 0.0
+            total = _to_float(row.get("total_dividend"))
+            if total is None:
+                total = bonus + cash
+            by_symbol.setdefault(sym, []).append({
+                "fiscalYear": fy,
+                "bonusPercent": bonus,
+                "cashPercent": cash,
+                "totalPercent": total,
+                "bookClosureDateAD": _clean_hs_date(row.get("bookclose_date")),
+                "bookClosureDateBS": "",
+                "distributionDateAD": _clean_hs_date(row.get("distribution_date")),
+                "announcementDateAD": _clean_hs_date(row.get("announcement_date")),
+                "bonusListingDateAD": _clean_hs_date(row.get("bonus_listing_date")),
+                "closePrice": _to_float(row.get("close")),
+                "status": str(row.get("status", "")).strip(),
+                "source": "hamroshare",
+            })
+    return by_symbol
+
+
+def fetch_hamroshare_dividends(timeout: float = 8.0) -> dict[str, list[dict[str, Any]]] | None:
+    """Fetch bulk proposed/declared dividends from HamroShare RSC endpoint."""
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            resp = client.get("https://hamroshare.com.np/investment/proposed-dividend", headers=HTTP_HEADERS)
+        if resp.status_code != 200 or not resp.text:
+            return None
+        parsed = parse_hamroshare_dividends(resp.text)
+        return parsed or None
+    except (httpx.HTTPError, ValueError, OSError):
+        return None
+
+
+def _merge_live_dividends_readonly(
+    dividend_data: dict[str, Any],
+    live_by_symbol: dict[str, list[dict[str, Any]]],
+    symbols: set[str],
+) -> dict[str, Any]:
+    """Merge live HamroShare rows into an in-memory copy of dividend_data without disk writes."""
+    if not live_by_symbol or not symbols:
+        return dividend_data
+    merged = copy.deepcopy(dividend_data)
+    for sym in symbols:
+        live_rows = live_by_symbol.get(sym)
+        if not live_rows:
+            continue
+        entry = merged.setdefault(sym, {"symbol": sym, "companyName": "", "dividends": []})
+        existing_list = entry.setdefault("dividends", [])
+        by_fy = {str(d.get("fiscalYear") or "").strip(): d for d in existing_list if isinstance(d, dict)}
+        for row in live_rows:
+            fy = str(row.get("fiscalYear") or "").strip()
+            if not fy:
+                continue
+            cur = by_fy.get(fy)
+            if cur is None:
+                existing_list.append(dict(row))
+                by_fy[fy] = existing_list[-1]
+            else:
+                for k in ("bookClosureDateAD", "announcementDateAD", "bonusListingDateAD", "distributionDateAD"):
+                    if not cur.get(k) and row.get(k):
+                        cur[k] = row[k]
+                if cur.get("closePrice") is None and row.get("closePrice") is not None:
+                    cur["closePrice"] = row["closePrice"]
+                if (float(cur.get("totalPercent") or 0) == 0) and (float(row.get("totalPercent") or 0) > 0):
+                    cur["bonusPercent"] = row.get("bonusPercent", 0.0)
+                    cur["cashPercent"] = row.get("cashPercent", 0.0)
+                    cur["totalPercent"] = row.get("totalPercent", 0.0)
+    return merged
 
 
 def _timestamps_match_date(snapshot: dict[str, Any], target_date_str: str) -> bool:
@@ -1510,6 +1637,8 @@ def evaluate_cycle(
     status_fetcher: Callable[[str], dict[str, Any] | None] = fetch_nepse_server_status,
     server_live_fetcher: Callable[[str], dict[str, Any] | None] = fetch_nepse_server_live,
     hamro_fetcher: Callable[[], dict[str, Any] | None] = fetch_hamroshare_live,
+    dividend_fetcher: Callable[[], dict[str, list[dict[str, Any]]] | None] | None = None,
+    force_dividend_refresh: bool = False,
 ) -> dict[str, Any]:
     """
     Run one complete evaluation cycle: schedule/holiday gate, sleep-gap catch-up,
@@ -1558,6 +1687,28 @@ def evaluate_cycle(
             server_live_fetcher=server_live_fetcher,
             hamro_fetcher=hamro_fetcher,
         )
+        effective_div_fetcher = fetch_hamroshare_dividends if dividend_fetcher is None else dividend_fetcher
+    else:
+        effective_div_fetcher = dividend_fetcher
+
+    # Periodically poll live HamroShare proposed dividends in-memory so same-day
+    # announcements (e.g. HDL) trigger popups even before the main app runs a full refresh.
+    if effective_div_fetcher is not None and (
+        force_dividend_refresh or (not market.get("offline") and not market.get("is_holiday"))
+    ):
+        div_interval = int(cfg.get("dividend_poll_interval_seconds", 1800))
+        last_div_poll = parse_iso_datetime(st.get("last_dividend_poll_at"))
+        due = force_dividend_refresh or last_div_poll is None or (cur_dt - last_div_poll).total_seconds() >= div_interval
+        if due:
+            try:
+                live_divs = effective_div_fetcher()
+            except Exception:
+                live_divs = None
+            if live_divs is not None:
+                st["last_dividend_poll_at"] = cur_dt.isoformat(timespec="seconds")
+                if live_divs:
+                    rel_syms = set(get_held_quantities(dbs["portfolio"])) | set(get_watchlist_targets(dbs["portfolio"], cfg))
+                    dbs["dividend_data"] = _merge_live_dividends_readonly(dbs["dividend_data"], live_divs, rel_syms)
 
     gap_info = detect_sleep_gap(
         st.get("last_poll_at"),
@@ -2024,6 +2175,7 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
         respect_schedule=not args.force,
         respect_quiet_hours=not args.force,
+        force_dividend_refresh=args.force,
     )
     if res["emitted"]:
         emit_events(res["emitted"], json_events=args.json_events, dry_run=args.dry_run, config=cfg)

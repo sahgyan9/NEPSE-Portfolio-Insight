@@ -489,3 +489,54 @@ def test_simulate_text_mode_single_holding_and_high_cap(tmp_path: Path, capsys: 
     assert "Stage 5 | 22:15 NPT" in output
     assert "daily_cap_suppressed=1 (reason=daily_cap)" in output
     assert not (tmp_path / "notification_state.json").exists()
+
+
+def test_live_hamroshare_dividend_parse_and_throttled_detection(tmp_path: Path):
+    _make_minimal_db(tmp_path)
+    cfg = {**nn.DEFAULT_CONFIG, "dividend_poll_interval_seconds": 1800}
+    now = datetime(2026, 12, 7, 13, 0, tzinfo=nn.NPT)
+    market_idle = {"nepse_index": None, "stocks": {}, "is_open": False, "is_holiday": False, "traded_today": False, "offline": False}
+
+    # Bootstrap state cleanly on first run without live dividend changes
+    nn.evaluate_cycle(db_dir=tmp_path, now=now, config=cfg, market=market_idle, persist_state=True, dividend_fetcher=lambda: {})
+
+    sample_rsc = (
+        '42:["$","div",null,{"id":1,"label":"FY 2082/2083","rows":'
+        '[{"symbol":"NABIL","year":"2082/2083","bonus_share":"20.0","cash_dividend":"5.0",'
+        '"total_dividend":"25.0","bookclose_date":"2027-01-05 [2083-09-21]","announcement_date":"2026-12-07","close":"1315"}]}]'
+    )
+    parsed = nn.parse_hamroshare_dividends(sample_rsc)
+    assert "NABIL" in parsed
+    assert parsed["NABIL"][0]["fiscalYear"] == "082-083"
+    assert parsed["NABIL"][0]["bookClosureDateAD"] == "2027-01-05"
+
+    calls = {"n": 0}
+
+    def fake_div_fetcher():
+        calls["n"] += 1
+        return parsed
+
+    # Within throttle window (5m < 30m): skipped unless forced
+    res_throttled = nn.evaluate_cycle(
+        db_dir=tmp_path,
+        now=now + timedelta(minutes=5),
+        config=cfg,
+        market=market_idle,
+        persist_state=True,
+        dividend_fetcher=fake_div_fetcher,
+    )
+    assert calls["n"] == 0
+    assert res_throttled["emitted"] == []
+
+    # Forced or after 30m interval: fetches and emits new FY 082-083 dividend popup without writing dividend_data.json
+    res_due = nn.evaluate_cycle(
+        db_dir=tmp_path,
+        now=now + timedelta(minutes=35),
+        config=cfg,
+        market=market_idle,
+        persist_state=True,
+        dividend_fetcher=fake_div_fetcher,
+    )
+    assert calls["n"] == 1
+    assert any(ev["rule"] == "dividend_proposal" and ev["symbol"] == "NABIL" for ev in res_due["emitted"])
+    assert json.loads((tmp_path / "dividend_data.json").read_text(encoding="utf-8")) == {}
