@@ -18,6 +18,10 @@ const IMPORTANT_KEYWORDS = [
 ];
 
 const MAX_SYMBOLS_SHOWN = 3;
+/** Primary freshness window for the navbar ticker (falls back to 30d if sparse). */
+const TICKER_PRIMARY_DAYS = 14;
+const TICKER_FALLBACK_DAYS = 30;
+const MAX_TICKER_ITEMS = 12;
 /** Scroll speed in pixels per second: slow enough to read a headline as it passes. */
 const SPEED_PX_PER_SEC = 60;
 /** Below this many unique items a loop would look like repeated news, so show a static row. */
@@ -45,18 +49,26 @@ export const NewsTicker = () => {
   }, []);
 
   const items = useMemo(() => {
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 90);
-    const matched: { symbol: string; news: NewsItem }[] = [];
-    Object.entries(newsDb).forEach(([symbol, list]) => {
-      list.forEach((news) => {
-        if (new Date(news.date) < cutoff) return;
-        const h = news.headline.toLowerCase();
-        if (IMPORTANT_KEYWORDS.some((kw) => h.includes(kw))) matched.push({ symbol, news });
+    const now = Date.now();
+    const collectWithinDays = (days: number) => {
+      const cutoff = now - days * 86400_000;
+      const matched: { symbol: string; news: NewsItem }[] = [];
+      Object.entries(newsDb).forEach(([symbol, list]) => {
+        if (!Array.isArray(list)) return;
+        list.forEach((news) => {
+          const ts = new Date(news.date).getTime();
+          if (!Number.isFinite(ts) || ts < cutoff) return;
+          const h = news.headline.toLowerCase();
+          if (IMPORTANT_KEYWORDS.some((kw) => h.includes(kw))) matched.push({ symbol, news });
+        });
       });
-    });
-    matched.sort((a, b) => new Date(b.news.date).getTime() - new Date(a.news.date).getTime());
-    return dedupeNews(matched);
+      matched.sort((a, b) => new Date(b.news.date).getTime() - new Date(a.news.date).getTime());
+      return dedupeNews(matched);
+    };
+
+    const primary = collectWithinDays(TICKER_PRIMARY_DAYS);
+    const chosen = primary.length >= MIN_ITEMS_TO_SCROLL ? primary : collectWithinDays(TICKER_FALLBACK_DAYS);
+    return chosen.slice(0, MAX_TICKER_ITEMS);
   }, [newsDb]);
 
 
